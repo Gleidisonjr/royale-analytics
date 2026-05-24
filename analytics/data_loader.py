@@ -6,12 +6,30 @@ Ponto de entrada único para todos os módulos de analytics.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
 
-RAW_BATTLES  = Path(__file__).parent.parent / "data" / "raw"   / "battles.ndjson"
-CARDS_REF    = Path(__file__).parent.parent / "data" / "reference" / "cards.json"
+_PROJECT_ROOT = Path(__file__).parent.parent
+RAW_BATTLES   = _PROJECT_ROOT / "data" / "raw" / "battles.ndjson"
+SAMPLE_BATTLES = _PROJECT_ROOT / "data" / "sample" / "battles_sample.ndjson"
+CARDS_REF     = _PROJECT_ROOT / "data" / "reference" / "cards.json"
+
+
+def resolve_battles_path() -> Path:
+    """
+    Caminho do NDJSON de batalhas.
+    ROYALE_BATTLES_PATH ou BATTLES_NDJSON sobrescreve; senão raw ou sample se raw ausente.
+    """
+    override = os.getenv("ROYALE_BATTLES_PATH") or os.getenv("BATTLES_NDJSON")
+    if override:
+        return Path(override)
+    if RAW_BATTLES.exists():
+        return RAW_BATTLES
+    if SAMPLE_BATTLES.exists():
+        return SAMPLE_BATTLES
+    return RAW_BATTLES
 
 TROPHY_BINS   = [0, 3000, 5000, 7000, 9000, 12000, 99_999]
 TROPHY_LABELS = ["<3k", "3-5k", "5-7k", "7-9k", "9-12k", "12k+"]
@@ -24,11 +42,17 @@ def load_cards_ref() -> dict[str, dict]:
     return json.loads(CARDS_REF.read_text(encoding="utf-8"))
 
 
-def load_battles(path: Path = RAW_BATTLES) -> pd.DataFrame:
+def load_battles(path: Path | None = None) -> pd.DataFrame:
     """
     Lê o NDJSON e retorna DataFrame com tipos corretos e colunas enriquecidas.
     """
-    df = pd.read_json(path, lines=True)
+    src = path or resolve_battles_path()
+    if not src.exists():
+        raise FileNotFoundError(
+            f"Dataset não encontrado: {src}. "
+            "Rode o crawler ou use data/sample/battles_sample.ndjson."
+        )
+    df = pd.read_json(src, lines=True)
 
     # parse de data sem timezone para evitar warning na conversão de Period
     df["battle_time"] = pd.to_datetime(
