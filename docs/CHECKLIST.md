@@ -8,8 +8,8 @@ Use como lista de verificação antes de enviar o link a recrutadores.
 - [x] `.gitignore` exclui `.env` e NDJSON grande
 - [x] `README.md` com narrativa, arquitetura e quick start
 - [x] `CHANGELOG.md` mantido
-- [ ] Repositório público no GitHub (`gh repo create` / push)
-- [ ] Badge CI verde após primeiro push
+- [x] Repositório público no GitHub (`gh repo create` / push)
+- [ ] Badge CI verde — requer token com escopo `workflow`; copiar `docs/ci-workflow.yml`
 - [ ] Release `v0.1.0` com notas
 
 ## Dados e reprodutibilidade

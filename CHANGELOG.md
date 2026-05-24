@@ -6,7 +6,8 @@ Atualize este arquivo a cada PR/commit relevante no portfólio.
 ## [Unreleased]
 
 ### Added
-- Repositório Git, README de portfólio, CI, documentação (`docs/`).
+- Repositório GitHub: https://github.com/Gleidisonjr/royale-analytics
+- Workflow CI em `docs/ci-workflow.yml` (ativar após escopo `workflow` no PAT).
 - Contagem dinâmica de batalhas na navbar/footer (API `/api/meta/summary`).
 - `.env.example`, política de dados em `data/raw/README.md`.
 
