@@ -10,7 +10,7 @@ Use antes de enviar a recrutadores. **Deploy adiado** até o projeto estar final
 - [x] `README.md` com narrativa, arquitetura e quick start
 - [x] `CHANGELOG.md` mantido
 - [x] Release `v0.1.0` com notas
-- [ ] Badge CI verde — push de `.github/workflows/ci.yml` (token `workflow` scope)
+- [x] Badge CI verde (GitHub Actions: pytest + build)
 - [ ] Tornar público **somente** quando portfólio estiver pronto para divulgação
 
 ## Dados e reprodutibilidade
