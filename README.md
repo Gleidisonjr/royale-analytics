@@ -1,7 +1,7 @@
 # Royale Analytics
 
-[![CI](https://github.com/Gleidisonjr/royale-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/Gleidisonjr/royale-analytics/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-gold.svg)](LICENSE)
+<!-- Badge CI: ative após copiar docs/ci-workflow.yml → .github/workflows/ e push com token scope workflow -->
 
 Plataforma de **analytics e ciência de dados** para **Clash Royale**, construída como projeto de portfólio. Coleta batalhas reais via API oficial Supercell, calcula win rates, sinergias e matchups **in-house** (a API não entrega essas métricas prontas) e expõe tudo em um dashboard interativo.
 
