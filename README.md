@@ -5,7 +5,7 @@
 
 Plataforma de **analytics e ciência de dados** para **Clash Royale**, construída como projeto de portfólio. Coleta batalhas reais via API oficial Supercell, calcula win rates, sinergias e matchups **in-house** (a API não entrega essas métricas prontas) e expõe tudo em um dashboard interativo.
 
-> **Destaque para recrutadores:** pipeline ETL (BFS) → qualidade de dados → feature engineering em pandas → API de produção → visualização com storytelling em React.
+> Repositório **privado** no GitHub durante o desenvolvimento. Deploy público apenas na fase final do projeto.
 
 ---
 
@@ -68,14 +68,29 @@ cp .env.example .env   # preencha ROYALE_API_TOKEN
 
 ### 2. Dados
 
-Os arquivos brutos **não** estão no Git (volume ~400 MB). Gere localmente:
+Os arquivos brutos completos **não** estão no Git (~400 MB). Clone rápido usa amostra versionada:
+
+```bash
+# Amostra 10k já incluída — API usa automaticamente se raw/ não existir
+# Ou force:
+# ROYALE_BATTLES_PATH=data/sample/battles_sample.ndjson
+```
+
+Dataset completo — gere localmente:
 
 ```bash
 python collection/fetch_reference.py
-python collection/crawler.py 50000   # escala: 500000
+python collection/crawler.py 50000   # escala portfólio: 500000
+python scripts/extract_sample.py -n 10000   # regenerar sample
 ```
 
-Ver [`data/raw/README.md`](data/raw/README.md).
+Ver [`data/raw/README.md`](data/raw/README.md) e [`data/sample/README.md`](data/sample/README.md).
+
+Setup automatizado (Windows):
+
+```powershell
+.\scripts\setup.ps1 -UseSample
+```
 
 ### 3. API + Dashboard
 
