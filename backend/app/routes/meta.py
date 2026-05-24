@@ -1,0 +1,122 @@
+from fastapi import APIRouter, Query
+from typing import Optional
+import math
+
+from app.cache import cache
+
+router = APIRouter(prefix="/api/meta", tags=["meta"])
+
+
+def _safe(val):
+    """Converte NaN/inf para None (JSON-safe)."""
+    if isinstance(val, float) and (math.isnan(val) or math.isinf(val)):
+        return None
+    return val
+
+
+def _row_to_dict(row) -> dict:
+    return {k: _safe(v) for k, v in row.items()}
+
+
+@router.get("/summary")
+def get_summary():
+    """Resumo geral do dataset."""
+    return cache.summary
+
+
+@router.get("/cards")
+def get_card_stats(
+    min_games: int = Query(200, ge=1),
+    sort_by: str = Query("win_rate", regex="^(win_rate|usage_rate|games_played)$"),
+    limit: int = Query(30, ge=1, le=121),
+):
+    """Top cartas ordenadas por win_rate ou usage_rate."""
+    df = cache.card_stats.copy()
+    df = df[df["games_played"] >= min_games]
+
+    # enriquece com dados de referência
+    ref = cache.cards_ref
+    df["rarity"]    = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("rarity", ""))
+    df["elixir"]    = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("elixirCost", 0))
+    df["icon_url"]  = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("iconUrl", ""))
+
+    df = df.sort_values(sort_by, ascending=False).head(limit)
+    return [_row_to_dict(r) for _, r in df.iterrows()]
+
+
+@router.get("/scatter")
+def get_meta_scatter(min_games: int = Query(200, ge=1)):
+    """Dados para o scatter plot Usage Rate × Win Rate."""
+    df = cache.meta_scatter.copy()
+    df = df[df["games_played"] >= min_games]
+
+    ref = cache.cards_ref
+    df["rarity"]   = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("rarity", ""))
+    df["elixir"]   = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("elixirCost", 0))
+    df["icon_url"] = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("iconUrl", ""))
+
+    return [_row_to_dict(r) for _, r in df.iterrows()]
+
+
+@router.get("/cards/by-arena")
+def get_cards_by_arena(
+    arena_name: Optional[str] = Query(None),
+    min_games: int = Query(50, ge=1),
+    limit: int = Query(20, ge=1, le=121),
+):
+    """Win rate por carta filtrado por arena."""
+    df = cache.card_stats_by_arena.copy()
+    if arena_name:
+        df = df[df["arena_name"] == arena_name]
+    df = df[df["games_played"] >= min_games]
+
+    ref = cache.cards_ref
+    df["rarity"] = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("rarity", ""))
+
+    return [_row_to_dict(r) for _, r in df.head(limit).iterrows()]
+
+
+@router.get("/cards/by-trophy")
+def get_cards_by_trophy(
+    trophy_range: Optional[str] = Query(None),
+    min_games: int = Query(50, ge=1),
+    limit: int = Query(20, ge=1, le=121),
+):
+    """Win rate por carta filtrado por faixa de trofeus."""
+    df = cache.card_stats_by_trophy.copy()
+    if trophy_range:
+        df = df[df["trophy_range"].astype(str) == trophy_range]
+    df = df[df["games_played"] >= min_games]
+
+    ref = cache.cards_ref
+    df["rarity"] = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("rarity", ""))
+
+    return [_row_to_dict(r) for _, r in df.head(limit).iterrows()]
+
+
+@router.get("/arenas")
+def get_arenas():
+    """Lista de arenas disponíveis no dataset."""
+    arenas = (
+        cache.df.groupby(["arena_id", "arena_name"])
+        .size()
+        .reset_index(name="battle_count")
+        .sort_values("battle_count", ascending=False)
+    )
+    return [_row_to_dict(r) for _, r in arenas.iterrows()]
+
+
+@router.get("/crowns")
+def get_crown_distribution():
+    """Distribuição de coroas do vencedor."""
+    df = cache.crown_dist.copy()
+    return [_row_to_dict(r) for _, r in df.iterrows()]
+
+
+@router.get("/elixir")
+def get_elixir_efficiency():
+    """Win rate por faixa de elixir médio do deck."""
+    df = cache.elixir_eff.copy()
+    df["elixir_bin"] = df["elixir_bin"].astype(str)
+    df = df[df["games"] >= 500]
+    return [_row_to_dict(r) for _, r in df.iterrows()]
