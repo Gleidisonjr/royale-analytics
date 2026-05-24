@@ -202,6 +202,9 @@ export function MetaDashboard() {
                   <th className="pb-3 pr-3 sticky left-0 bg-[#161b22] z-10">Carta</th>
                   <th className="pb-3 pr-3">Raridade</th>
                   <th className="pb-3 pr-3">Quadrante</th>
+                  <th className="pb-3 text-right pr-3 text-[10px] text-slate-500 uppercase tracking-widest">
+                    IC 95%
+                  </th>
                   <th
                     className="pb-3 text-right cursor-pointer hover:text-slate-300 transition-colors pr-3 select-none"
                     onClick={() => handleSort("win_rate")}
@@ -266,6 +269,11 @@ export function MetaDashboard() {
                       )}
                     </td>
 
+                    <td className="py-2.5 text-right pr-3 font-mono text-[11px] text-slate-500 tabular-nums">
+                      {card.wilson_ci_low != null && card.wilson_ci_high != null
+                        ? `${(card.wilson_ci_low * 100).toFixed(1)}–${(card.wilson_ci_high * 100).toFixed(1)}`
+                        : "—"}
+                    </td>
                     <td className="py-2.5 text-right pr-3">
                       <span className={`font-bold text-[13px] tabular-nums ${card.win_rate > 0.5 ? "text-[#3fb950]" : "text-[#f85149]"}`}>
                         {(card.win_rate * 100).toFixed(1)}%

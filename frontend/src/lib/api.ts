@@ -11,6 +11,7 @@ export interface Summary {
   avg_elixir_winner: number;
   avg_elixir_loser: number;
   trophy_ranges: Record<string, number>;
+  levels_available?: boolean;
 }
 
 export interface CardStat {
@@ -20,10 +21,42 @@ export interface CardStat {
   wins: number;
   win_rate: number;
   usage_rate: number;
+  wilson_ci_low?: number;
+  wilson_ci_high?: number;
   rarity: string;
   elixir: number;
   icon_url: string;
   quadrant?: string;
+}
+
+export interface CardLevelStat {
+  card_id: string;
+  card_name: string;
+  card_level: number;
+  games_played: number;
+  wins: number;
+  win_rate: number;
+  wilson_ci_low: number;
+  wilson_ci_high: number;
+  rarity?: string;
+  icon_url?: string;
+}
+
+export interface DeckLevelStat {
+  deck_avg_level: number;
+  games: number;
+  wins: number;
+  win_rate: number;
+  wilson_ci_low: number;
+  wilson_ci_high: number;
+}
+
+export interface CompareResult {
+  player_a: PlayerProfile;
+  player_b: PlayerProfile;
+  radar_a: Record<string, number>;
+  radar_b: Record<string, number>;
+  dimensions: { key: string; label: string }[];
 }
 
 export interface Arena {
@@ -66,6 +99,9 @@ export interface PlayerProfile {
   trophies: number; best_trophies: number;
   wins: number; losses: number; win_rate: number;
   battle_count: number; three_crown_wins: number;
+  three_crown_rate?: number;
+  avg_card_level?: number;
+  cards_maxed?: number;
   clan: { name: string; tag: string } | null;
   recent_battles: Battle[];
   ladder_summary: { total: number; wins: number; losses: number; win_rate: number };
@@ -96,6 +132,10 @@ export const metaApi = {
   arenas:       () => api.get<Arena[]>("/meta/arenas").then(r => r.data),
   crowns:       () => api.get<CrownDist[]>("/meta/crowns").then(r => r.data),
   elixir:       () => api.get<ElixirEff[]>("/meta/elixir").then(r => r.data),
+  levelsStatus: () => api.get<{ available: boolean; rows: number }>("/meta/levels/status").then(r => r.data),
+  levelsCards:  (p?: { card_id?: string; min_games?: number; limit?: number }) =>
+                  api.get<{ available: boolean; data: CardLevelStat[] }>("/meta/levels/cards", { params: p }).then(r => r.data),
+  levelsDeck:   () => api.get<{ available: boolean; data: DeckLevelStat[] }>("/meta/levels/deck").then(r => r.data),
 };
 
 export const decksApi = {
@@ -108,6 +148,16 @@ export const decksApi = {
 export const playerApi = {
   get: (tag: string) =>
     api.get<PlayerProfile>(`/player/${encodeURIComponent(tag.replace("#", ""))}`).then(r => r.data),
+};
+
+export const compareApi = {
+  get: (tagA: string, tagB: string) =>
+    api.get<CompareResult>("/compare", {
+      params: {
+        tag_a: tagA.replace("#", ""),
+        tag_b: tagB.replace("#", ""),
+      },
+    }).then(r => r.data),
 };
 
 export interface MatchupCard {

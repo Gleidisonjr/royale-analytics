@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart2, Layers, User, Grid2x2, TrendingUp, Activity } from "lucide-react";
+import { BarChart2, Layers, User, Grid2x2, TrendingUp, Activity, GitCompareArrows } from "lucide-react";
 import { metaApi } from "./lib/api";
 import { formatBattleCount } from "./lib/format";
 import { MetaDashboard } from "./pages/MetaDashboard";
@@ -8,14 +8,16 @@ import { DecksPage }     from "./pages/DecksPage";
 import { PlayerSearch }  from "./pages/PlayerSearch";
 import { MatchupPage }   from "./pages/MatchupPage";
 import { StatsPage }     from "./pages/StatsPage";
+import { ComparePage }   from "./pages/ComparePage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "player";
+type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player";
 
 const NAV: { id: Page; label: string; icon: React.ElementType }[] = [
   { id: "meta",    label: "Meta",    icon: BarChart2  },
   { id: "decks",   label: "Decks",   icon: Layers     },
   { id: "matchup", label: "Matchup", icon: Grid2x2    },
   { id: "stats",   label: "Stats",   icon: TrendingUp },
+  { id: "compare", label: "Comparar", icon: GitCompareArrows },
   { id: "player",  label: "Jogador", icon: User       },
 ];
 
@@ -93,6 +95,7 @@ export default function App() {
           {page === "decks"   && <DecksPage />}
           {page === "matchup" && <MatchupPage />}
           {page === "stats"   && <StatsPage />}
+          {page === "compare" && <ComparePage />}
           {page === "player"  && <PlayerSearch />}
         </div>
       </main>

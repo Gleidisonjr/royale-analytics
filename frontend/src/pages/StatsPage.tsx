@@ -32,6 +32,7 @@ export function StatsPage() {
   const { data: summary } = useQuery({ queryKey: ["summary"], queryFn: metaApi.summary });
   const { data: crowns }  = useQuery({ queryKey: ["crowns"],  queryFn: metaApi.crowns  });
   const { data: elixir }  = useQuery({ queryKey: ["elixir"],  queryFn: metaApi.elixir  });
+  const { data: levelsDeck } = useQuery({ queryKey: ["levels-deck"], queryFn: metaApi.levelsDeck });
 
   const trophyData = summary
     ? Object.entries(summary.trophy_ranges)
@@ -49,6 +50,14 @@ export function StatsPage() {
     wr:     e.win_rate,
     games:  e.games,
   })) ?? [];
+
+  const deckLevelData = levelsDeck?.available
+    ? levelsDeck.data.map(d => ({
+        level: d.deck_avg_level,
+        wr: d.win_rate,
+        games: d.games,
+      }))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -173,6 +182,35 @@ export function StatsPage() {
             <div className="h-40 flex items-center justify-center text-slate-500 text-sm">Carregando...</div>
           )}
         </div>
+      </div>
+
+      {/* Deck avg level vs win rate */}
+      <div className="card">
+        <h2 className="font-bold text-white mb-1">Nivel Medio do Deck x Win Rate</h2>
+        <p className="text-slate-500 text-xs mb-4">
+          Win rate do vencedor por nivel medio das 8 cartas (intervalo Wilson 95%).
+          {!summary?.levels_available && (
+            <span className="block mt-2 text-amber-500/90">
+              Dados de nivel indisponiveis neste dataset — rode scripts/fetch_level_sample.py
+            </span>
+          )}
+        </p>
+        {deckLevelData.length > 0 ? (
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={deckLevelData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#21262d" />
+              <XAxis dataKey="level" stroke="#4b5563" tick={{ fill: "#6b7280", fontSize: 11 }} label={{ value: "Nivel medio", position: "insideBottom", offset: -2, fill: "#6b7280", fontSize: 11 }} />
+              <YAxis stroke="#4b5563" tick={{ fill: "#6b7280", fontSize: 11 }} tickFormatter={v => `${(v * 100).toFixed(0)}%`} domain={[0.4, 0.65]} />
+              <Tooltip content={<CustomTooltip />} />
+              <ReferenceLine y={0.5} stroke="#30363d" strokeDasharray="4 4" />
+              <Bar dataKey="wr" name="Win Rate" fill={PURPLE} radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="h-32 flex items-center justify-center text-slate-500 text-sm">
+            {summary?.levels_available === false ? "Sem niveis no NDJSON atual" : "Carregando..."}
+          </div>
+        )}
       </div>
 
       {/* Elixir advantage analysis */}
