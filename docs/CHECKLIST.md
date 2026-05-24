@@ -24,8 +24,11 @@ Use antes de enviar a recrutadores. **Deploy adiado** até o projeto estar final
 ## Produto (demo local)
 
 - [x] Contagem dinâmica de batalhas na UI
-- [x] Cold start validado com **sample 10k** (`docs/VALIDATION.md`)
+- [x] Cold start validado com **sample** (`docs/VALIDATION.md`)
 - [x] Matchup `ready: true` na amostra
+- [x] Intervalos Wilson 95% na tabela Meta
+- [x] Win rate por nível de carta (quando NDJSON tem `*_card_levels`)
+- [x] Página **Comparador** de jogadores (radar, API live)
 - [ ] Cold start com **500k** completo (validação manual local)
 - [ ] Busca de jogador com tag válida (requer `ROYALE_API_TOKEN`)
 

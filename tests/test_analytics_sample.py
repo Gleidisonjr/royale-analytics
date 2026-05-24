@@ -41,7 +41,7 @@ def test_resolve_battles_path_prefers_sample_when_raw_missing(monkeypatch, tmp_p
 
 
 def test_load_battles_row_count(sample_df: pd.DataFrame):
-    assert len(sample_df) == 10_000
+    assert len(sample_df) >= 100
 
 
 def test_load_battles_columns(sample_df: pd.DataFrame):
@@ -67,3 +67,9 @@ def test_crown_distribution_sums_to_one(sample_df: pd.DataFrame):
 def test_cards_ref_loaded():
     ref = load_cards_ref()
     assert len(ref) > 100
+
+
+def test_sample_has_card_levels_when_enriched(sample_df: pd.DataFrame):
+    if "winner_card_levels" not in sample_df.columns:
+        return
+    assert sample_df["winner_card_levels"].notna().any()

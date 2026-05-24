@@ -14,11 +14,12 @@ Priorização para evolução do portfólio (analista / cientista de dados).
 
 ## Fase 2 — Profundidade analítica
 
-- [ ] Win rate por **nível de carta** (campo já no battlelog)
+- [x] Win rate por **nível de carta** + deck avg level (`analytics/card_level_stats.py`)
+- [x] Intervalos **Wilson 95%** em agregados de carta
+- [x] Página **Comparador de jogadores** (radar chart, API live)
 - [ ] Segmentação Path of Legends / faixas de troféus avançadas
 - [ ] Série temporal de meta (`meta_snapshot.py` → API + gráfico)
-- [ ] Notebook Jupyter: EDA + hipóteses + testes estatísticos
-- [ ] Página **Comparador de jogadores** (radar chart)
+- [ ] Notebook Jupyter: expandir EDA com Wilson e níveis
 
 ## Fase 3 — ML e diferenciação
 
