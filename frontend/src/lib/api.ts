@@ -1,0 +1,138 @@
+import axios from "axios";
+
+const api = axios.create({ baseURL: "/api" });
+
+export interface Summary {
+  total_battles: number;
+  period_start: string;
+  period_end: string;
+  total_cards: number;
+  total_arenas: number;
+  avg_elixir_winner: number;
+  avg_elixir_loser: number;
+  trophy_ranges: Record<string, number>;
+}
+
+export interface CardStat {
+  card_id: string;
+  card_name: string;
+  games_played: number;
+  wins: number;
+  win_rate: number;
+  usage_rate: number;
+  rarity: string;
+  elixir: number;
+  icon_url: string;
+  quadrant?: string;
+}
+
+export interface Arena {
+  arena_id: number;
+  arena_name: string;
+  battle_count: number;
+}
+
+export interface CrownDist {
+  crowns: number;
+  count: number;
+  pct: number;
+}
+
+export interface ElixirEff {
+  elixir_bin: string;
+  elixir_mid: number;
+  games: number;
+  win_rate: number;
+}
+
+export interface TopDeck {
+  deck_key: string;
+  deck_names: string[];
+  deck_cards: { id: string; name: string; elixir: number; rarity: string; icon_url: string }[];
+  games: number;
+  wins: number;
+  win_rate: number;
+  avg_elixir: number;
+}
+
+export interface Synergy {
+  card_a_id: string; card_a_name: string; card_a_icon: string;
+  card_b_id: string; card_b_name: string; card_b_icon: string;
+  games: number; win_rate: number; lift: number;
+}
+
+export interface PlayerProfile {
+  tag: string; name: string; level: number;
+  trophies: number; best_trophies: number;
+  wins: number; losses: number; win_rate: number;
+  battle_count: number; three_crown_wins: number;
+  clan: { name: string; tag: string } | null;
+  recent_battles: Battle[];
+  ladder_summary: { total: number; wins: number; losses: number; win_rate: number };
+  top_cards_used: { id: string; name: string; uses: number; global_wr: number; icon_url: string }[];
+}
+
+export interface Battle {
+  battle_time: string; game_mode: string; arena: string;
+  result: "win" | "loss"; crowns: number; opponent_crowns: number;
+  starting_trophies: number; trophy_change: number;
+  my_deck: CardRef[]; opp_deck: CardRef[]; my_elixir_avg: number;
+}
+
+export interface CardRef {
+  id: string; name: string; elixir: number; rarity: string; icon_url: string;
+}
+
+export const metaApi = {
+  summary:      () => api.get<Summary>("/meta/summary").then(r => r.data),
+  cards:        (p?: { min_games?: number; sort_by?: string; limit?: number }) =>
+                  api.get<CardStat[]>("/meta/cards", { params: p }).then(r => r.data),
+  scatter:      (min_games = 200) =>
+                  api.get<CardStat[]>("/meta/scatter", { params: { min_games } }).then(r => r.data),
+  cardsByArena: (arena_name?: string) =>
+                  api.get<CardStat[]>("/meta/cards/by-arena", { params: { arena_name, min_games: 50 } }).then(r => r.data),
+  cardsByTrophy:(trophy_range?: string) =>
+                  api.get<CardStat[]>("/meta/cards/by-trophy", { params: { trophy_range, min_games: 50 } }).then(r => r.data),
+  arenas:       () => api.get<Arena[]>("/meta/arenas").then(r => r.data),
+  crowns:       () => api.get<CrownDist[]>("/meta/crowns").then(r => r.data),
+  elixir:       () => api.get<ElixirEff[]>("/meta/elixir").then(r => r.data),
+};
+
+export const decksApi = {
+  top:       (p?: { min_games?: number; limit?: number }) =>
+               api.get<TopDeck[]>("/decks/top", { params: p }).then(r => r.data),
+  synergies: (p?: { min_games?: number; limit?: number }) =>
+               api.get<Synergy[]>("/decks/synergies", { params: p }).then(r => r.data),
+};
+
+export const playerApi = {
+  get: (tag: string) =>
+    api.get<PlayerProfile>(`/player/${encodeURIComponent(tag.replace("#", ""))}`).then(r => r.data),
+};
+
+export interface MatchupCard {
+  id: string;
+  name: string;
+  icon_url: string;
+  elixir: number;
+}
+
+export interface MatchupMatrix {
+  ready: boolean;
+  cards: MatchupCard[];
+  matrix: (number | null)[][];
+  encounters: number[][];
+}
+
+export interface CardCounters {
+  card_id: string;
+  card_name: string;
+  beaten_by: { id: string; name: string; icon_url: string; win_rate: number; encounters: number }[];
+  beats:     { id: string; name: string; icon_url: string; win_rate: number; encounters: number }[];
+}
+
+export const matchupApi = {
+  status:   () => api.get<{ ready: boolean }>("/matchup/status").then(r => r.data),
+  matrix:   (top_n = 15) => api.get<MatchupMatrix>("/matchup/matrix", { params: { top_n } }).then(r => r.data),
+  counters: (card_id: string) => api.get<CardCounters>(`/matchup/counters/${card_id}`).then(r => r.data),
+};

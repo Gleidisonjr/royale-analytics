@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --royale-dark:   #0d1117;
+    --royale-card:   #161b22;
+    --royale-elevated: #21262d;
+    --royale-border: #30363d;
+    --royale-gold:   #f5a623;
+    --royale-blue:   #58a6ff;
+    --royale-green:  #3fb950;
+    --royale-red:    #f85149;
+  }
+
+  body {
+    @apply bg-[#0d1117] text-slate-200 antialiased;
+    font-family: "Inter", system-ui, sans-serif;
+    scrollbar-width: thin;
+    scrollbar-color: #30363d #0d1117;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0d1117;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #30363d;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #484f58;
+  }
+
+  * { @apply border-[#30363d]; }
+}
+
+@layer components {
+  .card {
+    @apply bg-gradient-to-br from-[#161b22] to-[#1c2128] border border-[#30363d]/80 rounded-xl p-5;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03) inset;
+  }
+
+  .card-elevated {
+    @apply bg-[#21262d] border border-[#30363d] rounded-xl p-5;
+  }
+
+  .badge-common    { @apply bg-slate-600/80 text-slate-200; }
+  .badge-rare      { @apply bg-amber-700/80 text-amber-100; }
+  .badge-epic      { @apply bg-purple-700/80 text-purple-100; }
+  .badge-legendary { @apply bg-yellow-600/80 text-yellow-100; }
+  .badge-champion  { @apply bg-red-700/80 text-red-100; }
+
+  .skeleton {
+    @apply bg-[#21262d] rounded;
+    background: linear-gradient(90deg, #21262d 25%, #2d333b 50%, #21262d 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, #f5a623 0%, #ffd166 50%, #f5a623 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glass {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(22, 27, 34, 0.90);
+  }
+
+  .nav-pill {
+    @apply relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200;
+  }
+
+  .page-fade {
+    animation: fadeIn 0.25s ease-out both;
+  }
+
+  .slide-up {
+    animation: slideUp 0.3s ease-out both;
+  }
+
+  .glow-gold {
+    box-shadow: 0 0 12px rgba(245, 166, 35, 0.25);
+  }
+  .glow-green {
+    box-shadow: 0 0 12px rgba(63, 185, 80, 0.25);
+  }
+  .glow-red {
+    box-shadow: 0 0 12px rgba(248, 81, 73, 0.25);
+  }
+  .glow-blue {
+    box-shadow: 0 0 12px rgba(88, 166, 255, 0.25);
+  }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes countUp {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulseGold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245,166,35,0.3); }
+  50%       { box-shadow: 0 0 0 6px rgba(245,166,35,0); }
+}
