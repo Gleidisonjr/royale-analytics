@@ -6,8 +6,18 @@ Atualize este arquivo a cada PR/commit relevante no portfólio.
 ## [Unreleased]
 
 ### Added
-- Repositório GitHub: https://github.com/Gleidisonjr/royale-analytics
-- Workflow CI em `docs/ci-workflow.yml` (ativar após escopo `workflow` no PAT).
+- Repositório **privado** no GitHub.
+- Amostra versionada 10k (`data/sample/`) + `ROYALE_BATTLES_PATH`.
+- `scripts/setup.ps1`, `scripts/extract_sample.py`, pytest (7 testes).
+- Notebook `notebooks/01_eda_meta.ipynb`.
+- `docs/VALIDATION.md`, `docs/CV_BULLETS.md`, checklist atualizado.
+
+### Changed
+- Deploy adiado para fase final do projeto (ROADMAP).
+- CI com pytest; workflow em `.github/workflows/ci.yml`.
+
+### Added (anterior)
+- Repositório GitHub: https://github.com/Gleidisonjr/royale-analytics (privado)
 - Contagem dinâmica de batalhas na navbar/footer (API `/api/meta/summary`).
 - `.env.example`, política de dados em `data/raw/README.md`.
 

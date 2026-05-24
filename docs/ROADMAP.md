@@ -4,12 +4,13 @@ Priorização para evolução do portfólio (analista / cientista de dados).
 
 ## Fase 1 — Consistência e apresentação ✅ em andamento
 
-- [x] Repositório Git + README + CHANGELOG
+- [x] Repositório Git privado + README + CHANGELOG
 - [x] UI com contagem dinâmica de batalhas
-- [x] Dados brutos fora do Git + instruções de reprodução
+- [x] Sample 10k + pytest + setup.ps1
+- [x] Notebook EDA inicial
 - [ ] Screenshots/GIF no README (`docs/assets/`)
-- [ ] Deploy demo (Vercel + Railway/Render)
-- [ ] Tag `v0.1.0` no GitHub
+- [ ] CI verde no GitHub
+- [ ] ~~Deploy demo~~ → **fase final** (projeto completo)
 
 ## Fase 2 — Profundidade analítica
 

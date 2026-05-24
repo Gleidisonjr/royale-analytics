@@ -1,51 +1,58 @@
 # Checklist — Portfólio Royale Analytics
 
-Use como lista de verificação antes de enviar o link a recrutadores.
+Use antes de enviar a recrutadores. **Deploy adiado** até o projeto estar finalizado.
 
 ## Repositório GitHub
 
 - [x] Repositório inicializado com histórico legível (commits por camada)
+- [x] **Repositório privado** no GitHub
 - [x] `.gitignore` exclui `.env` e NDJSON grande
 - [x] `README.md` com narrativa, arquitetura e quick start
 - [x] `CHANGELOG.md` mantido
-- [x] Repositório público no GitHub (`gh repo create` / push)
-- [ ] Badge CI verde — requer token com escopo `workflow`; copiar `docs/ci-workflow.yml`
-- [ ] Release `v0.1.0` com notas
+- [x] Release `v0.1.0` com notas
+- [ ] Badge CI verde — push de `.github/workflows/ci.yml` (token `workflow` scope)
+- [ ] Tornar público **somente** quando portfólio estiver pronto para divulgação
 
 ## Dados e reprodutibilidade
 
 - [x] `data/raw/README.md` explica como gerar dados
-- [x] `.env.example` sem secrets
-- [ ] Script `Makefile` ou `scripts/setup.ps1` (opcional)
-- [ ] Amostra pública 10k linhas em `data/sample/` (futuro)
+- [x] `.env.example` sem secrets + `ROYALE_BATTLES_PATH`
+- [x] `scripts/setup.ps1`
+- [x] Amostra **10k** em `data/sample/battles_sample.ndjson` (versionada)
+- [x] `scripts/extract_sample.py` para regenerar amostra
 
 ## Produto (demo local)
 
-- [x] Contagem de batalhas dinâmica na UI
-- [ ] Testar cold start: API sobe e carrega ~500k linhas
-- [ ] Matchup: loading até `matchup_ready`
-- [ ] Busca de jogador com tag válida (requer token)
+- [x] Contagem dinâmica de batalhas na UI
+- [x] Cold start validado com **sample 10k** (`docs/VALIDATION.md`)
+- [x] Matchup `ready: true` na amostra
+- [ ] Cold start com **500k** completo (validação manual local)
+- [ ] Busca de jogador com tag válida (requer `ROYALE_API_TOKEN`)
 
-## Documentação para agentes / você
+## Documentação
 
 - [x] `docs/HANDOFF.md`
-- [x] `.cursor/rules/` (contexto + DS + docs)
+- [x] `.cursor/rules/` (handoff, DS, docs)
 - [x] `docs/ROADMAP.md`
 - [x] `docs/PORTFOLIO_TIPS.md`
+- [x] `docs/VALIDATION.md`
+- [x] `docs/CV_BULLETS.md`
+- [x] `notebooks/01_eda_meta.ipynb`
 
 ## Portfólio externo
 
-- [ ] 3 screenshots no README
-- [ ] Link “Live demo” (após deploy)
-- [ ] Seção no CV/LinkedIn com bullets de impacto
-- [ ] 1 notebook publicado ou link Colab
+- [ ] 3 screenshots em `docs/assets/` (captura manual local)
+- [ ] ~~Link Live demo~~ → **fase final** (deploy só ao concluir projeto)
+- [x] Bullets CV/LinkedIn em `docs/CV_BULLETS.md`
+- [ ] Publicar notebook ou export PDF do EDA
 
 ## Qualidade de código
 
-- [x] CI: build frontend + compile Python
-- [ ] Testes pytest mínimos (loader, win rate em sample)
+- [x] CI definido (`.github/workflows/ci.yml` + espelho em `docs/`)
+- [x] Testes pytest mínimos (`tests/test_analytics_sample.py`) — 7 testes
 - [ ] Pre-commit (ruff/black) — opcional
 
 ---
 
-**Última revisão:** 2026-05-24
+**Última revisão:** 2026-05-24  
+**Próximo marco:** screenshots + CI verde + features fase 2 (ROADMAP)
