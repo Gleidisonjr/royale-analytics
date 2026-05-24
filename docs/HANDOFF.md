@@ -28,7 +28,7 @@ Portfólio profissional de **Data Engineering + Data Science + Frontend**: analy
 | `visited_tags.txt` | **~0,3 MB** | Tags já visitadas no BFS |
 | `data/reference/cards.json` | Referência de cartas | Usado para nomes, elixir, ícones |
 
-**UI desatualizada:** footer e navbar ainda dizem “300k+ batalhas” — o dataset já passou de **500k**. Atualizar copy quando mexer no frontend.
+**UI:** navbar/footer usam contagem dinâmica via `/api/meta/summary` (`formatBattleCount`); fallback `500k+` se API offline.
 
 **Insight de meta (válido no snapshot ~296k; revalidar após reload do cache):**  
 `avg_elixir_loser` (~3,804) > `avg_elixir_winner` (~3,769) — decks mais baratos tendem a vencer com mais frequência no recorte analisado.
@@ -136,10 +136,10 @@ Atualizar este bloco conforme o projeto evolui.
 
 ### Curto prazo (produto / consistência)
 
-- [ ] Atualizar textos UI: **500k+** batalhas (navbar, footer, StatCards).
+- [x] Atualizar textos UI: contagem dinâmica de batalhas (navbar, footer).
+- [x] README, CHANGELOG, ROADMAP, CHECKLIST, repositório Git.
 - [ ] Validar páginas com cache frio: Meta, Matchup (esperar `matchup_ready`), Stats, Player.
-- [ ] Revisar `project_state` do Claude: players/decks **já populados** — remover “not yet populated” de docs antigos.
-- [ ] Documentar README na raiz (setup, screenshots, link demo) para portfólio.
+- [ ] Screenshots no README e deploy demo (Vercel + Railway).
 
 ### Médio prazo (analytics / features)
 
@@ -208,3 +208,4 @@ Royale Analytics/
 | Data | Mudança |
 |------|---------|
 | 2026-05-24 | Criação inicial; contagens do crawler (500k batalhas, 9,8k perfis, 9k decks); correção vs memória Claude (296k / players vazios). |
+| 2026-05-24 | Git + README portfólio + UI dinâmica + docs/CHECKLIST/PORTFOLIO_TIPS + CI. |
