@@ -2,7 +2,7 @@
 
 Documento de continuidade para agentes e desenvolvedores. Atualizado em **2026-05-24** a partir do código no disco, do `crawler.log` e da memória do Claude Code (`~/.claude/projects/.../memory/`).
 
-**Origem da sessão Claude Code:** `afcdd338-5408-4af8-8f3d-05f4c5f9ff7b`  
+**Repositório:** privado em https://github.com/Gleidisonjr/royale-analytics (tornar público só na fase final).  
 **Transcript completo (não colar no chat — muito grande):**  
 `%USERPROFILE%\.claude\projects\C--Users-dopamine-Desktop-Projetos-Royale-Analytics\afcdd338-5408-4af8-8f3d-05f4c5f9ff7b.jsonl`
 
@@ -22,7 +22,8 @@ Portfólio profissional de **Data Engineering + Data Science + Frontend**: analy
 
 | Artefato | Contagem / tamanho | Notas |
 |----------|-------------------|--------|
-| `battles.ndjson` | **~500.214** batalhas · **~422 MB** | Dataset principal para analytics |
+| `battles.ndjson` | **~500.214** batalhas · **~422 MB** | Dataset principal (local, gitignored) |
+| `data/sample/battles_sample.ndjson` | **10.000** · **~8 MB** | Versionado — dev/CI |
 | `players.ndjson` | **~9.850** perfis · **~9 MB** | Populado pelo crawler BFS |
 | `current_decks.ndjson` | **~8.987** decks · **~3 MB** | Snapshot de deck atual por visita |
 | `visited_tags.txt` | **~0,3 MB** | Tags já visitadas no BFS |
@@ -153,7 +154,7 @@ Atualizar este bloco conforme o projeto evolui.
 - [ ] Jupyter notebooks (storytelling científico).
 - [ ] Gráficos R / ggplot2 (`viz/` parcialmente iniciado).
 - [ ] ML: Logistic Regression vs XGBoost para **P(deck A vence deck B)** — deixado explicitamente por último.
-- [ ] Deploy: **Vercel** (frontend) + **Railway** ou similar (API) — adiado até o fim.
+- [ ] Deploy: **Vercel** + **Railway** — **somente na fase final** (projeto completo).
 - [ ] PostgreSQL + Redis (arquitetura original) — opcional se NDJSON + cache em memória bastarem para demo.
 
 ---
