@@ -117,7 +117,7 @@ export default function App() {
                 {battleLabel} batalhas analisadas
               </span>
               <span>Atualizado a cada 6h</span>
-              <span>Powered by RoyaleAPI</span>
+              <span>API oficial Supercell</span>
               <span className="text-slate-700">Not affiliated with Supercell</span>
             </div>
           </div>
