@@ -1,0 +1,15 @@
+---
+description: Ler contexto do projeto Royale Analytics antes de implementar
+alwaysApply: true
+---
+
+# Royale Analytics — contexto do projeto
+
+Antes de planejar ou editar código neste repositório:
+
+1. Leia `docs/HANDOFF.md` — estado dos dados (~500k batalhas), stack, rotas API, backlog e como rodar localmente.
+2. Não anexar nem ler o transcript JSONL do Claude Code inteiro (`~/.claude/projects/.../*.jsonl`); use `docs/HANDOFF.md` ou MCP claude-mem se precisar de histórico.
+3. Atualizar contagens e checklist em `docs/HANDOFF.md` quando concluir tarefas relevantes de estado do projeto.
+4. Nunca commitar `.env` nem expor `ROYALE_API_TOKEN`.
+
+Objetivo: portfólio profissional Clash Royale — analytics calculados in-house, FastAPI + React, dados Supercell API.
