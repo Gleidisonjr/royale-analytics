@@ -32,6 +32,11 @@ from analytics.deck_stats import (
     elixir_win_rate,
 )
 from analytics.data_quality import run_full_audit
+from analytics.card_level_stats import (
+    card_win_rate_by_level,
+    deck_avg_level_win_rate,
+    level_data_available,
+)
 
 
 class AppCache:
@@ -45,6 +50,9 @@ class AppCache:
     synergies: pd.DataFrame
     crown_dist: pd.DataFrame
     elixir_eff: pd.DataFrame
+    card_stats_by_level: pd.DataFrame
+    deck_level_wr: pd.DataFrame
+    levels_available: bool
     summary: dict
     matchup_stats: pd.DataFrame | None
     matchup_ready: bool
@@ -68,6 +76,9 @@ class AppCache:
         self.synergies            = card_synergies(self.df, min_games=100)
         self.crown_dist           = crown_distribution(self.df)
         self.elixir_eff           = elixir_win_rate(self.df)
+        self.levels_available     = level_data_available(self.df)
+        self.card_stats_by_level  = card_win_rate_by_level(self.df, min_games=30) if self.levels_available else pd.DataFrame()
+        self.deck_level_wr        = deck_avg_level_win_rate(self.df, min_games=50) if self.levels_available else pd.DataFrame()
 
         self.summary = {
             "total_battles": len(self.df),
@@ -77,6 +88,7 @@ class AppCache:
             "total_arenas":  int(self.df["arena_name"].nunique()),
             "avg_elixir_winner": round(float(self.df["winner_elixir_avg"].mean()), 3),
             "avg_elixir_loser":  round(float(self.df["loser_elixir_avg"].mean()), 3),
+            "levels_available": self.levels_available,
             "trophy_ranges": (
                 self.df["trophy_range"]
                 .value_counts()

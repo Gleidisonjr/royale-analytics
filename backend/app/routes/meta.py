@@ -120,3 +120,48 @@ def get_elixir_efficiency():
     df["elixir_bin"] = df["elixir_bin"].astype(str)
     df = df[df["games"] >= 500]
     return [_row_to_dict(r) for _, r in df.iterrows()]
+
+
+@router.get("/levels/status")
+def get_levels_status():
+    return {
+        "available": cache.levels_available,
+        "rows": len(cache.card_stats_by_level),
+    }
+
+
+@router.get("/levels/cards")
+def get_card_levels(
+    card_id: Optional[str] = Query(None),
+    min_games: int = Query(30, ge=1),
+    limit: int = Query(200, ge=1, le=2000),
+):
+    """Win rate por carta segmentado por nível."""
+    if not cache.levels_available:
+        return {"available": False, "data": []}
+
+    df = cache.card_stats_by_level.copy()
+    df = df[df["games_played"] >= min_games]
+    if card_id:
+        df = df[df["card_id"] == card_id]
+
+    ref = cache.cards_ref
+    df["rarity"] = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("rarity", ""))
+    df["icon_url"] = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("iconUrl", ""))
+
+    return {
+        "available": True,
+        "data": [_row_to_dict(r) for _, r in df.head(limit).iterrows()],
+    }
+
+
+@router.get("/levels/deck")
+def get_deck_level_winrate():
+    """Win rate por nível médio do deck vencedor."""
+    if not cache.levels_available:
+        return {"available": False, "data": []}
+    df = cache.deck_level_wr.copy()
+    return {
+        "available": True,
+        "data": [_row_to_dict(r) for _, r in df.iterrows()],
+    }

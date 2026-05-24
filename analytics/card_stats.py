@@ -13,6 +13,7 @@ from __future__ import annotations
 import pandas as pd
 
 from analytics.data_loader import load_battles, load_cards_ref
+from analytics.stats_utils import add_wilson_columns
 
 
 # ── Expansão de decks ─────────────────────────────────────────────────────────
@@ -66,7 +67,7 @@ def _agg(expanded: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
     )
     agg["win_rate"]   = (agg["wins"] / agg["games_played"]).round(4)
     agg["usage_rate"] = (agg["games_played"] / (2 * agg["total_battles"])).round(4)
-    return agg.sort_values("win_rate", ascending=False).reset_index(drop=True)
+    return add_wilson_columns(agg).sort_values("win_rate", ascending=False).reset_index(drop=True)
 
 
 # ── API pública ───────────────────────────────────────────────────────────────

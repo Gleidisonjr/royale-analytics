@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.cache import cache
-from app.routes import meta, decks, player, matchup
+from app.routes import meta, decks, player, matchup, compare
 from app.scheduler import start_scheduler
 
 
@@ -32,6 +32,7 @@ app.include_router(meta.router)
 app.include_router(decks.router)
 app.include_router(player.router)
 app.include_router(matchup.router)
+app.include_router(compare.router)
 
 
 @app.get("/")
