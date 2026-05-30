@@ -14,7 +14,7 @@ MAX_CARD_LEVEL = 16
 
 
 def _has_level_columns(df: pd.DataFrame) -> bool:
-    return (
+    return bool(
         "winner_card_levels" in df.columns
         and "loser_card_levels" in df.columns
         and df["winner_card_levels"].notna().any()
