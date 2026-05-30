@@ -1,0 +1,86 @@
+"""
+Modelos SQLAlchemy para batalhas, jogadores e cache de analytics.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from sqlalchemy import (
+    Column,
+    DateTime,
+    Float,
+    Integer,
+    JSON,
+    String,
+    UniqueConstraint,
+)
+
+from db.database import Base
+
+
+class Battle(Base):
+    __tablename__ = "battles"
+
+    id                        = Column(Integer, primary_key=True, autoincrement=True)
+    battle_time               = Column(DateTime, nullable=False)
+    arena_id                  = Column(Integer)
+    arena_name                = Column(String(100))
+    game_mode                 = Column(String(50))
+    winner_tag                = Column(String(20), nullable=False)
+    winner_starting_trophies  = Column(Integer)
+    winner_trophy_change      = Column(Integer)
+    winner_crowns             = Column(Integer)
+    winner_deck               = Column(JSON)
+    winner_deck_names         = Column(JSON)
+    winner_elixir_avg         = Column(Float)
+    winner_card_levels        = Column(JSON)
+    loser_tag                 = Column(String(20))
+    loser_starting_trophies   = Column(Integer)
+    loser_crowns              = Column(Integer)
+    loser_deck                = Column(JSON)
+    loser_deck_names          = Column(JSON)
+    loser_elixir_avg          = Column(Float)
+    loser_card_levels         = Column(JSON)
+
+    __table_args__ = (
+        UniqueConstraint("battle_time", "winner_tag", name="uq_battle_time_winner"),
+    )
+
+
+class Player(Base):
+    __tablename__ = "players"
+
+    id                  = Column(Integer, primary_key=True, autoincrement=True)
+    collected_at        = Column(DateTime, nullable=False)
+    tag                 = Column(String(20), nullable=False)
+    name                = Column(String(100))
+    trophies            = Column(Integer)
+    exp_level           = Column(Integer)
+    wins                = Column(Integer)
+    losses              = Column(Integer)
+    battle_count        = Column(Integer)
+    arena_id            = Column(Integer)
+    arena_name          = Column(String(100))
+    clan_tag            = Column(String(20))
+    clan_name           = Column(String(100))
+    current_deck_ids    = Column(JSON)
+    current_deck_names  = Column(JSON)
+    cards               = Column(JSON)   # lista completa de cartas com níveis
+
+    __table_args__ = (
+        UniqueConstraint("tag", "collected_at", name="uq_player_snapshot"),
+    )
+
+
+class AnalyticsCache(Base):
+    """
+    Cache de DataFrames de analytics serializado como JSON.
+    Evita recomputar tudo a cada restart — invalida quando battles_count muda.
+    """
+    __tablename__ = "analytics_cache"
+
+    key            = Column(String(100), primary_key=True)
+    data           = Column(JSON, nullable=False)
+    computed_at    = Column(DateTime, nullable=False)
+    battles_count  = Column(Integer, nullable=False, default=0)
