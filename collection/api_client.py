@@ -4,10 +4,10 @@ import httpx
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 from dotenv import load_dotenv
 
-load_dotenv()
+from pathlib import Path
+load_dotenv(Path(__file__).parent.parent / ".env", override=True)
 
 BASE_URL = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
-TOKEN = os.getenv("ROYALE_API_TOKEN")
 
 # Supercell silver tier: 30 req/s — usamos 25 para folga
 _RATE_LIMIT = 25
@@ -35,9 +35,10 @@ class NotFoundError(RoyaleAPIError):
 
 class RoyaleClient:
     def __init__(self):
+        token = os.getenv("ROYALE_API_TOKEN", "")
         self._client = httpx.AsyncClient(
             base_url=BASE_URL,
-            headers={"Authorization": f"Bearer {TOKEN}"},
+            headers={"Authorization": f"Bearer {token}"},
             timeout=10.0,
         )
 
