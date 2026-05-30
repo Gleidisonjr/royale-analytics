@@ -39,5 +39,8 @@ Thumbs.db
 .vscode/
 *.swp
 
+# Claude Code local settings
+.claude/
+
 # Logs
 *.log
