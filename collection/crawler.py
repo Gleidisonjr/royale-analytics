@@ -17,6 +17,11 @@ from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).parent.parent / ".env")
+
 from api_client import NotFoundError, RoyaleAPIError, RoyaleClient
 
 # ── Config ────────────────────────────────────────────────────────────────────
@@ -178,6 +183,112 @@ def normalize_current_deck(player_tag: str, raw_player: dict) -> dict | None:
     }
 
 
+# ── DB helpers ───────────────────────────────────────────────────────────────
+
+def _db_engine():
+    """Retorna engine SQLAlchemy se DATABASE_URL configurado, senão None."""
+    try:
+        from db.database import engine, is_db_available
+        if is_db_available():
+            return engine
+    except Exception:
+        pass
+    return None
+
+
+def _parse_battle_time(s: str) -> datetime:
+    try:
+        return datetime.strptime(s, "%Y%m%dT%H%M%S.%fZ")
+    except ValueError:
+        return datetime.strptime(s[:15], "%Y%m%dT%H%M%S")
+
+
+def db_insert_battles(records: list[dict]) -> int:
+    """Insere batalhas no banco; retorna quantidade inserida (0 se DB indisponível)."""
+    eng = _db_engine()
+    if eng is None or not records:
+        return 0
+    from db.models import Battle
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    rows = []
+    for r in records:
+        try:
+            rows.append({
+                "battle_time":               _parse_battle_time(r["battle_time"]),
+                "arena_id":                  r.get("arena_id"),
+                "arena_name":                r.get("arena_name", ""),
+                "game_mode":                 r.get("game_mode", ""),
+                "winner_tag":                r.get("winner_tag", ""),
+                "winner_starting_trophies":  r.get("winner_starting_trophies"),
+                "winner_trophy_change":      r.get("winner_trophy_change"),
+                "winner_crowns":             r.get("winner_crowns"),
+                "winner_deck":               r.get("winner_deck"),
+                "winner_deck_names":         r.get("winner_deck_names"),
+                "winner_elixir_avg":         r.get("winner_elixir_avg"),
+                "winner_card_levels":        r.get("winner_card_levels"),
+                "loser_tag":                 r.get("loser_tag", ""),
+                "loser_starting_trophies":   r.get("loser_starting_trophies"),
+                "loser_crowns":              r.get("loser_crowns"),
+                "loser_deck":                r.get("loser_deck"),
+                "loser_deck_names":          r.get("loser_deck_names"),
+                "loser_elixir_avg":          r.get("loser_elixir_avg"),
+                "loser_card_levels":         r.get("loser_card_levels"),
+            })
+        except Exception:
+            continue
+
+    if not rows:
+        return 0
+    stmt = pg_insert(Battle.__table__).values(rows).on_conflict_do_nothing(
+        index_elements=["battle_time", "winner_tag"]
+    )
+    with eng.begin() as conn:
+        result = conn.execute(stmt)
+    return result.rowcount
+
+
+def db_insert_players(records: list[dict]) -> int:
+    """Insere snapshots de jogadores no banco."""
+    eng = _db_engine()
+    if eng is None or not records:
+        return 0
+    from db.models import Player
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    rows = []
+    for r in records:
+        try:
+            rows.append({
+                "collected_at":       _parse_battle_time(r.get("collected_at", "")),
+                "tag":                r.get("tag", ""),
+                "name":               r.get("name", ""),
+                "trophies":           r.get("trophies"),
+                "exp_level":          r.get("exp_level"),
+                "wins":               r.get("wins"),
+                "losses":             r.get("losses"),
+                "battle_count":       r.get("battle_count"),
+                "arena_id":           r.get("arena_id"),
+                "arena_name":         r.get("arena_name", ""),
+                "clan_tag":           r.get("clan_tag", ""),
+                "clan_name":          r.get("clan_name", ""),
+                "current_deck_ids":   r.get("current_deck_ids"),
+                "current_deck_names": r.get("current_deck_names"),
+                "cards":              None,
+            })
+        except Exception:
+            continue
+
+    if not rows:
+        return 0
+    stmt = pg_insert(Player.__table__).values(rows).on_conflict_do_nothing(
+        index_elements=["tag", "collected_at"]
+    )
+    with eng.begin() as conn:
+        result = conn.execute(stmt)
+    return result.rowcount
+
+
 # ── Persistência ──────────────────────────────────────────────────────────────
 
 def load_visited() -> set[str]:
@@ -323,9 +434,12 @@ async def run_crawler(target: int = TARGET_BATTLES) -> None:
                     if t not in visited:
                         new_tags_list.add(t)
 
-            append_records(BATTLES_FILE, b_batch)
-            append_records(PLAYERS_FILE, p_batch)
-            append_records(DECKS_FILE,   d_batch)
+            # grava no banco se disponível, senão NDJSON
+            if db_insert_battles(b_batch) == 0:
+                append_records(BATTLES_FILE, b_batch)
+            if db_insert_players(p_batch) == 0:
+                append_records(PLAYERS_FILE, p_batch)
+            append_records(DECKS_FILE, d_batch)
 
             total_battles += len(b_batch)
             total_players += len(p_batch)
