@@ -1,35 +1,57 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Search, Swords } from "lucide-react";
 import { playerApi } from "../lib/api";
 import { StatCard } from "../components/ui/StatCard";
 import { RarityBadge } from "../components/ui/RarityBadge";
+import { CardImage } from "../components/ui/CardImage";
 
 function BattleCard({ battle }: { battle: any }) {
   const won = battle.result === "win";
+  const trophyChange = battle.trophy_change;
   return (
-    <div className={`border rounded-lg p-3 text-xs ${won ? "border-green-900/60 bg-green-950/20" : "border-red-900/60 bg-red-950/20"}`}>
-      <div className="flex items-center justify-between mb-2">
-        <span className={`font-bold ${won ? "text-[#3fb950]" : "text-[#f85149]"}`}>
-          {won ? "VITÓRIA" : "DERROTA"} {battle.crowns}×{battle.opponent_crowns}
-        </span>
-        <span className="text-slate-500">{battle.arena}</span>
+    <div className={`border rounded-xl p-3 text-xs transition-colors ${won ? "border-green-900/50 bg-green-950/10" : "border-red-900/50 bg-red-950/10"}`}>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <span className={`font-bold text-sm ${won ? "text-[#3fb950]" : "text-[#f85149]"}`}>
+            {won ? "VITÓRIA" : "DERROTA"}
+          </span>
+          <span className={`font-mono font-bold text-sm ${won ? "text-[#3fb950]" : "text-[#f85149]"}`}>
+            {battle.crowns} – {battle.opponent_crowns}
+          </span>
+        </div>
+        <div className="flex items-center gap-3 text-slate-500">
+          <span>{battle.arena}</span>
+          <span className={`font-mono font-bold ${trophyChange >= 0 ? "text-green-400" : "text-red-400"}`}>
+            {trophyChange >= 0 ? "+" : ""}{trophyChange} 🏆
+          </span>
+        </div>
       </div>
-      <div className="flex flex-wrap gap-1">
-        {battle.my_deck.map((c: any) => (
-          <div key={c.id} className="flex items-center gap-1" title={`${c.name} (${c.elixir} elixir)`}>
-            {c.icon_url
-              ? <img src={c.icon_url} alt={c.name} className="w-6 h-6 object-contain" />
-              : <span className="bg-slate-700 px-1 rounded">{c.name.slice(0, 3)}</span>
-            }
+
+      {/* Decks */}
+      <div className="flex items-start gap-3 flex-wrap">
+        <div className="flex-1 min-w-0">
+          <p className="text-[10px] text-slate-500 mb-1.5 uppercase tracking-wider">Meu deck · {battle.my_elixir_avg.toFixed(1)}💧</p>
+          <div className="flex flex-wrap gap-1">
+            {battle.my_deck.map((c: any) => (
+              <CardImage key={c.id} iconUrl={c.icon_url} name={c.name} elixir={c.elixir} size="sm" />
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="flex justify-between mt-1 text-slate-500">
-        <span>elixir médio: {battle.my_elixir_avg.toFixed(1)}</span>
-        <span className={battle.trophy_change >= 0 ? "text-green-400" : "text-red-400"}>
-          {battle.trophy_change >= 0 ? "+" : ""}{battle.trophy_change} 🏆
-        </span>
+        </div>
+
+        <div className="flex items-center self-center">
+          <Swords size={14} className="text-slate-600" />
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <p className="text-[10px] text-slate-500 mb-1.5 uppercase tracking-wider text-right">Deck adversário</p>
+          <div className="flex flex-wrap gap-1 justify-end">
+            {battle.opp_deck?.map((c: any) => (
+              <CardImage key={c.id} iconUrl={c.icon_url} name={c.name} elixir={c.elixir} size="sm" />
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -132,19 +154,17 @@ export function PlayerSearch() {
           {/* Cartas mais usadas */}
           <div className="card">
             <h2 className="font-bold text-white mb-3">Cartas Mais Usadas</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="flex flex-wrap gap-3">
               {data.top_cards_used.map(card => (
-                <div key={card.id} className="bg-[#21262d] rounded-lg p-3 flex items-center gap-3">
-                  {card.icon_url && <img src={card.icon_url} alt={card.name} className="w-10 h-10 object-contain" />}
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm truncate">{card.name}</p>
-                    <p className="text-xs text-slate-400">{card.uses}× usada</p>
-                    {card.global_wr != null && (
-                      <p className={`text-xs font-mono ${card.global_wr > 0.5 ? "text-green-400" : "text-red-400"}`}>
-                        WR global: {(card.global_wr * 100).toFixed(1)}%
-                      </p>
-                    )}
-                  </div>
+                <div key={card.id} className="flex flex-col items-center gap-1.5 bg-[#21262d] rounded-xl p-3 w-20 border border-[#30363d]/60 hover:border-[#f5a623]/30 transition-colors">
+                  <CardImage iconUrl={card.icon_url} name={card.name} size="md" showTooltip={false} />
+                  <p className="text-[10px] text-slate-300 text-center leading-tight font-medium line-clamp-2">{card.name}</p>
+                  <p className="text-[9px] text-slate-500">{card.uses}× usada</p>
+                  {card.global_wr != null && (
+                    <span className={`text-[9px] font-bold ${card.global_wr > 0.5 ? "text-green-400" : "text-red-400"}`}>
+                      {(card.global_wr * 100).toFixed(1)}% WR
+                    </span>
+                  )}
                 </div>
               ))}
             </div>

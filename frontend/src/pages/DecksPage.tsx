@@ -1,21 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
-import { Zap, TrendingUp, Layers } from "lucide-react";
+import { Zap, TrendingUp, Layers, Copy, Check } from "lucide-react";
+import { useState } from "react";
 import { decksApi } from "../lib/api";
 import { RarityBadge } from "../components/ui/RarityBadge";
 import { LoadingSkeleton } from "../components/ui/LoadingSkeleton";
+import { CardImage, DeckRow } from "../components/ui/CardImage";
 
-function ElixirDot({ cost }: { cost: number }) {
+function CopyDeckButton({ deckKey }: { deckKey: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard.writeText(deckKey).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
   return (
-    <span
-      className="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0"
-      style={{
-        background: "linear-gradient(135deg, #7c3aed, #a855f7)",
-        color: "#e9d5ff",
-        boxShadow: "0 0 6px rgba(168,85,247,0.4)",
-      }}
+    <button
+      onClick={copy}
+      title="Copiar chave do deck"
+      className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium transition-all border border-[#30363d]/60 text-slate-400 hover:text-white hover:border-[#f5a623]/40 hover:bg-[#f5a623]/5"
     >
-      {cost}
-    </span>
+      {copied ? <Check size={11} className="text-green-400" /> : <Copy size={11} />}
+      {copied ? "Copiado!" : "Copiar"}
+    </button>
   );
 }
 
@@ -103,9 +110,8 @@ export function DecksPage() {
                   />
                 )}
 
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                   <div className="flex items-center gap-2.5">
-                    {/* Rank badge */}
                     <span
                       className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${
                         i === 0 ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
@@ -116,19 +122,17 @@ export function DecksPage() {
                     >
                       {i + 1}
                     </span>
-                    {/* Archetype badge */}
                     <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${archetype.bg} ${archetype.color}`}>
                       {archetype.label}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs">
+                  <div className="flex items-center gap-3 text-xs flex-wrap">
                     <span className="flex items-center gap-1 text-slate-400">
                       <Zap size={11} className="text-purple-400" />
-                      {deck.avg_elixir.toFixed(1)}
+                      {deck.avg_elixir.toFixed(1)} elixir
                     </span>
                     <span className="text-slate-500">{deck.games.toLocaleString()} jogos</span>
-                    {/* Win rate pill */}
                     <span
                       className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                         deck.win_rate > 0.52
@@ -140,25 +144,11 @@ export function DecksPage() {
                     >
                       {(deck.win_rate * 100).toFixed(1)}% WR
                     </span>
+                    <CopyDeckButton deckKey={deck.deck_key} />
                   </div>
                 </div>
 
-                {/* Card icons */}
-                <div className="flex flex-wrap gap-2">
-                  {deck.deck_cards.map(card => (
-                    <div
-                      key={card.id}
-                      className="flex items-center gap-1.5 bg-[#161b22] rounded-lg px-2 py-1.5 border border-[#30363d]/40 hover:border-[#f5a623]/20 transition-colors"
-                      title={`${card.name} (${card.elixir} elixir)`}
-                    >
-                      {card.icon_url
-                        ? <img src={card.icon_url} alt={card.name} className="w-7 h-7 object-contain" />
-                        : <span className="text-[10px] text-slate-400 w-7 text-center">{card.name.slice(0, 5)}</span>
-                      }
-                      <ElixirDot cost={card.elixir} />
-                    </div>
-                  ))}
-                </div>
+                <DeckRow cards={deck.deck_cards} size="md" />
               </div>
             );
           })}
@@ -203,9 +193,7 @@ export function DecksPage() {
 
                     <td className="py-2.5 pr-3">
                       <div className="flex items-center gap-2">
-                        {s.card_a_icon && (
-                          <img src={s.card_a_icon} alt={s.card_a_name} className="w-7 h-7 object-contain" />
-                        )}
+                        {s.card_a_icon && <CardImage iconUrl={s.card_a_icon} name={s.card_a_name} size="sm" />}
                         <span className="text-slate-200 text-[13px]">{s.card_a_name}</span>
                       </div>
                     </td>
@@ -214,9 +202,7 @@ export function DecksPage() {
 
                     <td className="py-2.5 pr-3">
                       <div className="flex items-center gap-2">
-                        {s.card_b_icon && (
-                          <img src={s.card_b_icon} alt={s.card_b_name} className="w-7 h-7 object-contain" />
-                        )}
+                        {s.card_b_icon && <CardImage iconUrl={s.card_b_icon} name={s.card_b_name} size="sm" />}
                         <span className="text-slate-200 text-[13px]">{s.card_b_name}</span>
                       </div>
                     </td>

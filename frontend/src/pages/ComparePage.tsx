@@ -7,6 +7,7 @@ import {
 import { GitCompareArrows } from "lucide-react";
 import { compareApi } from "../lib/api";
 import { StatCard } from "../components/ui/StatCard";
+import { CardImage } from "../components/ui/CardImage";
 
 const GOLD = "#f5a623";
 const BLUE = "#58a6ff";
@@ -97,6 +98,26 @@ export function ComparePage() {
                   <StatCard label="WR Ladder" value={`${(p.ladder_summary.win_rate * 100).toFixed(1)}%`} accent="blue" />
                   <StatCard label="Nivel cartas" value={p.avg_card_level?.toFixed(1) ?? "—"} accent="gold" />
                   <StatCard label="Cartas max" value={p.cards_maxed ?? 0} accent="gold" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Top cards by player */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[data.player_a, data.player_b].map((p, i) => (
+              <div key={p.tag} className="card">
+                <h3 className="font-semibold text-white text-sm mb-3 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full" style={{ background: i === 0 ? GOLD : BLUE }} />
+                  {p.name} — Cartas favoritas
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {p.top_cards_used.slice(0, 8).map(card => (
+                    <div key={card.id} className="flex flex-col items-center gap-1 w-14">
+                      <CardImage iconUrl={card.icon_url} name={card.name} size="sm" showTooltip />
+                      <span className="text-[9px] text-slate-500 text-center leading-tight">{card.uses}×</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}

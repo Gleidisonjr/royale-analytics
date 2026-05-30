@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Wand2, Search, Trophy, Zap, Star, ChevronRight, AlertCircle } from "lucide-react";
 import axios from "axios";
+import { CardImage } from "../components/ui/CardImage";
 
 interface DeckCard {
   id: string;
@@ -48,21 +49,16 @@ const LEVEL_COLOR = (level: number) => {
 
 function CardChip({ card }: { card: DeckCard }) {
   return (
-    <div className="flex flex-col items-center gap-1 w-16">
-      {card.icon_url ? (
-        <img src={card.icon_url} alt={card.name} className="w-10 h-10 object-contain rounded" />
-      ) : (
-        <div className="w-10 h-10 rounded bg-white/10 flex items-center justify-center text-xs text-slate-400">
-          {card.name.slice(0, 2)}
-        </div>
-      )}
+    <div className="flex flex-col items-center gap-1 w-14">
+      <CardImage
+        iconUrl={card.icon_url}
+        name={card.name}
+        elixir={card.elixir}
+        userLevel={card.user_level}
+        size="md"
+        showTooltip={false}
+      />
       <span className="text-[9px] text-slate-400 text-center leading-tight line-clamp-2">{card.name}</span>
-      <div className="flex items-center gap-0.5">
-        <span className={`text-[10px] font-bold ${LEVEL_COLOR(card.user_level)}`}>Lv{card.user_level}</span>
-        {card.elixir > 0 && (
-          <span className="text-[9px] text-purple-400 ml-1">{card.elixir}💧</span>
-        )}
-      </div>
     </div>
   );
 }
