@@ -6,6 +6,17 @@ Atualize este arquivo a cada PR/commit relevante no portfólio.
 ## [Unreleased]
 
 ### Added
+- Intervalos de confiança **Wilson 95%** em stats de cartas (Meta tabela).
+- Analytics e API de **win rate por nível de carta** + deck avg level.
+- Página **Comparar** com radar chart (`/api/compare`).
+- `scripts/fetch_level_sample.py` — amostra com níveis via API.
+- Testes `test_wilson.py`, `test_card_levels.py`.
+
+### Changed
+- Sample atualizada (~3k batalhas com `winner_card_levels` / `loser_card_levels`).
+- `player` refatorado para `player_service.py`.
+
+### Added
 - Repositório **privado** no GitHub.
 - Amostra versionada 10k (`data/sample/`) + `ROYALE_BATTLES_PATH`.
 - `scripts/setup.ps1`, `scripts/extract_sample.py`, pytest (7 testes).
