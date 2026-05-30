@@ -1,19 +1,22 @@
 """
 Cache de dados analíticos computados na inicialização do servidor.
-Evita recomputar a cada request — os dados são atualizados pelo crawler,
-não em tempo real, então um cache em memória é suficiente.
+Com PostgreSQL configurado: salva analytics no banco após computar,
+carrega do banco nos restarts seguintes (sem recomputar do zero).
 """
 
 from __future__ import annotations
 
+import logging
 import sys
 import threading
+from datetime import datetime, timedelta
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from dotenv import load_dotenv
-
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 import pandas as pd
@@ -38,6 +41,75 @@ from analytics.card_level_stats import (
     level_data_available,
 )
 
+# Máximo de tempo que o cache do banco é considerado fresco
+_CACHE_TTL = timedelta(hours=2)
+
+
+def _db_cache_available() -> bool:
+    try:
+        from db.database import is_db_available
+        return is_db_available()
+    except Exception:
+        return False
+
+
+def _save_to_db(key: str, df: pd.DataFrame, battles_count: int) -> None:
+    """Serializa um DataFrame e salva no analytics_cache."""
+    try:
+        from db.database import engine
+        from db.models import AnalyticsCache
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        # Converte tipos problemáticos para JSON
+        df_copy = df.copy()
+        for col in df_copy.select_dtypes(include=["period"]).columns:
+            df_copy[col] = df_copy[col].astype(str)
+        for col in df_copy.select_dtypes(include=["category"]).columns:
+            df_copy[col] = df_copy[col].astype(str)
+
+        data = df_copy.to_dict(orient="records")
+        stmt = pg_insert(AnalyticsCache.__table__).values(
+            key=key,
+            data=data,
+            computed_at=datetime.utcnow(),
+            battles_count=battles_count,
+        ).on_conflict_do_update(
+            index_elements=["key"],
+            set_={"data": data, "computed_at": datetime.utcnow(), "battles_count": battles_count},
+        )
+        with engine.begin() as conn:
+            conn.execute(stmt)
+    except Exception as e:
+        logger.warning("Falha ao salvar '%s' no banco: %s", key, e)
+
+
+def _load_from_db(key: str, current_battles: int) -> pd.DataFrame | None:
+    """Carrega do banco se cache estiver fresco (TTL + battles_count similar)."""
+    try:
+        from db.database import engine
+        from db.models import AnalyticsCache
+        from sqlalchemy import select
+
+        with engine.connect() as conn:
+            row = conn.execute(
+                select(AnalyticsCache).where(AnalyticsCache.key == key)
+            ).first()
+
+        if row is None:
+            return None
+
+        age = datetime.utcnow() - row.computed_at
+        if age > _CACHE_TTL:
+            return None
+
+        # Recomputa se battle count cresceu mais de 5%
+        if row.battles_count > 0 and abs(current_battles - row.battles_count) / row.battles_count > 0.05:
+            return None
+
+        return pd.DataFrame(row.data)
+    except Exception:
+        return None
+
 
 class AppCache:
     df: pd.DataFrame
@@ -60,55 +132,83 @@ class AppCache:
     def __init__(self):
         self.matchup_stats = None
         self.matchup_ready = False
+        self._lock = threading.RLock()
 
     def load(self) -> None:
-        print("Carregando e validando dataset...")
+        logger.info("Carregando e validando dataset...")
         raw = load_battles()
         self.df = run_full_audit(raw)
         self.cards_ref = load_cards_ref()
+        n = len(self.df)
+        use_db = _db_cache_available()
 
-        print("Computando analytics...")
-        self.card_stats           = card_win_rate_overall(self.df)
-        self.card_stats_by_arena  = card_win_rate_by_arena(self.df)
-        self.card_stats_by_trophy = card_win_rate_by_trophy(self.df)
-        self.meta_scatter         = usage_vs_winrate(self.df, min_games=200)
-        self.top_decks            = deck_win_rates(self.df, min_games=5)
-        self.synergies            = card_synergies(self.df, min_games=100)
-        self.crown_dist           = crown_distribution(self.df)
-        self.elixir_eff           = elixir_win_rate(self.df)
+        logger.info("Computando analytics...")
+        self.card_stats           = self._cached("card_stats",           lambda: card_win_rate_overall(self.df),                    n, use_db)
+        self.card_stats_by_arena  = self._cached("card_stats_by_arena",  lambda: card_win_rate_by_arena(self.df),                   n, use_db)
+        self.card_stats_by_trophy = self._cached("card_stats_by_trophy", lambda: card_win_rate_by_trophy(self.df),                  n, use_db)
+        self.meta_scatter         = self._cached("meta_scatter",         lambda: usage_vs_winrate(self.df, min_games=200),          n, use_db)
+        self.top_decks            = self._cached("top_decks",            lambda: deck_win_rates(self.df, min_games=5),              n, use_db)
+        self.synergies            = self._cached("synergies",            lambda: card_synergies(self.df, min_games=100),            n, use_db)
+        self.crown_dist           = self._cached("crown_dist",           lambda: crown_distribution(self.df),                      n, use_db)
+        self.elixir_eff           = self._cached("elixir_eff",           lambda: elixir_win_rate(self.df),                         n, use_db)
         self.levels_available     = level_data_available(self.df)
-        self.card_stats_by_level  = card_win_rate_by_level(self.df, min_games=30) if self.levels_available else pd.DataFrame()
-        self.deck_level_wr        = deck_avg_level_win_rate(self.df, min_games=50) if self.levels_available else pd.DataFrame()
+        self.card_stats_by_level  = self._cached("card_stats_by_level",  lambda: card_win_rate_by_level(self.df, min_games=30),    n, use_db) if self.levels_available else pd.DataFrame()
+        self.deck_level_wr        = self._cached("deck_level_wr",        lambda: deck_avg_level_win_rate(self.df, min_games=50),   n, use_db) if self.levels_available else pd.DataFrame()
 
         self.summary = {
-            "total_battles": len(self.df),
-            "period_start":  str(self.df["battle_time"].min().date()),
-            "period_end":    str(self.df["battle_time"].max().date()),
-            "total_cards":   len(self.cards_ref),
-            "total_arenas":  int(self.df["arena_name"].nunique()),
-            "avg_elixir_winner": round(float(self.df["winner_elixir_avg"].mean()), 3),
-            "avg_elixir_loser":  round(float(self.df["loser_elixir_avg"].mean()), 3),
-            "levels_available": self.levels_available,
-            "trophy_ranges": (
-                self.df["trophy_range"]
-                .value_counts()
-                .sort_index()
-                .apply(int)
-                .to_dict()
+            "total_battles":      n,
+            "period_start":       str(self.df["battle_time"].min().date()),
+            "period_end":         str(self.df["battle_time"].max().date()),
+            "total_cards":        len(self.cards_ref),
+            "total_arenas":       int(self.df["arena_name"].nunique()),
+            "avg_elixir_winner":  round(float(self.df["winner_elixir_avg"].mean()), 3),
+            "avg_elixir_loser":   round(float(self.df["loser_elixir_avg"].mean()), 3),
+            "levels_available":   self.levels_available,
+            "trophy_ranges":      (
+                self.df["trophy_range"].value_counts().sort_index().apply(int).to_dict()
             ),
         }
-        print(f"Cache pronto — {len(self.df):,} batalhas carregadas.")
+        logger.info("Cache pronto — %d batalhas carregadas.", n)
 
         self.matchup_ready = False
         t = threading.Thread(target=self._compute_matchup, daemon=True)
         t.start()
 
+    def _cached(self, key: str, compute_fn, battles_count: int, use_db: bool) -> pd.DataFrame:
+        """Tenta carregar do DB; se não disponível/fresco, computa e salva."""
+        if use_db:
+            cached = _load_from_db(key, battles_count)
+            if cached is not None and not cached.empty:
+                logger.info("  [%s] carregado do banco", key)
+                return cached
+
+        result = compute_fn()
+
+        if use_db and result is not None and not result.empty:
+            _save_to_db(key, result, battles_count)
+
+        return result if result is not None else pd.DataFrame()
+
     def _compute_matchup(self) -> None:
-        print("Computando matchup stats em background...")
+        logger.info("Computando matchup stats em background...")
+        use_db = _db_cache_available()
+        n = len(self.df)
+
+        if use_db:
+            cached = _load_from_db("matchup_matrix", n)
+            if cached is not None and not cached.empty:
+                self.matchup_stats = cached
+                self.matchup_ready = True
+                print(f"Matchup carregado do banco — {len(self.matchup_stats):,} pares.")
+                return
+
         from analytics.card_matchup import card_matchup_stats_optimized
         self.matchup_stats = card_matchup_stats_optimized(self.df, min_encounters=100)
         self.matchup_ready = True
         print(f"Matchup stats prontos — {len(self.matchup_stats):,} pares.")
+
+        if use_db:
+            _save_to_db("matchup_matrix", self.matchup_stats, n)
 
 
 cache = AppCache()
