@@ -5,7 +5,7 @@
 
 Plataforma de **analytics e ciência de dados** para **Clash Royale**, construída como projeto de portfólio. Coleta batalhas reais via API oficial Supercell, calcula win rates, sinergias e matchups **in-house** (a API não entrega essas métricas prontas) e expõe tudo em um dashboard interativo.
 
-> Repositório **privado** no GitHub durante o desenvolvimento. Deploy público apenas na fase final do projeto.
+> **v0.3.0** — Deploy público na fase final. Em desenvolvimento ativo.
 
 ---
 
@@ -14,11 +14,21 @@ Plataforma de **analytics e ciência de dados** para **Clash Royale**, construí
 | Camada | Stack | Porta |
 |--------|-------|-------|
 | Dashboard | React 19, TypeScript, Vite, Tailwind 4, Recharts | `5173` |
-| API | FastAPI, pandas, cache em memória | `8000` |
-| Dados | NDJSON (~500k batalhas ladder, local) | `data/raw/` |
+| API | FastAPI, pandas, SQLAlchemy, cache em memória | `8000` |
+| Dados | NDJSON / PostgreSQL (~500k batalhas ladder) | `data/raw/` |
 | Coleta | Python asyncio, httpx, BFS | `collection/` |
 
-**Páginas:** Meta · Decks · Matchup (heatmap) · Stats · Busca de jogador
+**8 páginas:** Meta · Decks · Matchup (heatmap) · Stats · Jogador · Comparar · Recomendar
+
+### Diferenciais vs RoyaleAPI
+| Feature | Royale Analytics | RoyaleAPI |
+|---|---|---|
+| Win rate com IC Wilson 95% | ✅ | ❌ |
+| Heatmap matchup carta × carta | ✅ | ❌ |
+| Win rate por nível de carta (análise P2W) | ✅ | ❌ |
+| Recomendador de decks por inventário | ✅ | ❌ |
+| Sinergias entre pares de cartas (lift) | ✅ | ❌ |
+| Comparador de jogadores com radar chart | ✅ | ❌ |
 
 ---
 
