@@ -125,8 +125,8 @@ def get_elixir_efficiency():
 @router.get("/levels/status")
 def get_levels_status():
     return {
-        "available": cache.levels_available,
-        "rows": len(cache.card_stats_by_level),
+        "available": bool(cache.levels_available),
+        "rows": int(len(cache.card_stats_by_level)),
     }
 
 
