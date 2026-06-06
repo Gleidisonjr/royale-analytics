@@ -7,19 +7,18 @@ import { WinRateBar } from "../components/charts/WinRateBar";
 import { MetaScatter } from "../components/charts/MetaScatter";
 import { RarityBadge } from "../components/ui/RarityBadge";
 import { LoadingSkeleton, CardSkeleton } from "../components/ui/LoadingSkeleton";
+import { PageHeader } from "../components/ui/PageHeader";
+import { WinRateCell } from "../components/ui/WinRateCell";
+import { ElixirGem } from "../components/ui/ElixirGem";
+import { Badge } from "@/components/ui/badge";
 
 const TROPHY_RANGES = ["Todos", "<3k", "3-5k", "5-7k", "7-9k", "9-12k", "12k+"];
-const SORT_OPTIONS  = [
-  { value: "win_rate",    label: "Win Rate"  },
-  { value: "usage_rate",  label: "Usage"     },
-  { value: "games_played",label: "Jogos"     },
-];
 
-const QUADRANT_STYLES: Record<string, string> = {
-  "Dominante":     "bg-red-900/40 text-red-300 border border-red-700/40",
-  "Nichada":       "bg-green-900/40 text-green-300 border border-green-700/40",
-  "Popular fraca": "bg-amber-900/40 text-amber-300 border border-amber-700/40",
-  "Negligenciada": "bg-slate-700/40 text-slate-400 border border-slate-600/40",
+const QUADRANT_BADGE: Record<string, { label: string; style: React.CSSProperties }> = {
+  "Dominante":     { label: "Dominante",     style: { background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca" } },
+  "Nichada":       { label: "Nichada",       style: { background: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0" } },
+  "Popular fraca": { label: "Popular fraca", style: { background: "#fffbeb", color: "#d97706", border: "1px solid #fde68a" } },
+  "Negligenciada": { label: "Negligenciada", style: { background: "#f8fafc", color: "#64748b", border: "1px solid #e2e8f0" } },
 };
 
 type SortDir = "asc" | "desc";
@@ -32,7 +31,7 @@ export function MetaDashboard() {
 
   const { data: summary } = useQuery({ queryKey: ["summary"], queryFn: metaApi.summary });
   const { data: cards, isLoading } = useQuery({
-    queryKey: ["cards", trophy, sortBy],
+    queryKey: ["cards", trophy],
     queryFn:  () => metaApi.cardsByTrophy(trophy === "Todos" ? undefined : trophy),
   });
   const { data: scatter } = useQuery({
@@ -45,106 +44,114 @@ export function MetaDashboard() {
         .filter(c => c.games_played >= 100)
         .sort((a, b) => {
           const mult = sortDir === "desc" ? -1 : 1;
-          return mult * ((a as any)[sortBy] - (b as any)[sortBy]);
+          return mult * ((a as unknown as Record<string, number>)[sortBy] - (b as unknown as Record<string, number>)[sortBy]);
         })
     : [];
 
   function handleSort(col: string) {
-    if (col === sortBy) {
-      setSortDir(d => d === "desc" ? "asc" : "desc");
-    } else {
-      setSortBy(col);
-      setSortDir("desc");
-    }
+    if (col === sortBy) setSortDir(d => d === "desc" ? "asc" : "desc");
+    else { setSortBy(col); setSortDir("desc"); }
   }
 
   function SortIcon({ col }: { col: string }) {
-    if (col !== sortBy) return <ChevronsUpDown size={12} className="text-slate-600 ml-1 inline" />;
+    if (col !== sortBy) return <ChevronsUpDown size={11} className="ml-1 inline opacity-30" />;
     return sortDir === "desc"
-      ? <ChevronDown size={12} className="text-[#f5a623] ml-1 inline" />
-      : <ChevronUp   size={12} className="text-[#f5a623] ml-1 inline" />;
+      ? <ChevronDown size={11} className="ml-1 inline" style={{ color: "var(--purple)" }} />
+      : <ChevronUp   size={11} className="ml-1 inline" style={{ color: "var(--purple)" }} />;
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <PageHeader
+        title="Card Meta Analysis"
+        description="Win rates e usage rates calculados de batalhas reais. Atualiza a cada 6h via API oficial Supercell."
+        lastUpdated={summary?.period_end}
+      />
 
-      {/* ── Header stats ──────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {summary ? (
           <>
-            <StatCard label="Batalhas analisadas"  value={summary.total_battles}                  sub={`${summary.period_start} → ${summary.period_end}`} accent="gold"  />
-            <StatCard label="Arenas cobertas"       value={summary.total_arenas}                   sub="20 arenas do ladder"                               accent="blue"  />
-            <StatCard label="Elixir médio (winner)" value={summary.avg_elixir_winner.toFixed(2)}   sub="Custo médio dos decks vencedores"                  accent="green" />
-            <StatCard label="Total de cartas"       value={summary.total_cards}                    sub="Catálogo completo analisado"                       accent="blue"  />
+            <StatCard label="Batalhas analisadas" value={summary.total_battles}
+              sub={`${summary.period_start} → ${summary.period_end}`} accent="purple" />
+            <StatCard label="Elixir médio — winners" value={summary.avg_elixir_winner.toFixed(2)}
+              sub={`Losers: ${summary.avg_elixir_loser.toFixed(2)}`} accent="blue" />
+            <StatCard label="Cartas no catálogo" value={summary.total_cards}
+              sub="Todas com ≥100 jogos" accent="green" />
+            <StatCard label="Arenas cobertas" value={summary.total_arenas}
+              sub="Goblin Stadium → Path of Legends" accent="gold" />
           </>
-        ) : (
-          Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)
-        )}
+        ) : Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
       </div>
 
-      {/* ── Filtros ───────────────────────────────────── */}
-      <div className="card flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-[11px] text-slate-500 uppercase tracking-widest font-semibold">Troféus</span>
-          <div className="flex gap-1.5 flex-wrap">
+      {/* Filters */}
+      <div
+        className="rounded-xl flex flex-wrap items-center gap-4 px-4 py-3"
+        style={{ background: "#fff", border: "1px solid var(--border)" }}
+      >
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] uppercase tracking-widest font-semibold flex-shrink-0" style={{ color: "var(--text-3)" }}>
+            Troféus
+          </span>
+          <div className="flex gap-1 flex-wrap">
             {TROPHY_RANGES.map(t => (
               <button
                 key={t}
                 onClick={() => setTrophy(t)}
-                className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
-                  trophy === t
-                    ? "bg-[#f5a623] text-black shadow-[0_0_10px_rgba(245,166,35,0.35)]"
-                    : "bg-[#21262d] text-slate-300 hover:bg-[#2d333b] hover:text-white border border-[#30363d]/60"
-                }`}
+                className="px-3 py-1.5 rounded-lg text-[12px] font-medium transition-all"
+                style={trophy === t
+                  ? { background: "var(--purple)", color: "#fff", boxShadow: "0 1px 3px rgba(124,58,237,0.3)" }
+                  : { background: "var(--surface-2)", color: "var(--text-2)", border: "1px solid var(--border)" }
+                }
               >
-                {trophy === t && (
-                  <span className="absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-black/50" />
-                )}
-                <span className={trophy === t ? "ml-1.5" : ""}>{t}</span>
+                {t}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 ml-auto">
-          <span className="text-[11px] text-slate-500 uppercase tracking-widest font-semibold">Ordenar</span>
+        <div className="flex items-center gap-2 ml-auto flex-shrink-0">
+          <span className="text-[11px] uppercase tracking-widest font-semibold" style={{ color: "var(--text-3)" }}>
+            Ordenar
+          </span>
           <select
             value={sortBy}
             onChange={e => { setSortBy(e.target.value); setSortDir("desc"); }}
-            className="bg-[#21262d] border border-[#30363d] text-slate-200 text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#f5a623]/60 transition-colors"
+            className="text-[12px] rounded-lg px-3 py-1.5 focus:outline-none transition-colors cursor-pointer"
+            style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text-1)" }}
           >
-            {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            <option value="win_rate">Win Rate</option>
+            <option value="usage_rate">Usage</option>
+            <option value="games_played">Jogos</option>
+            <option value="elixir">Elixir</option>
           </select>
         </div>
       </div>
 
-      {/* ── Chart Tabs ────────────────────────────────── */}
+      {/* Chart */}
       <div className="card">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h2 className="font-bold text-white text-base">
+            <h2 className="font-bold text-[15px]" style={{ color: "var(--text-1)" }}>
               {tab === "bar" ? "Win Rate por Carta" : "Meta — Usage vs Win Rate"}
               {trophy !== "Todos" && (
-                <span className="ml-2 text-sm text-[#f5a623] font-normal">[{trophy}]</span>
+                <span className="ml-2 text-[13px] font-normal" style={{ color: "var(--purple)" }}>[{trophy}]</span>
               )}
             </h2>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              {tab === "bar"
-                ? "Top 20 cartas ordenadas por win rate. Cores = raridade."
-                : "Cada ponto é uma carta. Quadrantes definem o papel no meta."}
+            <p className="text-[12px] mt-0.5" style={{ color: "var(--text-3)" }}>
+              {tab === "bar" ? "Top 20 por win rate · cor = raridade" : "Quadrantes: Dominante · Nichada · Popular fraca · Negligenciada"}
             </p>
           </div>
-
-          <div className="flex rounded-lg overflow-hidden border border-[#30363d]">
+          <div className="flex rounded-lg overflow-hidden" style={{ border: "1px solid var(--border)" }}>
             {(["bar", "scatter"] as const).map(t => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
-                  tab === t
-                    ? "bg-[#f5a623] text-black"
-                    : "bg-[#21262d] text-slate-400 hover:text-slate-200"
-                }`}
+                className="px-4 py-1.5 text-[12px] font-semibold transition-all"
+                style={tab === t
+                  ? { background: "var(--purple)", color: "#fff" }
+                  : { background: "#fff", color: "var(--text-2)" }
+                }
               >
                 {t === "bar" ? "Barras" : "Scatter"}
               </button>
@@ -152,81 +159,68 @@ export function MetaDashboard() {
           </div>
         </div>
 
-        {/* Loading skeleton for chart */}
         {isLoading && (
           <div className="space-y-2 py-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3">
                 <LoadingSkeleton height={10} width={100} rounded="sm" />
-                <LoadingSkeleton height={24} width={`${40 + Math.random() * 40}%`} rounded="sm" />
+                <LoadingSkeleton height={20} width={`${40 + i * 5}%`} rounded="sm" />
               </div>
             ))}
           </div>
         )}
 
         {!isLoading && tab === "bar" && filteredCards.length === 0 && (
-          <div className="h-48 flex flex-col items-center justify-center gap-3 text-slate-500">
-            <div className="w-10 h-10 rounded-full bg-[#21262d] flex items-center justify-center text-xl">📊</div>
+          <div className="h-40 flex flex-col items-center justify-center gap-2" style={{ color: "var(--text-3)" }}>
+            <p className="text-2xl">📊</p>
             <p className="text-sm font-medium">Sem dados para este filtro</p>
-            <p className="text-xs">Tente outra faixa de troféus ou aguarde o carregamento</p>
           </div>
         )}
 
-        {!isLoading && tab === "bar" && filteredCards.length > 0 && (
-          <WinRateBar data={filteredCards} />
-        )}
-
+        {!isLoading && tab === "bar" && filteredCards.length > 0 && <WinRateBar data={filteredCards} />}
         {tab === "scatter" && scatter && <MetaScatter data={scatter} />}
-        {tab === "scatter" && !scatter && (
-          <div className="space-y-4 py-4">
-            <LoadingSkeleton height={320} rounded="lg" />
-          </div>
-        )}
+        {tab === "scatter" && !scatter && <LoadingSkeleton height={320} rounded="lg" />}
       </div>
 
-      {/* ── Detailed table ────────────────────────────── */}
+      {/* Table */}
       {!isLoading && tab === "bar" && filteredCards.length > 0 && (
-        <div className="card">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-white">Tabela Completa</h2>
-            <span className="text-xs text-slate-500 bg-[#21262d] px-3 py-1 rounded-full">
-              {filteredCards.length} cartas
+        <div className="rounded-xl overflow-hidden" style={{ background: "#fff", border: "1px solid var(--border)" }}>
+          {/* Table header bar */}
+          <div
+            className="flex items-center justify-between px-5 py-3.5"
+            style={{ borderBottom: "1px solid var(--border)" }}
+          >
+            <h2 className="font-bold text-[14px]" style={{ color: "var(--text-1)" }}>Tabela Completa</h2>
+            <span
+              className="text-[11px] px-2.5 py-1 rounded-lg font-medium"
+              style={{ background: "var(--surface-2)", color: "var(--text-3)" }}
+            >
+              {filteredCards.length} cartas · {sortBy === "win_rate" ? "win rate" : sortBy}
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[11px] text-slate-500 uppercase tracking-widest border-b border-[#30363d]">
-                  <th className="pb-3 pr-3 w-8">#</th>
-                  <th className="pb-3 pr-3 sticky left-0 bg-[#161b22] z-10">Carta</th>
-                  <th className="pb-3 pr-3">Raridade</th>
-                  <th className="pb-3 pr-3">Quadrante</th>
-                  <th className="pb-3 text-right pr-3 text-[10px] text-slate-500 uppercase tracking-widest">
-                    IC 95%
-                  </th>
-                  <th
-                    className="pb-3 text-right cursor-pointer hover:text-slate-300 transition-colors pr-3 select-none"
-                    onClick={() => handleSort("win_rate")}
-                  >
+                <tr
+                  className="text-left text-[10px] uppercase tracking-widest"
+                  style={{ color: "var(--text-3)", borderBottom: "1px solid var(--border)", background: "var(--surface-2)" }}
+                >
+                  <th className="py-3 px-4 w-8 font-semibold">#</th>
+                  <th className="py-3 pl-0 pr-4 font-semibold">Carta</th>
+                  <th className="py-3 pr-4 font-semibold">Raridade</th>
+                  <th className="py-3 pr-4 font-semibold">Tier</th>
+                  <th className="py-3 pr-4 font-semibold text-right">IC 95%</th>
+                  <th className="py-3 pr-4 font-semibold text-right cursor-pointer select-none hover:text-gray-700 transition-colors" onClick={() => handleSort("win_rate")}>
                     Win Rate <SortIcon col="win_rate" />
                   </th>
-                  <th
-                    className="pb-3 text-right cursor-pointer hover:text-slate-300 transition-colors pr-3 select-none"
-                    onClick={() => handleSort("usage_rate")}
-                  >
+                  <th className="py-3 pr-4 font-semibold text-right cursor-pointer select-none hover:text-gray-700 transition-colors" onClick={() => handleSort("usage_rate")}>
                     Usage <SortIcon col="usage_rate" />
                   </th>
-                  <th
-                    className="pb-3 text-right cursor-pointer hover:text-slate-300 transition-colors pr-3 select-none"
-                    onClick={() => handleSort("games_played")}
-                  >
+                  <th className="py-3 pr-4 font-semibold text-right cursor-pointer select-none hover:text-gray-700 transition-colors" onClick={() => handleSort("games_played")}>
                     Jogos <SortIcon col="games_played" />
                   </th>
-                  <th
-                    className="pb-3 text-right cursor-pointer hover:text-slate-300 transition-colors select-none"
-                    onClick={() => handleSort("elixir")}
-                  >
+                  <th className="py-3 pr-5 font-semibold text-right cursor-pointer select-none hover:text-gray-700 transition-colors" onClick={() => handleSort("elixir")}>
                     Elixir <SortIcon col="elixir" />
                   </th>
                 </tr>
@@ -235,61 +229,69 @@ export function MetaDashboard() {
                 {filteredCards.map((card, i) => (
                   <tr
                     key={card.card_id}
-                    className={`border-b border-[#30363d]/30 hover:bg-white/[0.025] transition-colors group ${
-                      i % 2 === 0 ? "" : "bg-white/[0.012]"
-                    }`}
+                    className="group transition-colors"
+                    style={{ borderBottom: "1px solid var(--border)" }}
+                    onMouseEnter={e => (e.currentTarget.style.background = "var(--surface-2)")}
+                    onMouseLeave={e => (e.currentTarget.style.background = "")}
                   >
-                    <td className="py-2.5 pr-3 text-slate-600 font-mono text-xs w-8">{i + 1}</td>
+                    <td className="py-3 px-4 font-mono text-[11px]" style={{ color: i < 3 ? "var(--purple)" : "var(--text-3)" }}>
+                      {i < 3 ? <strong>{i + 1}</strong> : i + 1}
+                    </td>
 
-                    {/* Sticky card name column */}
-                    <td className="py-2.5 pr-3 sticky left-0 bg-[#161b22] group-hover:bg-[#1a2028] z-10 transition-colors">
+                    <td className="py-2.5 pl-0 pr-4">
                       <div className="flex items-center gap-2.5">
-                        {card.icon_url && (
-                          <img
-                            src={card.icon_url}
-                            alt={card.card_name}
-                            className="w-8 h-8 object-contain flex-shrink-0 drop-shadow-sm"
-                          />
-                        )}
-                        <span className="font-medium text-slate-100 text-[13px]">{card.card_name}</span>
+                        {card.icon_url
+                          ? <img src={card.icon_url} alt={card.card_name} className="w-8 h-8 object-contain flex-shrink-0 rounded" />
+                          : <div className="w-8 h-8 rounded flex-shrink-0" style={{ background: "var(--surface-3)" }} />
+                        }
+                        <span className="font-semibold text-[13px]" style={{ color: "var(--text-1)" }}>
+                          {card.card_name}
+                        </span>
                       </div>
                     </td>
 
-                    <td className="py-2.5 pr-3">
-                      <RarityBadge rarity={card.rarity} />
+                    <td className="py-2.5 pr-4"><RarityBadge rarity={card.rarity} /></td>
+
+                    <td className="py-2.5 pr-4">
+                      {card.quadrant
+                        ? <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap"
+                            style={QUADRANT_BADGE[card.quadrant]?.style}>
+                            {card.quadrant}
+                          </span>
+                        : <span style={{ color: "var(--text-3)" }}>—</span>
+                      }
                     </td>
 
-                    <td className="py-2.5 pr-3">
-                      {card.quadrant ? (
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${QUADRANT_STYLES[card.quadrant] ?? "bg-slate-700/40 text-slate-400"}`}>
-                          {card.quadrant}
-                        </span>
-                      ) : (
-                        <span className="text-slate-700 text-xs">—</span>
-                      )}
-                    </td>
-
-                    <td className="py-2.5 text-right pr-3 font-mono text-[11px] text-slate-500 tabular-nums">
+                    <td className="py-2.5 pr-4 text-right font-mono text-[11px] tabular-nums" style={{ color: "var(--text-3)" }}>
                       {card.wilson_ci_low != null && card.wilson_ci_high != null
                         ? `${(card.wilson_ci_low * 100).toFixed(1)}–${(card.wilson_ci_high * 100).toFixed(1)}`
                         : "—"}
                     </td>
-                    <td className="py-2.5 text-right pr-3">
-                      <span className={`font-bold text-[13px] tabular-nums ${card.win_rate > 0.5 ? "text-[#3fb950]" : "text-[#f85149]"}`}>
-                        {(card.win_rate * 100).toFixed(1)}%
-                      </span>
+
+                    <td className="py-2.5 pr-4 text-right">
+                      <WinRateCell wr={card.win_rate} showBar />
                     </td>
 
-                    <td className="py-2.5 text-right pr-3 font-mono text-slate-300 text-[13px] tabular-nums">
-                      {(card.usage_rate * 100).toFixed(1)}%
+                    <td className="py-2.5 pr-4">
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="w-12 h-1.5 rounded-full flex-shrink-0" style={{ background: "var(--border)" }}>
+                          <div className="h-full rounded-full" style={{
+                            width: `${Math.min(card.usage_rate * 5 * 100, 100)}%`,
+                            background: "var(--blue)",
+                          }} />
+                        </div>
+                        <span className="font-mono text-[13px] tabular-nums" style={{ color: "var(--text-2)" }}>
+                          {(card.usage_rate * 100).toFixed(1)}%
+                        </span>
+                      </div>
                     </td>
 
-                    <td className="py-2.5 text-right pr-3 text-slate-500 text-[13px] tabular-nums">
+                    <td className="py-2.5 pr-4 text-right font-mono text-[13px] tabular-nums" style={{ color: "var(--text-2)" }}>
                       {card.games_played.toLocaleString()}
                     </td>
 
-                    <td className="py-2.5 text-right">
-                      <span className="text-[#f5a623] font-bold font-mono text-[13px]">{card.elixir}</span>
+                    <td className="py-2.5 pr-5 text-right">
+                      <ElixirGem cost={card.elixir} />
                     </td>
                   </tr>
                 ))}

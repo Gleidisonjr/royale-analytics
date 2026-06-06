@@ -6,6 +6,7 @@ carrega do banco nos restarts seguintes (sem recomputar do zero).
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 import threading
@@ -60,14 +61,7 @@ def _save_to_db(key: str, df: pd.DataFrame, battles_count: int) -> None:
         from db.models import AnalyticsCache
         from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-        # Converte tipos problemáticos para JSON
-        df_copy = df.copy()
-        for col in df_copy.select_dtypes(include=["period"]).columns:
-            df_copy[col] = df_copy[col].astype(str)
-        for col in df_copy.select_dtypes(include=["category"]).columns:
-            df_copy[col] = df_copy[col].astype(str)
-
-        data = df_copy.to_dict(orient="records")
+        data = json.loads(df.to_json(orient="records"))
         stmt = pg_insert(AnalyticsCache.__table__).values(
             key=key,
             data=data,
@@ -80,7 +74,8 @@ def _save_to_db(key: str, df: pd.DataFrame, battles_count: int) -> None:
         with engine.begin() as conn:
             conn.execute(stmt)
     except Exception as e:
-        logger.warning("Falha ao salvar '%s' no banco: %s", key, e)
+        import traceback as _tb
+        logger.warning("Falha ao salvar '%s' no banco: %r\n%s", key, e, _tb.format_exc())
 
 
 def _load_from_db(key: str, current_battles: int) -> pd.DataFrame | None:

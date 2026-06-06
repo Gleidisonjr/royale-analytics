@@ -1,125 +1,268 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
 
+@custom-variant dark (&:is(.dark *));
+
+/* ── Shadcn theme mapping ──────────────────────────────────── */
+@theme inline {
+  --font-sans:                        'Geist Variable', system-ui, sans-serif;
+  --font-heading:                     var(--font-sans);
+  --color-background:                 var(--background);
+  --color-foreground:                 var(--foreground);
+  --color-card:                       var(--card);
+  --color-card-foreground:            var(--card-foreground);
+  --color-popover:                    var(--popover);
+  --color-popover-foreground:         var(--popover-foreground);
+  --color-primary:                    var(--primary);
+  --color-primary-foreground:         var(--primary-foreground);
+  --color-secondary:                  var(--secondary);
+  --color-secondary-foreground:       var(--secondary-foreground);
+  --color-muted:                      var(--muted);
+  --color-muted-foreground:           var(--muted-foreground);
+  --color-accent:                     var(--accent);
+  --color-accent-foreground:          var(--accent-foreground);
+  --color-destructive:                var(--destructive);
+  --color-border:                     var(--border);
+  --color-input:                      var(--input);
+  --color-ring:                       var(--ring);
+  --color-chart-1:                    var(--chart-1);
+  --color-chart-2:                    var(--chart-2);
+  --color-chart-3:                    var(--chart-3);
+  --color-chart-4:                    var(--chart-4);
+  --color-chart-5:                    var(--chart-5);
+  --radius-sm:                        calc(var(--radius) * 0.6);
+  --radius-md:                        calc(var(--radius) * 0.8);
+  --radius-lg:                        var(--radius);
+  --radius-xl:                        calc(var(--radius) * 1.4);
+}
+
+/* ── Shadcn light tokens (purple primary) ──────────────────── */
+:root {
+  --background:             oklch(1 0 0);
+  --foreground:             oklch(0.145 0 0);
+  --card:                   oklch(1 0 0);
+  --card-foreground:        oklch(0.145 0 0);
+  --popover:                oklch(1 0 0);
+  --popover-foreground:     oklch(0.145 0 0);
+  --primary:                oklch(0.511 0.263 293.5);   /* #7c3aed purple */
+  --primary-foreground:     oklch(1 0 0);
+  --secondary:              oklch(0.97 0 0);
+  --secondary-foreground:   oklch(0.145 0 0);
+  --muted:                  oklch(0.97 0 0);
+  --muted-foreground:       oklch(0.52 0.03 255);
+  --accent:                 oklch(0.96 0.01 293);       /* light purple tint */
+  --accent-foreground:      oklch(0.511 0.263 293.5);
+  --destructive:            oklch(0.577 0.245 27.325);
+  --border:                 oklch(0.922 0.008 247);
+  --input:                  oklch(0.922 0.008 247);
+  --ring:                   oklch(0.511 0.263 293.5);
+  --radius:                 0.625rem;
+  --chart-1:                oklch(0.511 0.263 293.5);   /* purple */
+  --chart-2:                oklch(0.534 0.197 255);     /* blue */
+  --chart-3:                oklch(0.513 0.196 142);     /* green */
+  --chart-4:                oklch(0.738 0.181 85.87);   /* amber */
+  --chart-5:                oklch(0.577 0.245 27.325);  /* red */
+}
+
+/* ── Our app design tokens (light mode) ────────────────────── */
+:root {
+  --bg:             #ffffff;
+  --surface:        #ffffff;
+  --surface-2:      #f8f9fb;
+  --surface-3:      #f0f3f8;
+  --surface-hover:  #f5f7fb;
+  --surface-active: #eef1f9;
+
+  --border:         #e2e8f0;
+  --border-hi:      #c7d2e4;
+
+  --text-1:         #0f1419;
+  --text-2:         #525f7f;
+  --text-3:         #94a3b8;
+
+  /* Brand */
+  --purple:         #7c3aed;
+  --purple-hi:      #6d28d9;
+  --purple-light:   #f5f0ff;
+  --blue:           #2563eb;
+  --blue-hi:        #1d4ed8;
+  --blue-light:     #eff6ff;
+
+  /* Semantic */
+  --green:          #059669;
+  --green-light:    #ecfdf5;
+  --red:            #dc2626;
+  --red-light:      #fef2f2;
+  --gold:           #d97706;
+  --gold-dim:       #b45309;
+  --gold-light:     #fffbeb;
+
+  /* Gaming accent */
+  --elixir:         #8b5cf6;
+  --elixir-dim:     #7c3aed;
+
+  /* Win rate semantic scale */
+  --wr-vhigh: #059669;
+  --wr-high:  #10b981;
+  --wr-mid:   #94a3b8;
+  --wr-low:   #d97706;
+  --wr-vlow:  #dc2626;
+}
+
+/* ── Base styles ────────────────────────────────────────────── */
 @layer base {
-  :root {
-    --royale-dark:   #0d1117;
-    --royale-card:   #161b22;
-    --royale-elevated: #21262d;
-    --royale-border: #30363d;
-    --royale-gold:   #f5a623;
-    --royale-blue:   #58a6ff;
-    --royale-green:  #3fb950;
-    --royale-red:    #f85149;
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
   }
 
   body {
-    @apply bg-[#0d1117] text-slate-200 antialiased;
-    font-family: "Inter", system-ui, sans-serif;
-    scrollbar-width: thin;
-    scrollbar-color: #30363d #0d1117;
+    background: var(--bg);
+    color: var(--text-1);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+    @apply bg-background text-foreground;
   }
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #0d1117;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #30363d;
-    border-radius: 3px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #484f58;
-  }
-
-  * { @apply border-[#30363d]; }
+  ::-webkit-scrollbar       { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface-2); }
+  ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
 }
 
+/* ── App component classes ──────────────────────────────────── */
 @layer components {
+
+  /* Cards */
   .card {
-    @apply bg-gradient-to-br from-[#161b22] to-[#1c2128] border border-[#30363d]/80 rounded-xl p-5;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(15,20,25,0.04), 0 1px 2px rgba(15,20,25,0.02);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
   }
 
-  .card-elevated {
-    @apply bg-[#21262d] border border-[#30363d] rounded-xl p-5;
+  .card-sm {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(15,20,25,0.04);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
   }
 
-  .badge-common    { @apply bg-slate-600/80 text-slate-200; }
-  .badge-rare      { @apply bg-amber-700/80 text-amber-100; }
-  .badge-epic      { @apply bg-purple-700/80 text-purple-100; }
-  .badge-legendary { @apply bg-yellow-600/80 text-yellow-100; }
-  .badge-champion  { @apply bg-red-700/80 text-red-100; }
-
+  /* Skeleton loading */
   .skeleton {
-    @apply bg-[#21262d] rounded;
-    background: linear-gradient(90deg, #21262d 25%, #2d333b 50%, #21262d 75%);
+    background: linear-gradient(
+      90deg,
+      var(--surface-2) 25%,
+      var(--surface-3) 50%,
+      var(--surface-2) 75%
+    );
     background-size: 200% 100%;
-    animation: shimmer 1.6s ease-in-out infinite;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border-radius: 6px;
   }
 
-  .gradient-text {
-    background: linear-gradient(135deg, #f5a623 0%, #ffd166 50%, #f5a623 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .glass {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    background: rgba(22, 27, 34, 0.90);
-  }
-
-  .nav-pill {
-    @apply relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200;
-  }
-
+  /* Page transitions */
   .page-fade {
-    animation: fadeIn 0.25s ease-out both;
+    animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  .slide-up {
-    animation: slideUp 0.3s ease-out both;
+  /* Buttons */
+  .btn-primary {
+    background: var(--purple);
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 1px 2px rgba(124,58,237,0.3);
   }
+  .btn-primary:hover  { background: var(--purple-hi); box-shadow: 0 4px 12px rgba(124,58,237,0.25); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
-  .glow-gold {
-    box-shadow: 0 0 12px rgba(245, 166, 35, 0.25);
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
   }
-  .glow-green {
-    box-shadow: 0 0 12px rgba(63, 185, 80, 0.25);
+  .btn-ghost:hover { color: var(--text-1); border-color: var(--border-hi); background: var(--surface-2); }
+
+  /* Input */
+  .input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-1);
+    font-size: 14px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .glow-red {
-    box-shadow: 0 0 12px rgba(248, 81, 73, 0.25);
-  }
-  .glow-blue {
-    box-shadow: 0 0 12px rgba(88, 166, 255, 0.25);
+  .input:focus       { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(124,58,237,0.1); }
+  .input::placeholder { color: var(--text-3); }
+
+  /* Tabs */
+  .tab-active   { color: var(--purple); border-bottom: 2px solid var(--purple); font-weight: 600; }
+  .tab-inactive { color: var(--text-2); border-bottom: 2px solid transparent; }
+  .tab-inactive:hover { color: var(--text-1); }
+
+  /* Rarity badges — light mode CR colors */
+  .badge-common    { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+  .badge-rare      { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+  .badge-epic      { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
+  .badge-legendary { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .badge-champion  { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
+
+  /* Win/loss */
+  .badge-win  { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+  .badge-loss { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+  /* Stat pill */
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 }
 
+/* ── Animations ─────────────────────────────────────────────── */
 @keyframes shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(5px); }
   to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes countUp {
-  from { opacity: 0; transform: scale(0.85); }
-  to   { opacity: 1; transform: scale(1); }
-}
-
-@keyframes pulseGold {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(245,166,35,0.3); }
-  50%       { box-shadow: 0 0 0 6px rgba(245,166,35,0); }
 }

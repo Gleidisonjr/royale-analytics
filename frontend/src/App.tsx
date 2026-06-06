@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart2, Layers, User, Grid2x2, TrendingUp, Activity, GitCompareArrows, Wand2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  BarChart2, Layers, User, Grid2x2, TrendingUp,
+  GitCompareArrows, Wand2, Swords, Menu, X,
+  BookOpen, MessageSquare, ChevronLeft,
+} from "lucide-react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
 import { formatBattleCount } from "./lib/format";
 import { MetaDashboard } from "./pages/MetaDashboard";
@@ -8,127 +14,245 @@ import { DecksPage }     from "./pages/DecksPage";
 import { PlayerSearch }  from "./pages/PlayerSearch";
 import { MatchupPage }   from "./pages/MatchupPage";
 import { StatsPage }     from "./pages/StatsPage";
-import { ComparePage }    from "./pages/ComparePage";
+import { ComparePage }   from "./pages/ComparePage";
 import { RecommendPage } from "./pages/RecommendPage";
 
 type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player" | "recommend";
 
-const NAV: { id: Page; label: string; icon: React.ElementType }[] = [
-  { id: "meta",    label: "Meta",    icon: BarChart2  },
-  { id: "decks",   label: "Decks",   icon: Layers     },
-  { id: "matchup", label: "Matchup", icon: Grid2x2    },
-  { id: "stats",   label: "Stats",   icon: TrendingUp },
-  { id: "compare", label: "Comparar", icon: GitCompareArrows },
-  { id: "player",    label: "Jogador",    icon: User       },
-  { id: "recommend", label: "Recomendar", icon: Wand2      },
+const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
+  { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
+  { id: "decks",     label: "Decks",        icon: Layers,           description: "Top decks & sinergias" },
+  { id: "matchup",   label: "Matchup",      icon: Grid2x2,          description: "Carta vs carta" },
+  { id: "stats",     label: "Statistics",   icon: TrendingUp,       description: "Análise global" },
+  { id: "compare",   label: "Compare",      icon: GitCompareArrows, description: "Jogador vs jogador" },
+  { id: "player",    label: "Player",       icon: User,             description: "Perfil & batalhas" },
+  { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
 ];
 
+const PAGE_VARIANTS = {
+  initial:  { opacity: 0, y: 6 },
+  animate:  { opacity: 1, y: 0, transition: { duration: 0.2, ease: "easeOut" as const } },
+  exit:     { opacity: 0, y: -4, transition: { duration: 0.12 } },
+};
+
 export default function App() {
-  const [page, setPage] = useState<Page>("meta");
-  const [animKey, setAnimKey] = useState(0);
+  const [page, setPage]           = useState<Page>("meta");
+  const [sidebarOpen, setSidebar] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
   const { data: summary } = useQuery({
     queryKey: ["summary"],
-    queryFn: metaApi.summary,
+    queryFn:   metaApi.summary,
     staleTime: 5 * 60 * 1000,
   });
-  const battleLabel = formatBattleCount(summary?.total_battles);
+  const battleCount = formatBattleCount(summary?.total_battles);
 
   function navigate(id: Page) {
-    if (id === page) return;
     setPage(id);
-    setAnimKey(k => k + 1);
+    setSidebar(false);
   }
 
   return (
-    <div className="min-h-screen bg-[#0d1117]">
+    <TooltipProvider>
+      <div className="min-h-screen flex flex-col" style={{ background: "var(--surface-2)" }}>
 
-      {/* ── Navbar ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 glass border-b border-white/[0.06]">
-        <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
+        {/* ── Top Bar ─────────────────────────────────────────── */}
+        <header
+          className="sticky top-0 z-50 flex items-center h-14 px-4 gap-4"
+          style={{ background: "#fff", borderBottom: "1px solid var(--border)" }}
+        >
+          {/* Mobile hamburger */}
+          <button
+            className="lg:hidden p-1.5 rounded-lg transition-colors"
+            style={{ color: "var(--text-2)" }}
+            onClick={() => setSidebar(s => !s)}
+          >
+            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
 
           {/* Logo */}
-          <div className="flex items-center gap-3">
-            {/* Gradient logo mark */}
-            <div className="relative w-8 h-8 flex items-center justify-center flex-shrink-0">
-              <div
-                className="absolute inset-0 rounded-lg"
-                style={{
-                  background: "linear-gradient(135deg, #f5a623 0%, #ff8c00 50%, #f5a623 100%)",
-                  boxShadow: "0 0 16px rgba(245,166,35,0.4)",
-                }}
-              />
-              <BarChart2 size={15} className="text-black relative z-10" strokeWidth={2.5} />
+          <button
+            onClick={() => navigate("meta")}
+            className="flex items-center gap-2.5 flex-shrink-0 group"
+          >
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center shadow-sm"
+              style={{ background: "linear-gradient(135deg, var(--purple), var(--purple-hi))" }}
+            >
+              <Swords size={15} className="text-white" strokeWidth={2.5} />
             </div>
-            <div className="flex flex-col leading-none">
-              <span className="font-bold text-white text-[13px] tracking-wide gradient-text">
-                Royale Analytics
-              </span>
-              <span className="text-[10px] text-slate-500 hidden sm:block">{battleLabel} batalhas · Dados reais</span>
-            </div>
-          </div>
+            <span className="font-bold text-[15px] hidden sm:block" style={{ color: "var(--text-1)" }}>
+              Royale<span style={{ color: "var(--purple)" }}>Analytics</span>
+            </span>
+          </button>
 
-          {/* Nav items */}
-          <nav className="flex gap-0.5">
-            {NAV.map(({ id, label, icon: Icon }) => {
-              const active = page === id;
-              return (
+          {/* Center spacer */}
+          <div className="flex-1" />
+
+          {/* Live badge */}
+          {summary && (
+            <div
+              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
+              style={{ background: "var(--surface-2)", color: "var(--text-2)", border: "1px solid var(--border)" }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: "var(--green)" }} />
+              {battleCount} batalhas
+            </div>
+          )}
+        </header>
+
+        <div className="flex flex-1 overflow-hidden">
+
+          {/* ── Mobile overlay ──────────────────────────────── */}
+          {sidebarOpen && (
+            <div
+              className="fixed inset-0 z-40 lg:hidden"
+              style={{ background: "rgba(15,20,25,0.3)", backdropFilter: "blur(2px)" }}
+              onClick={() => setSidebar(false)}
+            />
+          )}
+
+          {/* ── Sidebar ─────────────────────────────────────── */}
+          <aside
+            className={`
+              fixed lg:static top-14 left-0 z-40 h-[calc(100vh-56px)] flex flex-col
+              transition-all duration-250 ease-out overflow-hidden
+              ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+            `}
+            style={{
+              width: collapsed ? 64 : 220,
+              background: "#fff",
+              borderRight: "1px solid var(--border)",
+            }}
+          >
+            {/* Nav items */}
+            <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+              {/* Section label */}
+              {!collapsed && (
+                <p className="text-[10px] uppercase tracking-widest font-semibold px-3 py-2"
+                   style={{ color: "var(--text-3)" }}>
+                  Análises
+                </p>
+              )}
+
+              {NAV.map(({ id, label, icon: Icon, description }) => {
+                const active = page === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => navigate(id)}
+                    title={collapsed ? label : undefined}
+                    className={`
+                      w-full flex items-center gap-3 rounded-lg transition-all
+                      ${collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"}
+                    `}
+                    style={active ? {
+                      background: "var(--purple-light)",
+                      color: "var(--purple)",
+                      borderLeft: collapsed ? "none" : "2px solid var(--purple)",
+                      paddingLeft: collapsed ? undefined : "10px",
+                    } : {
+                      color: "var(--text-2)",
+                    }}
+                    onMouseEnter={e => { if (!active) e.currentTarget.style.background = "var(--surface-2)"; }}
+                    onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}
+                  >
+                    <Icon size={17} strokeWidth={active ? 2.5 : 2} style={{ flexShrink: 0 }} />
+                    {!collapsed && (
+                      <div className="text-left min-w-0">
+                        <p className="text-[13px] font-medium leading-tight truncate">{label}</p>
+                        <p className="text-[11px] leading-tight mt-0.5 truncate" style={{ color: active ? "var(--purple)" : "var(--text-3)", opacity: 0.85 }}>
+                          {description}
+                        </p>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+
+              {/* Divider */}
+              <div className="my-3" style={{ borderTop: "1px solid var(--border)" }} />
+
+              {/* Resources */}
+              {!collapsed && (
+                <p className="text-[10px] uppercase tracking-widest font-semibold px-3 py-2"
+                   style={{ color: "var(--text-3)" }}>
+                  Recursos
+                </p>
+              )}
+
+              {[
+                { icon: BookOpen, label: "API Docs" },
+                { icon: MessageSquare, label: "Feedback" },
+              ].map(({ icon: Icon, label }) => (
                 <button
-                  key={id}
-                  onClick={() => navigate(id)}
-                  className={`nav-pill ${
-                    active
-                      ? "text-black bg-[#f5a623] shadow-[0_0_12px_rgba(245,166,35,0.35)]"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
-                  }`}
+                  key={label}
+                  title={collapsed ? label : undefined}
+                  className={`w-full flex items-center gap-3 rounded-lg transition-all py-2.5 ${collapsed ? "justify-center px-2" : "px-3"}`}
+                  style={{ color: "var(--text-3)" }}
+                  onMouseEnter={e => { e.currentTarget.style.background = "var(--surface-2)"; e.currentTarget.style.color = "var(--text-2)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-3)"; }}
                 >
-                  <Icon size={14} strokeWidth={active ? 2.5 : 2} />
-                  <span className="hidden sm:inline">{label}</span>
+                  <Icon size={16} strokeWidth={1.8} style={{ flexShrink: 0 }} />
+                  {!collapsed && <span className="text-[13px]">{label}</span>}
                 </button>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+              ))}
+            </nav>
 
-      {/* ── Main ───────────────────────────────────────────── */}
-      <main className="max-w-7xl mx-auto px-4 py-6">
-        <div key={animKey} className="page-fade">
-          {page === "meta"    && <MetaDashboard />}
-          {page === "decks"   && <DecksPage />}
-          {page === "matchup" && <MatchupPage />}
-          {page === "stats"   && <StatsPage />}
-          {page === "compare" && <ComparePage />}
-          {page === "player"    && <PlayerSearch />}
-          {page === "recommend" && <RecommendPage />}
-        </div>
-      </main>
-
-      {/* ── Footer ─────────────────────────────────────────── */}
-      <footer className="border-t border-[#30363d]/60 mt-16 py-8">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <div
-                className="w-5 h-5 rounded flex items-center justify-center"
-                style={{ background: "linear-gradient(135deg, #f5a623, #ff8c00)" }}
+            {/* Collapse toggle — desktop only */}
+            <div className="hidden lg:block p-3" style={{ borderTop: "1px solid var(--border)" }}>
+              <button
+                onClick={() => setCollapsed(c => !c)}
+                className={`w-full flex items-center gap-2 rounded-lg py-2 px-3 transition-all text-[12px] font-medium ${collapsed ? "justify-center" : ""}`}
+                style={{ color: "var(--text-3)" }}
+                onMouseEnter={e => { e.currentTarget.style.background = "var(--surface-2)"; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
               >
-                <Activity size={10} className="text-black" />
-              </div>
-              <span className="text-xs text-slate-500 font-medium">Royale Analytics</span>
+                <ChevronLeft size={14} style={{ transform: collapsed ? "rotate(180deg)" : "none", transition: "transform 0.2s", flexShrink: 0 }} />
+                {!collapsed && <span>Recolher</span>}
+              </button>
+            </div>
+          </aside>
+
+          {/* ── Main Content ─────────────────────────────────── */}
+          <main className="flex-1 overflow-y-auto min-w-0">
+            <div className="max-w-6xl mx-auto px-5 py-6">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={page}
+                  variants={PAGE_VARIANTS}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                >
+                  {page === "meta"      && <MetaDashboard />}
+                  {page === "decks"     && <DecksPage />}
+                  {page === "matchup"   && <MatchupPage />}
+                  {page === "stats"     && <StatsPage />}
+                  {page === "compare"   && <ComparePage />}
+                  {page === "player"    && <PlayerSearch />}
+                  {page === "recommend" && <RecommendPage />}
+                </motion.div>
+              </AnimatePresence>
             </div>
 
-            <div className="flex items-center gap-6 text-[11px] text-slate-600">
-              <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-                {battleLabel} batalhas analisadas
-              </span>
-              <span>Atualizado a cada 6h</span>
-              <span>API oficial Supercell</span>
-              <span className="text-slate-700">Not affiliated with Supercell</span>
-            </div>
-          </div>
+            {/* Footer */}
+            <footer className="px-5 py-4 mt-8" style={{ borderTop: "1px solid var(--border)" }}>
+              <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px]" style={{ color: "var(--text-3)" }}>
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded flex items-center justify-center" style={{ background: "linear-gradient(135deg, var(--purple), var(--purple-hi))" }}>
+                    <Swords size={10} className="text-white" />
+                  </div>
+                  <span className="font-semibold" style={{ color: "var(--text-2)" }}>Royale Analytics</span>
+                  <span>·</span>
+                  <span>Dados reais via API oficial Supercell · Atualizado a cada 6h</span>
+                </div>
+                <span>Not affiliated with Supercell</span>
+              </div>
+            </footer>
+          </main>
         </div>
-      </footer>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }

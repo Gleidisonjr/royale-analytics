@@ -7,8 +7,15 @@ data_loader faz fallback para NDJSON.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=True)
+except ImportError:
+    pass
 
 DATABASE_URL: str = os.getenv("DATABASE_URL", "")
 

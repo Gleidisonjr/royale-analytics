@@ -1,56 +1,73 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Swords } from "lucide-react";
+import { Search, Swords, Trophy, Star } from "lucide-react";
 import { playerApi } from "../lib/api";
 import { StatCard } from "../components/ui/StatCard";
-import { RarityBadge } from "../components/ui/RarityBadge";
 import { CardImage } from "../components/ui/CardImage";
+import { ElixirGem } from "../components/ui/ElixirGem";
+import { PageHeader } from "../components/ui/PageHeader";
+import { WinRateCell } from "../components/ui/WinRateCell";
 
-function BattleCard({ battle }: { battle: any }) {
-  const won = battle.result === "win";
-  const trophyChange = battle.trophy_change;
+function WinBadge({ won }: { won: boolean }) {
   return (
-    <div className={`border rounded-xl p-3 text-xs transition-colors ${won ? "border-green-900/50 bg-green-950/10" : "border-red-900/50 bg-red-950/10"}`}>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className={`font-bold text-sm ${won ? "text-[#3fb950]" : "text-[#f85149]"}`}>
-            {won ? "VITÓRIA" : "DERROTA"}
-          </span>
-          <span className={`font-mono font-bold text-sm ${won ? "text-[#3fb950]" : "text-[#f85149]"}`}>
-            {battle.crowns} – {battle.opponent_crowns}
-          </span>
+    <span
+      className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+      style={won ? { background: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0" }
+                 : { background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca" }}
+    >
+      {won ? "VITÓRIA" : "DERROTA"}
+    </span>
+  );
+}
+
+function BattleRow({ battle }: { battle: { result: string; crowns: number; opponent_crowns: number; trophy_change: number; my_elixir_avg: number; my_deck: { id: string; icon_url: string; name: string; elixir: number }[]; opp_deck?: { id: string; icon_url: string; name: string; elixir: number }[] } }) {
+  const won = battle.result === "win";
+  const tc  = battle.trophy_change;
+  return (
+    <div
+      className="flex items-start gap-3 px-5 py-3.5 transition-colors"
+      style={{ borderBottom: "1px solid var(--border)" }}
+      onMouseEnter={e => (e.currentTarget.style.background = "var(--surface-2)")}
+      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+    >
+      {/* Result col */}
+      <div className="flex flex-col items-center gap-1 flex-shrink-0 w-20 pt-0.5">
+        <WinBadge won={won} />
+        <span className="font-mono font-bold text-[13px]" style={{ color: won ? "var(--wr-vhigh)" : "var(--wr-vlow)" }}>
+          {battle.crowns} – {battle.opponent_crowns}
+        </span>
+        <span
+          className="font-mono text-[11px] font-semibold"
+          style={{ color: tc >= 0 ? "var(--wr-vhigh)" : "var(--wr-vlow)" }}
+        >
+          {tc >= 0 ? "+" : ""}{tc} 🏆
+        </span>
+      </div>
+
+      {/* My deck */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 mb-1.5">
+          <ElixirGem cost={battle.my_elixir_avg.toFixed(1)} className="text-[11px]" />
+          <span className="text-[10px] uppercase tracking-wider" style={{ color: "var(--text-3)" }}>Meu deck</span>
         </div>
-        <div className="flex items-center gap-3 text-slate-500">
-          <span>{battle.arena}</span>
-          <span className={`font-mono font-bold ${trophyChange >= 0 ? "text-green-400" : "text-red-400"}`}>
-            {trophyChange >= 0 ? "+" : ""}{trophyChange} 🏆
-          </span>
+        <div className="flex flex-wrap gap-1">
+          {battle.my_deck.map((c) => (
+            <CardImage key={c.id} iconUrl={c.icon_url} name={c.name} elixir={c.elixir} size="sm" />
+          ))}
         </div>
       </div>
 
-      {/* Decks */}
-      <div className="flex items-start gap-3 flex-wrap">
-        <div className="flex-1 min-w-0">
-          <p className="text-[10px] text-slate-500 mb-1.5 uppercase tracking-wider">Meu deck · {battle.my_elixir_avg.toFixed(1)}💧</p>
-          <div className="flex flex-wrap gap-1">
-            {battle.my_deck.map((c: any) => (
-              <CardImage key={c.id} iconUrl={c.icon_url} name={c.name} elixir={c.elixir} size="sm" />
-            ))}
-          </div>
-        </div>
+      <div className="flex items-center self-center flex-shrink-0 px-1">
+        <Swords size={13} style={{ color: "var(--text-3)" }} />
+      </div>
 
-        <div className="flex items-center self-center">
-          <Swords size={14} className="text-slate-600" />
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <p className="text-[10px] text-slate-500 mb-1.5 uppercase tracking-wider text-right">Deck adversário</p>
-          <div className="flex flex-wrap gap-1 justify-end">
-            {battle.opp_deck?.map((c: any) => (
-              <CardImage key={c.id} iconUrl={c.icon_url} name={c.name} elixir={c.elixir} size="sm" />
-            ))}
-          </div>
+      {/* Opponent deck */}
+      <div className="flex-1 min-w-0 text-right">
+        <p className="text-[10px] uppercase tracking-wider mb-1.5" style={{ color: "var(--text-3)" }}>Adversário</p>
+        <div className="flex flex-wrap gap-1 justify-end">
+          {battle.opp_deck?.map((c) => (
+            <CardImage key={c.id} iconUrl={c.icon_url} name={c.name} elixir={c.elixir} size="sm" />
+          ))}
         </div>
       </div>
     </div>
@@ -72,114 +89,157 @@ export function PlayerSearch() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Search */}
-      <div className="card">
-        <h2 className="font-bold text-white mb-3">Buscar Jogador</h2>
-        <div className="flex gap-2">
+    <div className="space-y-5 max-w-4xl mx-auto">
+      <PageHeader
+        title="Player Lookup"
+        description="Busque o perfil de qualquer jogador pela tag. Dados ao vivo via API Supercell."
+      />
+
+      {/* Search bar */}
+      <div className="card flex gap-2 items-center py-3">
+        <div className="relative flex-1">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-3)" }} />
           <input
             value={tag}
             onChange={e => setTag(e.target.value)}
             onKeyDown={e => e.key === "Enter" && handleSearch()}
-            placeholder="Tag do jogador (ex: #ABC123)"
-            className="flex-1 bg-[#21262d] border border-[#30363d] rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-[#f5a623]"
+            placeholder="Tag do jogador — ex: #ABC123"
+            className="input pl-9"
           />
-          <button
-            onClick={handleSearch}
-            className="bg-[#f5a623] text-black px-4 py-2 rounded-lg font-semibold text-sm hover:bg-yellow-400 transition-colors flex items-center gap-2"
-          >
-            <Search size={14} /> Buscar
-          </button>
         </div>
+        <button onClick={handleSearch} className="btn-primary flex-shrink-0">
+          <Search size={13} /> Buscar
+        </button>
       </div>
 
       {isLoading && (
-        <div className="card h-32 flex items-center justify-center text-slate-500">Carregando perfil...</div>
+        <div className="card h-32 flex items-center justify-center" style={{ color: "var(--text-3)" }}>
+          Carregando perfil...
+        </div>
       )}
 
       {error && (
-        <div className="card border-red-900/60 text-red-400 text-sm">
+        <div className="card text-sm" style={{ borderColor: "#fecaca", color: "var(--wr-vlow)", background: "#fef2f2" }}>
           Jogador não encontrado. Verifique a tag e tente novamente.
         </div>
       )}
 
       {data && (
-        <>
-          {/* Perfil */}
-          <div className="card">
-            <div className="flex items-start justify-between">
-              <div>
-                <h1 className="text-2xl font-bold text-white">{data.name}</h1>
-                <p className="text-slate-400 text-sm">{data.tag} · Nível {data.level}</p>
-                {data.clan && (
-                  <p className="text-[#f5a623] text-sm mt-1">⚔️ {data.clan.name}</p>
-                )}
-              </div>
-              <div className="text-right">
-                <p className="text-3xl font-bold text-[#f5a623]">{data.trophies.toLocaleString()} 🏆</p>
-                <p className="text-slate-400 text-xs">Melhor: {data.best_trophies.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <StatCard label="Win Rate" value={`${(data.win_rate * 100).toFixed(1)}%`} accent="green" />
-            <StatCard label="Vitórias" value={data.wins.toLocaleString()} accent="green" />
-            <StatCard label="Derrotas" value={data.losses.toLocaleString()} accent="red" />
-            <StatCard label="3-Coroas" value={data.three_crown_wins.toLocaleString()} accent="gold" />
-          </div>
-
-          {/* Ladder summary */}
-          <div className="card">
-            <h2 className="font-bold text-white mb-3">Ladder Recente ({data.ladder_summary.total} batalhas)</h2>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex-1 bg-[#21262d] rounded-full h-3 overflow-hidden">
-                <div
-                  className="h-full bg-[#3fb950] rounded-full transition-all"
-                  style={{ width: `${data.ladder_summary.win_rate * 100}%` }}
-                />
-              </div>
-              <span className="text-sm font-bold text-[#3fb950]">
-                {(data.ladder_summary.win_rate * 100).toFixed(1)}%
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-3 text-center text-sm">
-              <div><p className="text-[#3fb950] font-bold text-xl">{data.ladder_summary.wins}</p><p className="text-slate-400">Vitórias</p></div>
-              <div><p className="text-slate-200 font-bold text-xl">{data.ladder_summary.total}</p><p className="text-slate-400">Total</p></div>
-              <div><p className="text-[#f85149] font-bold text-xl">{data.ladder_summary.losses}</p><p className="text-slate-400">Derrotas</p></div>
-            </div>
-          </div>
-
-          {/* Cartas mais usadas */}
-          <div className="card">
-            <h2 className="font-bold text-white mb-3">Cartas Mais Usadas</h2>
-            <div className="flex flex-wrap gap-3">
-              {data.top_cards_used.map(card => (
-                <div key={card.id} className="flex flex-col items-center gap-1.5 bg-[#21262d] rounded-xl p-3 w-20 border border-[#30363d]/60 hover:border-[#f5a623]/30 transition-colors">
-                  <CardImage iconUrl={card.icon_url} name={card.name} size="md" showTooltip={false} />
-                  <p className="text-[10px] text-slate-300 text-center leading-tight font-medium line-clamp-2">{card.name}</p>
-                  <p className="text-[9px] text-slate-500">{card.uses}× usada</p>
-                  {card.global_wr != null && (
-                    <span className={`text-[9px] font-bold ${card.global_wr > 0.5 ? "text-green-400" : "text-red-400"}`}>
-                      {(card.global_wr * 100).toFixed(1)}% WR
+        <div className="space-y-4">
+          {/* Profile header */}
+          <div className="rounded-xl overflow-hidden" style={{ background: "#fff", border: "1px solid var(--border)", borderTopWidth: 4, borderTopColor: "var(--purple)" }}>
+            {/* Top banner */}
+            <div className="px-5 py-4" style={{ background: "var(--surface-2)", borderBottom: "1px solid var(--border)" }}>
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div>
+                  <h1 className="text-2xl font-bold" style={{ color: "var(--text-1)" }}>{data.name}</h1>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <span className="text-[12px] font-mono" style={{ color: "var(--text-3)" }}>{data.tag}</span>
+                    <span style={{ color: "var(--border-hi)" }}>·</span>
+                    <span className="text-[12px]" style={{ color: "var(--text-2)" }}>Nível {data.level}</span>
+                    {data.clan && (
+                      <>
+                        <span style={{ color: "var(--border-hi)" }}>·</span>
+                        <span className="text-[12px] font-semibold" style={{ color: "var(--purple)" }}>
+                          ⚔️ {data.clan.name}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <Trophy size={20} style={{ color: "var(--gold)" }} />
+                    <span className="text-3xl font-bold tabular-nums" style={{ color: "var(--gold)" }}>
+                      {data.trophies.toLocaleString()}
                     </span>
+                  </div>
+                  <p className="text-[11px] mt-0.5" style={{ color: "var(--text-3)" }}>
+                    Máx: {data.best_trophies.toLocaleString()}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Win rate bar */}
+            <div className="px-5 py-3 flex items-center gap-4 flex-wrap">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <span className="text-[11px] uppercase tracking-wider font-semibold flex-shrink-0" style={{ color: "var(--text-3)" }}>
+                  Ladder WR
+                </span>
+                <div className="flex-1 h-2 rounded-full" style={{ background: "var(--border)" }}>
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: `${data.ladder_summary.win_rate * 100}%`,
+                      background: data.ladder_summary.win_rate >= 0.5 ? "var(--wr-vhigh)" : "var(--wr-vlow)",
+                    }}
+                  />
+                </div>
+                <span className="text-[15px] font-bold tabular-nums flex-shrink-0"
+                  style={{ color: data.ladder_summary.win_rate >= 0.5 ? "var(--wr-vhigh)" : "var(--wr-vlow)" }}>
+                  {(data.ladder_summary.win_rate * 100).toFixed(1)}%
+                </span>
+              </div>
+              <div className="flex items-center gap-4 text-[12px] flex-shrink-0">
+                <span style={{ color: "var(--wr-vhigh)" }}><strong>{data.ladder_summary.wins}</strong> V</span>
+                <span style={{ color: "var(--text-3)" }}>{data.ladder_summary.total} batalhas</span>
+                <span style={{ color: "var(--wr-vlow)" }}><strong>{data.ladder_summary.losses}</strong> D</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Global stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <StatCard label="Win Rate global" value={`${(data.win_rate * 100).toFixed(1)}%`} accent="green" />
+            <StatCard label="Vitórias"         value={data.wins.toLocaleString()}              accent="purple" />
+            <StatCard label="Derrotas"         value={data.losses.toLocaleString()}             accent="red" />
+            <StatCard label="3-Coroas"         value={data.three_crown_wins.toLocaleString()}  accent="gold" />
+          </div>
+
+          {/* Most used cards */}
+          <div className="card">
+            <h2 className="font-bold text-[14px] mb-4" style={{ color: "var(--text-1)" }}>Cartas mais usadas</h2>
+            <div className="flex flex-wrap gap-2">
+              {data.top_cards_used.map((card: { id: string; icon_url: string; name: string; elixir?: number; uses: number; global_wr?: number }) => (
+                <div
+                  key={card.id}
+                  className="flex flex-col items-center gap-1 w-16 p-2 rounded-lg transition-all cursor-default"
+                  style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--purple)"; e.currentTarget.style.background = "var(--purple-light)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.background = "var(--surface-2)"; }}
+                >
+                  <CardImage iconUrl={card.icon_url} name={card.name} size="md" showTooltip={false} />
+                  <p className="text-[9px] text-center leading-tight font-medium line-clamp-2" style={{ color: "var(--text-2)" }}>
+                    {card.name}
+                  </p>
+                  <span className="text-[9px]" style={{ color: "var(--text-3)" }}>{card.uses}× usada</span>
+                  {card.global_wr != null && (
+                    <WinRateCell wr={card.global_wr} />
                   )}
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Batalhas recentes */}
-          <div className="card">
-            <h2 className="font-bold text-white mb-3">Batalhas Recentes</h2>
-            <div className="space-y-2">
-              {data.recent_battles.slice(0, 10).map((b, i) => (
-                <BattleCard key={i} battle={b} />
+          {/* Recent battles */}
+          <div className="rounded-xl overflow-hidden" style={{ background: "#fff", border: "1px solid var(--border)" }}>
+            <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: "1px solid var(--border)" }}>
+              <h2 className="font-bold text-[14px]" style={{ color: "var(--text-1)" }}>Batalhas recentes</h2>
+              <div className="flex items-center gap-1.5">
+                <Star size={12} style={{ color: "var(--text-3)" }} />
+                <span className="text-[11px]" style={{ color: "var(--text-3)" }}>
+                  {data.ladder_summary.total} batalhas no dataset
+                </span>
+              </div>
+            </div>
+            <div>
+              {data.recent_battles.slice(0, 10).map((b: Parameters<typeof BattleRow>[0]["battle"], i: number) => (
+                <BattleRow key={i} battle={b} />
               ))}
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

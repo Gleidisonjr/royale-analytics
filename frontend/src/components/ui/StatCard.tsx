@@ -1,65 +1,35 @@
 import { useEffect, useRef, useState } from "react";
-import { clsx } from "clsx";
-import { Trophy, CheckCircle, XCircle, Info } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface Props {
   label: string;
   value: string | number;
   sub?: string;
-  accent?: "gold" | "blue" | "green" | "red";
+  accent?: "blue" | "gold" | "green" | "red" | "purple";
+  trend?: { value: number; label?: string };
   className?: string;
 }
 
-const accentConfig = {
-  gold: {
-    text:   "text-[#f5a623]",
-    border: "border-l-[#f5a623]",
-    glow:   "glow-gold",
-    icon:   Trophy,
-    iconCls:"text-[#f5a623]/60",
-    bg:     "from-[#f5a623]/5 to-transparent",
-  },
-  blue: {
-    text:   "text-[#58a6ff]",
-    border: "border-l-[#58a6ff]",
-    glow:   "glow-blue",
-    icon:   Info,
-    iconCls:"text-[#58a6ff]/60",
-    bg:     "from-[#58a6ff]/5 to-transparent",
-  },
-  green: {
-    text:   "text-[#3fb950]",
-    border: "border-l-[#3fb950]",
-    glow:   "glow-green",
-    icon:   CheckCircle,
-    iconCls:"text-[#3fb950]/60",
-    bg:     "from-[#3fb950]/5 to-transparent",
-  },
-  red: {
-    text:   "text-[#f85149]",
-    border: "border-l-[#f85149]",
-    glow:   "glow-red",
-    icon:   XCircle,
-    iconCls:"text-[#f85149]/60",
-    bg:     "from-[#f85149]/5 to-transparent",
-  },
+const ACCENT: Record<string, { text: string; border: string; bg: string }> = {
+  blue:   { text: "var(--blue)",   border: "var(--blue)",   bg: "var(--blue-light)"   },
+  gold:   { text: "var(--gold)",   border: "var(--gold)",   bg: "var(--gold-light)"   },
+  green:  { text: "var(--green)",  border: "var(--green)",  bg: "var(--green-light)"  },
+  red:    { text: "var(--red)",    border: "var(--red)",    bg: "var(--red-light)"    },
+  purple: { text: "var(--purple)", border: "var(--purple)", bg: "var(--purple-light)" },
 };
 
-function useCountUp(target: number, duration = 900): number {
+function useCountUp(target: number, duration = 700): number {
   const [display, setDisplay] = useState(0);
-  const rafRef  = useRef<number>(0);
+  const rafRef   = useRef<number>(0);
   const startRef = useRef<number | null>(null);
 
   useEffect(() => {
     startRef.current = null;
     const step = (ts: number) => {
       if (startRef.current === null) startRef.current = ts;
-      const elapsed = ts - startRef.current;
-      const progress = Math.min(elapsed / duration, 1);
-      // ease out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(target * eased));
-      if (progress < 1) rafRef.current = requestAnimationFrame(step);
+      const p = Math.min((ts - startRef.current) / duration, 1);
+      setDisplay(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) rafRef.current = requestAnimationFrame(step);
     };
     rafRef.current = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafRef.current);
@@ -68,49 +38,47 @@ function useCountUp(target: number, duration = 900): number {
   return display;
 }
 
-export function StatCard({ label, value, sub, accent = "blue", className }: Props) {
-  const cfg = accentConfig[accent];
-  const Icon = cfg.icon;
+export function StatCard({ label, value, sub, accent = "purple", trend, className = "" }: Props) {
+  const colors = ACCENT[accent];
 
-  // Numeric animation: only if value is a pure number or ends with % or k
-  const numericValue = typeof value === "number"
+  const numeric = typeof value === "number"
     ? value
     : typeof value === "string" && /^[\d,]+$/.test(value.replace(/,/g, ""))
       ? parseInt(value.replace(/,/g, ""), 10)
       : null;
 
-  const animated = useCountUp(numericValue ?? 0, 900);
-  const displayValue = numericValue !== null
-    ? animated.toLocaleString()
-    : value;
+  const animated     = useCountUp(numeric ?? 0, 700);
+  const displayValue = numeric !== null ? animated.toLocaleString() : value;
 
   return (
     <div
-      className={clsx(
-        "card flex flex-col gap-1.5 border-l-[3px] relative overflow-hidden transition-all duration-300 hover:translate-y-[-2px]",
-        cfg.border,
-        cfg.glow,
-        className
-      )}
+      className={cn("card-sm flex flex-col gap-1.5 border-l-[3px] group", className)}
+      style={{ borderLeftColor: colors.border }}
     >
-      {/* Accent gradient overlay */}
-      <div className={clsx("absolute inset-0 bg-gradient-to-br pointer-events-none", cfg.bg)} />
-
-      {/* Icon top-right */}
-      <div className={clsx("absolute top-3 right-3", cfg.iconCls)}>
-        <Icon size={18} strokeWidth={1.5} />
-      </div>
-
-      <span className="text-[11px] text-slate-400 uppercase tracking-widest font-medium relative z-10">{label}</span>
-
-      <span
-        className={clsx("text-2xl font-bold relative z-10 tabular-nums", cfg.text)}
-        style={{ animation: "countUp 0.4s ease-out both" }}
-      >
-        {displayValue}
+      <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "var(--text-3)" }}>
+        {label}
       </span>
 
-      {sub && <span className="text-[11px] text-slate-500 relative z-10">{sub}</span>}
+      <div className="flex items-baseline gap-2">
+        <span className="text-3xl font-bold tabular-nums leading-none" style={{ color: colors.text }}>
+          {displayValue}
+        </span>
+      </div>
+
+      {trend && (
+        <span
+          className="text-[11px] font-semibold"
+          style={{ color: trend.value >= 0 ? "var(--green)" : "var(--red)" }}
+        >
+          {trend.value >= 0 ? "+" : ""}{trend.value}% {trend.label}
+        </span>
+      )}
+
+      {sub && (
+        <span className="text-[12px] leading-tight" style={{ color: "var(--text-3)" }}>
+          {sub}
+        </span>
+      )}
     </div>
   );
 }
