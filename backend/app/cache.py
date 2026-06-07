@@ -137,6 +137,11 @@ class AppCache:
         n = len(self.df)
         use_db = _db_cache_available()
 
+        if n == 0:
+            logger.warning("Banco sem batalhas — analytics pulado. Aguardando coleta inicial.")
+            self.summary = {"total_battles": 0}
+            return
+
         logger.info("Computando analytics...")
         self.card_stats           = self._cached("card_stats",           lambda: card_win_rate_overall(self.df),                    n, use_db)
         self.card_stats_by_arena  = self._cached("card_stats_by_arena",  lambda: card_win_rate_by_arena(self.df),                   n, use_db)
