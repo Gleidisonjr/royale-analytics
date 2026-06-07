@@ -16,5 +16,40 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+    environment:
+      DATABASE_URL: postgresql://royale:royale123@postgres:5432/royale_analytics
+      DISABLE_SCHEDULER: "true"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data  # mantém NDJSON em dev local
+
+  collector:
+    build:
+      context: .
+      dockerfile: Dockerfile.collector
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://royale:royale123@postgres:5432/royale_analytics
+      CRAWL_DELTA: "10000"
+      CRAWL_INTERVAL_HOURS: "3"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data  # fallback NDJSON compartilhado
+
 volumes:
   pgdata:

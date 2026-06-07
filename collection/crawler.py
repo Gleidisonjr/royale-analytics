@@ -359,13 +359,49 @@ def db_insert_current_decks(records: list[dict]) -> int:
 # ── Persistência NDJSON (fallback) ───────────────────────────────────────────
 
 def load_visited() -> set[str]:
-    if not VISITED_FILE.exists():
-        return set()
-    return set(VISITED_FILE.read_text(encoding="utf-8").splitlines())
+    """DB-first: carrega tags visitadas do banco; fallback para arquivo."""
+    eng = _db_engine()
+    if eng is not None:
+        try:
+            from sqlalchemy import text
+            with eng.connect() as conn:
+                rows = conn.execute(text("SELECT tag FROM visited_players")).fetchall()
+            tags = {r[0] for r in rows}
+            if tags:
+                log.info(f"Visited carregados do banco: {len(tags):,}")
+                return tags
+        except Exception as e:
+            log.warning(f"Falha ao carregar visited do banco: {e}")
+    if VISITED_FILE.exists():
+        tags = set(VISITED_FILE.read_text(encoding="utf-8").splitlines())
+        log.info(f"Visited carregados do arquivo: {len(tags):,}")
+        return tags
+    return set()
 
 
-def save_visited(visited: set[str]) -> None:
-    VISITED_FILE.write_text("\n".join(visited), encoding="utf-8")
+def mark_visited(new_tags: list[str]) -> None:
+    """Persiste apenas as tags novas desta rodada (batch upsert)."""
+    if not new_tags:
+        return
+    eng = _db_engine()
+    if eng is not None:
+        try:
+            from sqlalchemy import text
+            from datetime import datetime
+            with eng.begin() as conn:
+                conn.execute(
+                    text(
+                        "INSERT INTO visited_players (tag, visited_at) "
+                        "VALUES (:tag, :now) ON CONFLICT (tag) DO NOTHING"
+                    ),
+                    [{"tag": t, "now": datetime.utcnow()} for t in new_tags],
+                )
+            return
+        except Exception as e:
+            log.warning(f"Falha ao salvar visited no banco: {e}")
+    # Fallback: append ao arquivo (não reescreve tudo)
+    with VISITED_FILE.open("a", encoding="utf-8") as f:
+        f.write("\n".join(new_tags) + "\n")
 
 
 def count_lines(path: Path) -> int:
@@ -556,7 +592,7 @@ async def run_crawler(target: int = TARGET_BATTLES) -> None:
             total_players += len(p_batch)
             total_decks   += len(d_batch)
 
-            save_visited(visited)
+            mark_visited(batch)
             for t in new_tags_list:
                 queue.append(t)
 

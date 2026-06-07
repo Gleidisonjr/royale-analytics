@@ -125,3 +125,11 @@ class AnalyticsCache(Base):
     data          = Column(JSON, nullable=False)
     computed_at   = Column(DateTime, nullable=False)
     battles_count = Column(Integer, nullable=False, default=0)
+
+
+class VisitedPlayer(Base):
+    """Tags de jogadores já visitados pelo crawler — substitui visited_tags.txt."""
+    __tablename__ = "visited_players"
+
+    tag        = Column(String(20), primary_key=True)
+    visited_at = Column(DateTime, nullable=False, default=datetime.utcnow)

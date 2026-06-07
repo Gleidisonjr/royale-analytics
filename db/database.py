@@ -47,11 +47,31 @@ def is_db_available() -> bool:
 
 
 def create_tables() -> None:
-    """Cria todas as tabelas se ainda não existirem."""
+    """Cria todas as tabelas e índices se ainda não existirem."""
     if engine is None:
         raise RuntimeError("DATABASE_URL não configurado")
     from db import models  # noqa: F401 — registra os models no metadata
     Base.metadata.create_all(bind=engine)
+    _create_indexes()
+
+
+def _create_indexes() -> None:
+    indexes = [
+        "CREATE INDEX IF NOT EXISTS idx_battles_time    ON battles(battle_time DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_battles_winner  ON battles(winner_tag)",
+        "CREATE INDEX IF NOT EXISTS idx_battles_loser   ON battles(loser_tag)",
+        "CREATE INDEX IF NOT EXISTS idx_players_tag     ON players(tag)",
+        "CREATE INDEX IF NOT EXISTS idx_players_at      ON players(collected_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_decks_at        ON current_decks(collected_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_decks_player    ON current_decks(player_tag)",
+        "CREATE INDEX IF NOT EXISTS idx_visited_at      ON visited_players(visited_at DESC)",
+    ]
+    with engine.begin() as conn:
+        for stmt in indexes:
+            try:
+                conn.execute(text(stmt))
+            except Exception:
+                pass
 
 
 def migrate_schema() -> None:

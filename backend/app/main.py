@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,7 +11,10 @@ from app.scheduler import start_scheduler
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     cache.load()
-    start_scheduler()
+    # Em produção (Railway), o collector roda como serviço separado.
+    # Defina DISABLE_SCHEDULER=true para desativar aqui.
+    if not os.getenv("DISABLE_SCHEDULER", "").lower() in ("true", "1", "yes"):
+        start_scheduler()
     yield
 
 
