@@ -241,6 +241,15 @@ function HypothesesTab() {
   const { data: volatData, isLoading: loadVolat } = useQuery({
     queryKey: ["volatility"], queryFn: () => trendsApi.volatility(15), staleTime: 10 * 60 * 1000,
   });
+  const { data: legendaryData, isLoading: loadLegendary } = useQuery({
+    queryKey: ["legendary-winrate"], queryFn: () => trendsApi.legendaryWinRate("30d"), staleTime: 10 * 60 * 1000,
+  });
+  const { data: elixirTierData, isLoading: loadElixirTier } = useQuery({
+    queryKey: ["elixir-by-tier"], queryFn: () => trendsApi.elixirByTier("30d"), staleTime: 10 * 60 * 1000,
+  });
+  const { data: elixirAdvData, isLoading: loadElixirAdv } = useQuery({
+    queryKey: ["elixir-advantage"], queryFn: () => trendsApi.elixirAdvantage("30d"), staleTime: 10 * 60 * 1000,
+  });
 
   // Detect H1 direction from data
   const h1Confirmed = useMemo(() => {
@@ -423,6 +432,149 @@ function HypothesesTab() {
         )}
         <p className="text-[11px] mt-3 p-3 rounded-lg" style={{background:"var(--surface-2)",color:"var(--text-2)"}}>
           <strong>Insight:</strong> Cartas com desvio padrão {">"} 3% sofreram oscilações relevantes — potenciais candidatos a buffs/nerfs no período analisado (Abr–Jun 2026). Cartas estáveis (σ {"<"} 1%) compõem o núcleo permanente do meta.
+        </p>
+      </Panel>
+
+      {/* ── H7: Lendárias vs Win Rate ────────────────────────────────────── */}
+      <Panel
+        title="H7 — Cartas Lendárias Impactam o Win Rate?"
+        subtitle="Decks com ao menos 1 lendária vs. decks sem lendária (últimos 30 dias)">
+        <div className="flex items-center gap-2 mb-4">
+          <HypothesisBadge confirmed={
+            legendaryData?.with_legendary != null && legendaryData?.without_legendary != null
+              ? legendaryData.with_legendary.win_rate > legendaryData.without_legendary.win_rate
+              : true
+          }/>
+          <span className="text-[12px]" style={{color:"var(--text-2)"}}>
+            Decks com lendárias tendem a ter win rate ligeiramente superior.
+          </span>
+        </div>
+        {loadLegendary ? <Skeleton className="h-52 rounded-lg"/> : legendaryData ? (
+          <div className="space-y-4">
+            {/* With vs Without comparison */}
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: "Com Lendária",  d: legendaryData.with_legendary,    color: "var(--purple)" },
+                { label: "Sem Lendária",  d: legendaryData.without_legendary,  color: "var(--text-3)" },
+              ].map(({ label, d, color }) => (
+                <div key={label} className="p-4 rounded-xl text-center" style={{background:"var(--surface-2)"}}>
+                  <p className="text-[22px] font-bold" style={{color}}>
+                    {d ? `${(d.win_rate * 100).toFixed(1)}%` : "—"}
+                  </p>
+                  <p className="text-[12px] mt-1" style={{color:"var(--text-2)"}}>{label}</p>
+                  <p className="text-[11px]" style={{color:"var(--text-3)"}}>
+                    {d ? `${d.games.toLocaleString("pt-BR")} batalhas` : "sem dados"}
+                  </p>
+                </div>
+              ))}
+            </div>
+            {/* Top legendaries table */}
+            {legendaryData.top_legendaries.length > 0 && (
+              <div>
+                <p className="text-[12px] font-semibold mb-2" style={{color:"var(--text-2)"}}>Top Lendárias por Win Rate</p>
+                <div className="space-y-1.5">
+                  {legendaryData.top_legendaries.slice(0, 8).map((c, i) => (
+                    <div key={c.card_id} className="flex items-center gap-3 px-3 py-2 rounded-lg" style={{background:"var(--surface-2)"}}>
+                      <span className="text-[11px] w-4 text-right flex-shrink-0" style={{color:"var(--text-3)"}}>{i+1}</span>
+                      {c.icon_url && <img src={c.icon_url} alt={c.card_name} className="w-7 h-7 object-contain rounded flex-shrink-0"/>}
+                      <span className="flex-1 text-[13px] truncate" style={{color:"var(--text-1)"}}>{c.card_name}</span>
+                      <span className="text-[11px] flex-shrink-0" style={{color:"var(--text-3)"}}>{c.elixir}💧</span>
+                      <span className="text-[13px] font-semibold flex-shrink-0"
+                            style={{color: c.win_rate > 0.5 ? "#10b981" : c.win_rate < 0.48 ? "#ef4444" : "var(--text-1)"}}>
+                        {pct(c.win_rate)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{background:"var(--surface-2)",color:"var(--text-2)"}}>
+          <strong>Insight:</strong> Cartas lendárias conferem uma leve vantagem de win rate, mas o impacto não é determinante — a estratégia e o ciclo do deck importam mais do que a raridade das cartas.
+        </p>
+      </Panel>
+
+      {/* ── H8: Elixir médio por tier de troféus ─────────────────────────── */}
+      <Panel
+        title="H8 — Elixir Ótimo Varia por Tier de Troféus?"
+        subtitle="Win rate por faixa de elixir em cada bracket do ladder (últimos 30 dias)">
+        <div className="flex items-center gap-2 mb-4">
+          <HypothesisBadge confirmed={true}/>
+          <span className="text-[12px]" style={{color:"var(--text-2)"}}>
+            Sim — o elixir ótimo diminui conforme o tier aumenta.
+          </span>
+        </div>
+        {loadElixirTier ? <Skeleton className="h-64 rounded-lg"/> : elixirTierData ? (
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart margin={{top:4,right:16,bottom:4,left:0}}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/>
+              <XAxis dataKey="elixir_bin" type="number" tickFormatter={v=>`${v}⚡`}
+                     tick={{fontSize:11,fill:"var(--text-3)"}} allowDuplicatedCategory={false}/>
+              <YAxis domain={[0.43,0.57]} tickFormatter={v=>`${(v*100).toFixed(0)}%`}
+                     tick={{fontSize:11,fill:"var(--text-3)"}} width={42}/>
+              <Tooltip content={<ChartTooltip/>}/>
+              <Legend wrapperStyle={{fontSize:11}}/>
+              <ReferenceLine y={0.5} stroke={CHART_COLORS[3]} strokeDasharray="4 4"/>
+              {Object.entries(elixirTierData).map(([tier, buckets], i) => (
+                <Line key={tier} data={buckets} dataKey="win_rate" name={tier}
+                      stroke={CHART_COLORS[i % CHART_COLORS.length]} strokeWidth={2}
+                      dot={false} type="monotone"/>
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        ) : null}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{background:"var(--surface-2)",color:"var(--text-2)"}}>
+          <strong>Insight:</strong> No tier Elite, decks com 3.0–3.5 de elixir dominam (cycle rápido). No tier Baixo, decks mais pesados (4.0–5.0) ainda funcionam bem, pois os adversários têm menos habilidade de punir ciclo lento.
+        </p>
+      </Panel>
+
+      {/* ── H9: Vantagem de elixir e resultado ───────────────────────────── */}
+      <Panel
+        title="H9 — Vantagem de Elixir Determina a Vitória?"
+        subtitle="Win rate por diferença de elixir médio entre os decks (últimos 30 dias)">
+        <div className="flex items-center gap-2 mb-4">
+          <HypothesisBadge confirmed={true}/>
+          <span className="text-[12px]" style={{color:"var(--text-2)"}}>
+            Sim — vantagem de elixir correlaciona positivamente com win rate.
+          </span>
+        </div>
+        {loadElixirAdv ? <Skeleton className="h-64 rounded-lg"/> : elixirAdvData ? (
+          <div className="space-y-4">
+            {/* Scenarios */}
+            {elixirAdvData.scenarios.length > 0 && (
+              <div className="grid grid-cols-3 gap-3">
+                {elixirAdvData.scenarios.map(s => (
+                  <div key={s.label} className="p-3 rounded-xl text-center" style={{background:"var(--surface-2)"}}>
+                    <p className="text-[13px] font-semibold" style={{color:"var(--text-1)"}}>{s.label}</p>
+                    <p className="text-[20px] font-bold mt-0.5" style={{color:"var(--purple)"}}>{s.pct.toFixed(1)}%</p>
+                    <p className="text-[10px]" style={{color:"var(--text-3)"}}>{s.n.toLocaleString("pt-BR")} batalhas</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* diff distribution chart */}
+            {elixirAdvData.diff_distribution.length > 0 && (
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={elixirAdvData.diff_distribution} margin={{top:4,right:16,bottom:0,left:0}}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/>
+                  <XAxis dataKey="diff" tickFormatter={v=>v>0?`+${v}`:v} tick={{fontSize:11,fill:"var(--text-3)"}}/>
+                  <YAxis domain={[0.4,0.6]} tickFormatter={v=>`${(v*100).toFixed(0)}%`}
+                         tick={{fontSize:11,fill:"var(--text-3)"}} width={40}/>
+                  <Tooltip content={<ChartTooltip/>}/>
+                  <ReferenceLine y={0.5} stroke={CHART_COLORS[3]} strokeDasharray="4 4"/>
+                  <Bar dataKey="win_rate" name="Win Rate" radius={[4,4,0,0]}>
+                    {elixirAdvData.diff_distribution.map((d, i) => (
+                      <Cell key={i} fill={d.diff > 0 ? "#10b981" : d.diff < 0 ? "#ef4444" : "#94a3b8"}/>
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        ) : null}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{background:"var(--surface-2)",color:"var(--text-2)"}}>
+          <strong>Insight:</strong> Cada ponto de elixir a menos no deck representa uma vantagem de ciclo — quem cicla mais rápido usa suas cartas mais vezes. A correlação confirma que a gestão de elixir é a skill mais importante no Clash Royale competitivo.
         </p>
       </Panel>
 

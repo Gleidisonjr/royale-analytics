@@ -313,4 +313,128 @@ export const trendsApi = {
     api.get<ThreeCrownProfile[]>("/trends/three-crown-profile").then(r => r.data),
   volatility:     (top_n = 15) =>
     api.get<CardVolatility[]>("/trends/volatility", { params: { top_n } }).then(r => r.data),
+  legendaryWinRate: (window = "30d") =>
+    api.get<LegendaryWinRate>("/trends/legendary-winrate", { params: { window } }).then(r => r.data),
+  elixirByTier: (window = "30d") =>
+    api.get<ElixirByTier>("/trends/elixir-by-tier", { params: { window } }).then(r => r.data),
+  elixirAdvantage: (window = "30d") =>
+    api.get<ElixirAdvantage>("/trends/elixir-advantage", { params: { window } }).then(r => r.data),
+};
+
+// ── Path of Legends (PoL) ──────────────────────────────────────────────────
+
+export interface PolLeagueStat {
+  league:              number;
+  league_name:         string;
+  tier:                string;
+  total_players:       number;
+  pct:                 number;
+  avg_trophies:        number | null;
+  avg_season_trophies: number | null;
+  avg_season_best:     number | null;
+  max_season_best:     number | null;
+  avg_win_rate:        number | null;
+}
+
+export interface PolSummary {
+  available:     boolean;
+  total_ranked:  number;
+  leagues:       PolLeagueStat[];
+}
+
+export interface PolCardRef {
+  id:       string;
+  name:     string;
+  icon_url: string;
+  elixir:   number;
+  rarity:   string;
+}
+
+export interface PolPlayer {
+  rank:                number;
+  tag:                 string;
+  name:                string;
+  trophies:            number;
+  exp_level:           number;
+  wins:                number;
+  losses:              number;
+  battle_count:        number;
+  win_rate:            number;
+  arena_name:          string;
+  clan_tag:            string | null;
+  clan_name:           string | null;
+  best_trophies:       number;
+  three_crown_wins:    number;
+  pol_last_league:     number;
+  pol_last_league_name:string;
+  pol_tier:            string;
+  pol_best_league:     number | null;
+  pol_best_league_name:string;
+  pol_best_trophies:   number | null;
+  season_trophies:     number | null;
+  season_best:         number | null;
+  cards_total:         number | null;
+  cards_maxed:         number | null;
+  favourite_card_id:   string | null;
+  favourite_card_name: string | null;
+  favourite_card_icon: string;
+  deck_cards:          PolCardRef[];
+  deck_elixir:         number | null;
+}
+
+export interface PolLeaderboard {
+  available: boolean;
+  total:     number;
+  players:   PolPlayer[];
+}
+
+export interface PolTopCard {
+  card_id:     string;
+  card_name:   string;
+  icon_url:    string;
+  elixir:      number;
+  rarity:      string;
+  usage_count: number;
+  usage_pct:   number;
+}
+
+export interface PolTopDeck {
+  deck_key:    string;
+  deck_ids:    string[];
+  deck_names:  string[];
+  deck_cards:  PolCardRef[];
+  usage_count: number;
+  usage_pct:   number;
+  avg_trophies:number;
+  avg_elixir:  number;
+}
+
+export interface LegendaryWinRate {
+  with_legendary:    { games: number; win_rate: number } | null;
+  without_legendary: { games: number; win_rate: number } | null;
+  top_legendaries:   { card_id: string; card_name: string; icon_url: string; elixir: number; appearances: number; win_rate: number }[];
+}
+
+export interface ElixirByTierBucket {
+  elixir_bin: number;
+  n:          number;
+  win_rate:   number;
+}
+
+export type ElixirByTier = Record<string, ElixirByTierBucket[]>;
+
+export interface ElixirAdvantage {
+  scenarios: { label: string; n: number; pct: number }[];
+  diff_distribution: { diff: number; n: number; win_rate: number }[];
+}
+
+export const polApi = {
+  summary:   () =>
+    api.get<PolSummary>("/pol/summary").then(r => r.data),
+  leaderboard: (p?: { league?: number; limit?: number; offset?: number }) =>
+    api.get<PolLeaderboard>("/pol/leaderboard", { params: p }).then(r => r.data),
+  topCards:  (p?: { league?: number; limit?: number }) =>
+    api.get<{ available: boolean; cards: PolTopCard[] }>("/pol/top-cards", { params: p }).then(r => r.data),
+  topDecks:  (p?: { league?: number; limit?: number }) =>
+    api.get<{ available: boolean; decks: PolTopDeck[] }>("/pol/top-decks", { params: p }).then(r => r.data),
 };

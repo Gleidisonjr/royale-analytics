@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio,
-  BookOpen, MessageSquare, ChevronLeft, FlaskConical,
+  BookOpen, MessageSquare, ChevronLeft, FlaskConical, Trophy,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
@@ -18,8 +18,9 @@ import { ComparePage }   from "./pages/ComparePage";
 import { RecommendPage } from "./pages/RecommendPage";
 import { LiveMetaPage }  from "./pages/LiveMetaPage";
 import { ExplorePage }  from "./pages/ExplorePage";
+import { PolPage }      from "./pages/PolPage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player" | "recommend" | "live" | "explore";
+type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player" | "recommend" | "live" | "explore" | "pol";
 
 const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
   { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -31,6 +32,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; description: stri
   { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
   { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
   { id: "explore",   label: "Explorar",     icon: FlaskConical,     description: "Análise por período" },
+  { id: "pol",       label: "Path of Legends", icon: Trophy,         description: "Ranking competitivo" },
 ];
 
 const PAGE_VARIANTS = {
@@ -238,6 +240,7 @@ export default function App() {
                   {page === "recommend" && <RecommendPage />}
                   {page === "live"      && <LiveMetaPage />}
                   {page === "explore"   && <ExplorePage />}
+                  {page === "pol"       && <PolPage />}
                 </motion.div>
               </AnimatePresence>
             </div>
