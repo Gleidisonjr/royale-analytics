@@ -17,10 +17,9 @@ COPY collection/ collection/
 COPY db/       db/
 COPY data/     data/
 
-ENV PYTHONPATH=/app
+ENV PYTHONPATH=/app:/app/backend
 ENV PORT=8000
 
 EXPOSE 8000
 
-# Railway injeta PORT automaticamente
-CMD ["sh", "-c", "uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
