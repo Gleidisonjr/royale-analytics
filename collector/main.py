@@ -53,8 +53,14 @@ async def crawl_job() -> None:
 
 
 async def main() -> None:
-    if not is_db_available():
-        log.error("DATABASE_URL inválida ou banco inacessível. Encerrando.")
+    # Aguarda o banco ficar disponível (até 5 tentativas com 10s de intervalo)
+    for attempt in range(1, 6):
+        if is_db_available():
+            break
+        log.warning(f"Banco inacessível (tentativa {attempt}/5). Aguardando 10s...")
+        await asyncio.sleep(10)
+    else:
+        log.error("Banco inacessível após 5 tentativas. Verifique DATABASE_URL.")
         sys.exit(1)
 
     log.info("Banco acessível. Criando tabelas e índices...")

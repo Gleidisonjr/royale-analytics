@@ -27,7 +27,7 @@ engine = (
         DATABASE_URL,
         pool_pre_ping=True,
         future=True,
-        connect_args={"connect_timeout": 3},  # falha rápido se DB offline
+        connect_args={"connect_timeout": 10},
     )
     if DATABASE_URL else None
 )
@@ -40,12 +40,16 @@ class Base(DeclarativeBase):
 
 def is_db_available() -> bool:
     if engine is None:
+        import logging
+        logging.getLogger(__name__).error("DATABASE_URL não configurada ou vazia.")
         return False
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
-    except Exception:
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error("Falha ao conectar no banco: %s", e)
         return False
 
 
