@@ -89,7 +89,9 @@ def get_cards_by_trophy(
     df = df[df["games_played"] >= min_games]
 
     ref = cache.cards_ref
-    df["rarity"] = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("rarity", ""))
+    df["rarity"]   = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("rarity", ""))
+    df["icon_url"] = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("iconUrl", ""))
+    df["elixir"]   = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("elixirCost", 0))
 
     return [_row_to_dict(r) for _, r in df.head(limit).iterrows()]
 
