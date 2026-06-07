@@ -186,3 +186,42 @@ export const matchupApi = {
   matrix:   (top_n = 15) => api.get<MatchupMatrix>("/matchup/matrix", { params: { top_n } }).then(r => r.data),
   counters: (card_id: string) => api.get<CardCounters>(`/matchup/counters/${card_id}`).then(r => r.data),
 };
+
+export interface LiveStats {
+  total_snapshots: number;
+  hours_window: number;
+  avg_trophies: number;
+  max_trophies: number;
+  avg_elixir: number;
+  pol_league_distribution: Record<string, number>;
+}
+
+export interface LiveTopDeck {
+  deck_ids: string[];
+  deck_names: string[];
+  deck_elixir: number | null;
+  usage_count: number;
+  usage_pct: number;
+  avg_trophies: number;
+  avg_pol_league: number;
+  avg_pol_league_name: string;
+}
+
+export interface LiveTopCard {
+  card_id: string;
+  card_name: string;
+  usage_count: number;
+  usage_pct: number;
+  rarity: string;
+  elixir: number;
+  icon_url: string;
+}
+
+export const liveApi = {
+  stats: (p?: { hours?: number; min_trophies?: number }) =>
+    api.get<LiveStats>("/live/stats", { params: p }).then(r => r.data),
+  topDecks: (p?: { hours?: number; min_trophies?: number; pol_league?: number; limit?: number }) =>
+    api.get<LiveTopDeck[]>("/live/top-decks", { params: p }).then(r => r.data),
+  topCards: (p?: { hours?: number; min_trophies?: number; pol_league?: number; limit?: number }) =>
+    api.get<LiveTopCard[]>("/live/top-cards", { params: p }).then(r => r.data),
+};

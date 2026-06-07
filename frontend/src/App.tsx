@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp,
-  GitCompareArrows, Wand2, Swords, Menu, X,
+  GitCompareArrows, Wand2, Swords, Menu, X, Radio,
   BookOpen, MessageSquare, ChevronLeft,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,8 +16,9 @@ import { MatchupPage }   from "./pages/MatchupPage";
 import { StatsPage }     from "./pages/StatsPage";
 import { ComparePage }   from "./pages/ComparePage";
 import { RecommendPage } from "./pages/RecommendPage";
+import { LiveMetaPage }  from "./pages/LiveMetaPage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player" | "recommend";
+type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player" | "recommend" | "live";
 
 const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
   { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -27,6 +28,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; description: stri
   { id: "compare",   label: "Compare",      icon: GitCompareArrows, description: "Jogador vs jogador" },
   { id: "player",    label: "Player",       icon: User,             description: "Perfil & batalhas" },
   { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
+  { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
 ];
 
 const PAGE_VARIANTS = {
@@ -232,6 +234,7 @@ export default function App() {
                   {page === "compare"   && <ComparePage />}
                   {page === "player"    && <PlayerSearch />}
                   {page === "recommend" && <RecommendPage />}
+                  {page === "live"      && <LiveMetaPage />}
                 </motion.div>
               </AnimatePresence>
             </div>
