@@ -7,6 +7,14 @@ from db.database import engine
 
 router = APIRouter(prefix="/api/trends", tags=["trends"])
 
+# Trophy tier labels used across endpoints
+TROPHY_TIERS = [
+    ("Baixo (<5k)",    0,     5000),
+    ("Médio (5-7k)",   5000,  7000),
+    ("Alto (7-9k)",    7000,  9000),
+    ("Elite (9k+)",    9000,  99999),
+]
+
 WINDOWS = {
     "1d":  "1 day",
     "7d":  "7 days",
@@ -250,3 +258,167 @@ def get_trend_evolution(
     ]
 
     return {"buckets": buckets_set, "series": series}
+
+
+@router.get("/elixir-winrate")
+def get_elixir_winrate():
+    """H1: elixir médio do deck vs win rate — binned por 0.5 de elixir."""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            WITH all_decks AS (
+                SELECT winner_elixir_avg AS elixir, 1 AS won
+                FROM battles WHERE winner_elixir_avg BETWEEN 2.0 AND 7.0
+                UNION ALL
+                SELECT loser_elixir_avg, 0
+                FROM battles WHERE loser_elixir_avg BETWEEN 2.0 AND 7.0
+            )
+            SELECT
+                ROUND(elixir * 2) / 2.0 AS elixir_bin,
+                COUNT(*)                AS n,
+                ROUND(AVG(won)::numeric, 4) AS win_rate
+            FROM all_decks
+            GROUP BY elixir_bin
+            HAVING COUNT(*) >= 500
+            ORDER BY elixir_bin
+        """)).mappings().fetchall()
+    return [
+        {"elixir_bin": float(r["elixir_bin"]), "n": r["n"], "win_rate": float(r["win_rate"])}
+        for r in rows
+    ]
+
+
+@router.get("/meta-by-trophy")
+def get_meta_by_trophy():
+    """H3: top 8 cartas por faixa de troféus — uso e win rate."""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            WITH trophy_cards AS (
+                SELECT
+                    CASE
+                        WHEN winner_starting_trophies < 5000 THEN 'Baixo (<5k)'
+                        WHEN winner_starting_trophies < 7000 THEN 'Médio (5-7k)'
+                        WHEN winner_starting_trophies < 9000 THEN 'Alto (7-9k)'
+                        ELSE 'Elite (9k+)'
+                    END AS tier,
+                    json_array_elements_text(winner_deck) AS card_id,
+                    json_array_elements_text(winner_deck_names) AS card_name,
+                    1 AS is_win
+                FROM battles
+                UNION ALL
+                SELECT
+                    CASE
+                        WHEN loser_starting_trophies < 5000 THEN 'Baixo (<5k)'
+                        WHEN loser_starting_trophies < 7000 THEN 'Médio (5-7k)'
+                        WHEN loser_starting_trophies < 9000 THEN 'Alto (7-9k)'
+                        ELSE 'Elite (9k+)'
+                    END,
+                    json_array_elements_text(loser_deck),
+                    json_array_elements_text(loser_deck_names),
+                    0
+                FROM battles
+            ),
+            ranked AS (
+                SELECT tier, card_id, MAX(card_name) AS card_name,
+                       COUNT(*) AS appearances,
+                       ROUND(AVG(is_win)::numeric, 4) AS win_rate,
+                       ROW_NUMBER() OVER (PARTITION BY tier ORDER BY COUNT(*) DESC) AS rn
+                FROM trophy_cards
+                GROUP BY tier, card_id
+                HAVING COUNT(*) >= 200
+            )
+            SELECT tier, card_name, appearances, win_rate
+            FROM ranked WHERE rn <= 8
+            ORDER BY tier, appearances DESC
+        """)).mappings().fetchall()
+
+    ref = cache.cards_ref
+    result: dict = {}
+    for r in rows:
+        tier = r["tier"]
+        if tier not in result:
+            result[tier] = []
+        result[tier].append({
+            "card_name":   r["card_name"],
+            "appearances": r["appearances"],
+            "win_rate":    float(r["win_rate"]),
+        })
+    return result
+
+
+@router.get("/three-crown-profile")
+def get_three_crown_profile():
+    """H5: elixir médio e troféus por número de coroas marcadas."""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            SELECT
+                winner_crowns,
+                COUNT(*) AS n,
+                ROUND(AVG(winner_elixir_avg)::numeric, 3) AS avg_elixir,
+                ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY winner_elixir_avg)::numeric, 3) AS median_elixir,
+                ROUND(AVG(winner_starting_trophies)::numeric, 0) AS avg_trophies
+            FROM battles
+            WHERE winner_elixir_avg IS NOT NULL
+            GROUP BY winner_crowns
+            ORDER BY winner_crowns
+        """)).mappings().fetchall()
+    return [
+        {
+            "crowns":        r["winner_crowns"],
+            "n":             r["n"],
+            "avg_elixir":    float(r["avg_elixir"] or 0),
+            "median_elixir": float(r["median_elixir"] or 0),
+            "avg_trophies":  float(r["avg_trophies"] or 0),
+        }
+        for r in rows
+    ]
+
+
+@router.get("/volatility")
+def get_card_volatility(top_n: int = Query(15, ge=5, le=30)):
+    """H6: cartas com maior oscilação de win rate semana a semana."""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            WITH weekly AS (
+                SELECT date_trunc('week', battle_time) AS week,
+                       json_array_elements_text(winner_deck) AS card_id,
+                       json_array_elements_text(winner_deck_names) AS card_name,
+                       1 AS is_win
+                FROM battles
+                UNION ALL
+                SELECT date_trunc('week', battle_time),
+                       json_array_elements_text(loser_deck),
+                       json_array_elements_text(loser_deck_names),
+                       0
+                FROM battles
+            )
+            SELECT card_id, MAX(card_name) AS card_name,
+                   COUNT(DISTINCT week) AS weeks_present,
+                   ROUND(STDDEV(win_rate_val)::numeric, 5) AS wr_std,
+                   ROUND((MAX(win_rate_val) - MIN(win_rate_val))::numeric, 4) AS wr_range,
+                   ROUND(AVG(win_rate_val)::numeric, 4) AS avg_wr
+            FROM (
+                SELECT week, card_id, MAX(card_name) AS card_name,
+                       AVG(is_win) AS win_rate_val
+                FROM weekly
+                GROUP BY week, card_id
+                HAVING COUNT(*) >= 300
+            ) sub
+            GROUP BY card_id
+            HAVING COUNT(DISTINCT week) >= 4
+            ORDER BY wr_std DESC
+            LIMIT :top_n
+        """), {"top_n": top_n}).mappings().fetchall()
+
+    ref = cache.cards_ref
+    return [
+        {
+            "card_id":       r["card_id"],
+            "card_name":     r["card_name"],
+            "icon_url":      ref.get(str(r["card_id"]), {}).get("iconUrl", ""),
+            "weeks_present": r["weeks_present"],
+            "wr_std":        float(r["wr_std"] or 0),
+            "wr_range":      float(r["wr_range"] or 0),
+            "avg_wr":        float(r["avg_wr"] or 0),
+        }
+        for r in rows
+    ]

@@ -274,11 +274,43 @@ export interface TrendEvolution {
   series:  TrendSeries[];
 }
 
+export interface ElixirWinRate {
+  elixir_bin: number;
+  n:          number;
+  win_rate:   number;
+}
+
+export interface ThreeCrownProfile {
+  crowns:        number;
+  n:             number;
+  avg_elixir:    number;
+  median_elixir: number;
+  avg_trophies:  number;
+}
+
+export interface CardVolatility {
+  card_id:       string;
+  card_name:     string;
+  icon_url:      string;
+  weeks_present: number;
+  wr_std:        number;
+  wr_range:      number;
+  avg_wr:        number;
+}
+
 export const trendsApi = {
-  summary:   (window = "7d") =>
+  summary:        (window = "7d") =>
     api.get<TrendsSummary>("/trends/summary", { params: { window } }).then(r => r.data),
-  cards:     (p?: { window?: string; limit?: number; sort_by?: string; min_games?: number }) =>
+  cards:          (p?: { window?: string; limit?: number; sort_by?: string; min_games?: number }) =>
     api.get<TrendCard[]>("/trends/cards", { params: p }).then(r => r.data),
-  evolution: (p?: { window?: string; top_n?: number }) =>
+  evolution:      (p?: { window?: string; top_n?: number }) =>
     api.get<TrendEvolution>("/trends/evolution", { params: p }).then(r => r.data),
+  elixirWinRate:  () =>
+    api.get<ElixirWinRate[]>("/trends/elixir-winrate").then(r => r.data),
+  metaByTrophy:   () =>
+    api.get<Record<string, { card_name: string; appearances: number; win_rate: number }[]>>("/trends/meta-by-trophy").then(r => r.data),
+  threeCrown:     () =>
+    api.get<ThreeCrownProfile[]>("/trends/three-crown-profile").then(r => r.data),
+  volatility:     (top_n = 15) =>
+    api.get<CardVolatility[]>("/trends/volatility", { params: { top_n } }).then(r => r.data),
 };
