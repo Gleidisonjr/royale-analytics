@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio,
-  BookOpen, MessageSquare, ChevronLeft,
+  BookOpen, MessageSquare, ChevronLeft, FlaskConical,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
@@ -17,8 +17,9 @@ import { StatsPage }     from "./pages/StatsPage";
 import { ComparePage }   from "./pages/ComparePage";
 import { RecommendPage } from "./pages/RecommendPage";
 import { LiveMetaPage }  from "./pages/LiveMetaPage";
+import { ExplorePage }  from "./pages/ExplorePage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player" | "recommend" | "live";
+type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player" | "recommend" | "live" | "explore";
 
 const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
   { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -29,6 +30,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; description: stri
   { id: "player",    label: "Player",       icon: User,             description: "Perfil & batalhas" },
   { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
   { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
+  { id: "explore",   label: "Explorar",     icon: FlaskConical,     description: "Análise por período" },
 ];
 
 const PAGE_VARIANTS = {
@@ -235,6 +237,7 @@ export default function App() {
                   {page === "player"    && <PlayerSearch />}
                   {page === "recommend" && <RecommendPage />}
                   {page === "live"      && <LiveMetaPage />}
+                  {page === "explore"   && <ExplorePage />}
                 </motion.div>
               </AnimatePresence>
             </div>

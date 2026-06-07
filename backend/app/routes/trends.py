@@ -1,0 +1,252 @@
+from fastapi import APIRouter, Query
+from sqlalchemy import text
+from typing import Optional
+
+from app.cache import cache
+from db.database import engine
+
+router = APIRouter(prefix="/api/trends", tags=["trends"])
+
+WINDOWS = {
+    "1d":  "1 day",
+    "7d":  "7 days",
+    "15d": "15 days",
+    "30d": "30 days",
+    "3m":  "90 days",
+    "6m":  "180 days",
+    "9m":  "270 days",
+    "12m": "365 days",
+}
+
+
+def _enrich(rows: list[dict]) -> list[dict]:
+    ref = cache.cards_ref
+    for r in rows:
+        cid = str(r.get("card_id", ""))
+        r["icon_url"] = ref.get(cid, {}).get("iconUrl", "")
+        r["elixir"]   = ref.get(cid, {}).get("elixirCost", 0)
+        r["rarity"]   = ref.get(cid, {}).get("rarity", "")
+    return rows
+
+
+@router.get("/summary")
+def get_trends_summary(window: str = Query("7d")):
+    interval = WINDOWS.get(window, "7 days")
+    with engine.connect() as conn:
+        row = conn.execute(text(f"""
+            SELECT
+                COUNT(*)                                          AS total_battles,
+                ROUND(AVG(winner_elixir_avg)::numeric, 2)        AS avg_winner_elixir,
+                ROUND(AVG(winner_crowns)::numeric, 2)            AS avg_crowns,
+                SUM(CASE WHEN winner_crowns = 3 THEN 1 ELSE 0 END)::float / COUNT(*) AS three_crown_rate,
+                MIN(battle_time)                                  AS from_date,
+                MAX(battle_time)                                  AS to_date
+            FROM battles
+            WHERE battle_time >= NOW() - INTERVAL '{interval}'
+        """)).mappings().fetchone()
+
+        top_card = conn.execute(text(f"""
+            WITH cards AS (
+                SELECT json_array_elements_text(winner_deck) AS card_id,
+                       json_array_elements_text(winner_deck_names) AS card_name
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                UNION ALL
+                SELECT json_array_elements_text(loser_deck),
+                       json_array_elements_text(loser_deck_names)
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+            )
+            SELECT card_id, MAX(card_name) AS card_name, COUNT(*) AS appearances
+            FROM cards
+            GROUP BY card_id
+            ORDER BY appearances DESC
+            LIMIT 1
+        """)).mappings().fetchone()
+
+        best_wr = conn.execute(text(f"""
+            WITH all_cards AS (
+                SELECT json_array_elements_text(winner_deck) AS card_id,
+                       json_array_elements_text(winner_deck_names) AS card_name,
+                       1 AS is_win
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                UNION ALL
+                SELECT json_array_elements_text(loser_deck),
+                       json_array_elements_text(loser_deck_names),
+                       0
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+            )
+            SELECT card_id, MAX(card_name) AS card_name,
+                   ROUND(AVG(is_win)::numeric, 4) AS win_rate,
+                   COUNT(*) AS appearances
+            FROM all_cards
+            GROUP BY card_id
+            HAVING COUNT(*) >= 200
+            ORDER BY win_rate DESC
+            LIMIT 1
+        """)).mappings().fetchone()
+
+    ref = cache.cards_ref
+
+    def enrich_card(r):
+        if not r:
+            return None
+        cid = str(r["card_id"])
+        return {
+            "card_id":   r["card_id"],
+            "card_name": r["card_name"],
+            "icon_url":  ref.get(cid, {}).get("iconUrl", ""),
+            "elixir":    ref.get(cid, {}).get("elixirCost", 0),
+        }
+
+    return {
+        "window":          window,
+        "total_battles":   row["total_battles"],
+        "avg_winner_elixir": float(row["avg_winner_elixir"] or 0),
+        "avg_crowns":      float(row["avg_crowns"] or 0),
+        "three_crown_rate": round(float(row["three_crown_rate"] or 0), 4),
+        "from_date":       str(row["from_date"]) if row["from_date"] else None,
+        "to_date":         str(row["to_date"]) if row["to_date"] else None,
+        "most_used_card":  {**(enrich_card(top_card) or {}), "appearances": top_card["appearances"]} if top_card else None,
+        "best_winrate_card": {**(enrich_card(best_wr) or {}), "win_rate": float(best_wr["win_rate"]), "appearances": best_wr["appearances"]} if best_wr else None,
+    }
+
+
+@router.get("/cards")
+def get_trend_cards(
+    window: str = Query("7d"),
+    limit:  int = Query(30, ge=1, le=121),
+    sort_by: str = Query("win_rate"),
+    min_games: int = Query(100, ge=1),
+):
+    interval = WINDOWS.get(window, "7 days")
+    order_col = "win_rate" if sort_by not in ("win_rate", "appearances", "usage_rate") else sort_by
+
+    with engine.connect() as conn:
+        rows = conn.execute(text(f"""
+            WITH all_cards AS (
+                SELECT json_array_elements_text(winner_deck) AS card_id,
+                       json_array_elements_text(winner_deck_names) AS card_name,
+                       1 AS is_win
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                UNION ALL
+                SELECT json_array_elements_text(loser_deck),
+                       json_array_elements_text(loser_deck_names),
+                       0
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+            ),
+            totals AS (SELECT COUNT(*) AS total_battles FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}')
+            SELECT
+                card_id,
+                MAX(card_name)                              AS card_name,
+                COUNT(*)                                    AS appearances,
+                SUM(is_win)                                 AS wins,
+                ROUND(AVG(is_win)::numeric, 4)              AS win_rate,
+                ROUND(COUNT(*)::numeric / (SELECT total_battles FROM totals) / 8, 4) AS usage_rate
+            FROM all_cards
+            GROUP BY card_id
+            HAVING COUNT(*) >= :min_games
+            ORDER BY {order_col} DESC
+            LIMIT :limit
+        """), {"min_games": min_games, "limit": limit}).mappings().fetchall()
+
+    result = [dict(r) for r in rows]
+    result = _enrich(result)
+    return [
+        {**r, "win_rate": float(r["win_rate"]), "usage_rate": float(r["usage_rate"])}
+        for r in result
+    ]
+
+
+@router.get("/evolution")
+def get_trend_evolution(
+    window: str = Query("30d"),
+    top_n:  int = Query(8, ge=3, le=15),
+):
+    interval = WINDOWS.get(window, "30 days")
+
+    # Determine bucket size based on window
+    bucket = "week" if window in ("3m", "6m", "9m", "12m") else "day"
+
+    with engine.connect() as conn:
+        # Get top N cards by usage in the window
+        top_cards = conn.execute(text(f"""
+            WITH all_cards AS (
+                SELECT json_array_elements_text(winner_deck) AS card_id,
+                       json_array_elements_text(winner_deck_names) AS card_name
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                UNION ALL
+                SELECT json_array_elements_text(loser_deck),
+                       json_array_elements_text(loser_deck_names)
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+            )
+            SELECT card_id, MAX(card_name) AS card_name, COUNT(*) AS appearances
+            FROM all_cards
+            GROUP BY card_id
+            ORDER BY appearances DESC
+            LIMIT :top_n
+        """), {"top_n": top_n}).mappings().fetchall()
+
+        card_ids = [r["card_id"] for r in top_cards]
+        card_names = {r["card_id"]: r["card_name"] for r in top_cards}
+
+        if not card_ids:
+            return {"series": [], "buckets": []}
+
+        placeholders = ", ".join(f"'{cid}'" for cid in card_ids)
+
+        series_rows = conn.execute(text(f"""
+            WITH all_cards AS (
+                SELECT
+                    date_trunc('{bucket}', battle_time) AS bucket,
+                    json_array_elements_text(winner_deck) AS card_id,
+                    1 AS is_win
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                UNION ALL
+                SELECT
+                    date_trunc('{bucket}', battle_time),
+                    json_array_elements_text(loser_deck),
+                    0
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+            )
+            SELECT
+                bucket,
+                card_id,
+                ROUND(AVG(is_win)::numeric, 4) AS win_rate,
+                COUNT(*) AS appearances
+            FROM all_cards
+            WHERE card_id IN ({placeholders})
+            GROUP BY bucket, card_id
+            HAVING COUNT(*) >= 20
+            ORDER BY bucket, card_id
+        """)).mappings().fetchall()
+
+    ref = cache.cards_ref
+    buckets_set = sorted({str(r["bucket"])[:10] for r in series_rows})
+
+    by_card: dict[str, dict] = {}
+    for cid in card_ids:
+        icon = ref.get(cid, {}).get("iconUrl", "")
+        by_card[cid] = {
+            "card_id":   cid,
+            "card_name": card_names[cid],
+            "icon_url":  icon,
+            "elixir":    ref.get(cid, {}).get("elixirCost", 0),
+            "data":      {},
+        }
+
+    for r in series_rows:
+        cid = r["card_id"]
+        if cid in by_card:
+            by_card[cid]["data"][str(r["bucket"])[:10]] = float(r["win_rate"])
+
+    series = [
+        {
+            "card_id":   v["card_id"],
+            "card_name": v["card_name"],
+            "icon_url":  v["icon_url"],
+            "elixir":    v["elixir"],
+            "points":    [{"bucket": b, "win_rate": v["data"].get(b)} for b in buckets_set],
+        }
+        for v in by_card.values()
+    ]
+
+    return {"buckets": buckets_set, "series": series}

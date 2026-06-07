@@ -225,3 +225,59 @@ export const liveApi = {
   topCards: (p?: { hours?: number; min_trophies?: number; pol_league?: number; limit?: number }) =>
     api.get<LiveTopCard[]>("/live/top-cards", { params: p }).then(r => r.data),
 };
+
+export interface TrendCard {
+  card_id:     string;
+  card_name:   string;
+  icon_url:    string;
+  elixir:      number;
+  rarity:      string;
+  appearances: number;
+  wins:        number;
+  win_rate:    number;
+  usage_rate:  number;
+}
+
+export interface TrendCardHighlight extends Pick<TrendCard, "card_id" | "card_name" | "icon_url" | "elixir"> {
+  appearances?: number;
+  win_rate?:    number;
+}
+
+export interface TrendsSummary {
+  window:            string;
+  total_battles:     number;
+  avg_winner_elixir: number;
+  avg_crowns:        number;
+  three_crown_rate:  number;
+  from_date:         string | null;
+  to_date:           string | null;
+  most_used_card:    TrendCardHighlight & { appearances: number } | null;
+  best_winrate_card: TrendCardHighlight & { win_rate: number; appearances: number } | null;
+}
+
+export interface TrendSeriesPoint {
+  bucket:   string;
+  win_rate: number | null;
+}
+
+export interface TrendSeries {
+  card_id:   string;
+  card_name: string;
+  icon_url:  string;
+  elixir:    number;
+  points:    TrendSeriesPoint[];
+}
+
+export interface TrendEvolution {
+  buckets: string[];
+  series:  TrendSeries[];
+}
+
+export const trendsApi = {
+  summary:   (window = "7d") =>
+    api.get<TrendsSummary>("/trends/summary", { params: { window } }).then(r => r.data),
+  cards:     (p?: { window?: string; limit?: number; sort_by?: string; min_games?: number }) =>
+    api.get<TrendCard[]>("/trends/cards", { params: p }).then(r => r.data),
+  evolution: (p?: { window?: string; top_n?: number }) =>
+    api.get<TrendEvolution>("/trends/evolution", { params: p }).then(r => r.data),
+};
