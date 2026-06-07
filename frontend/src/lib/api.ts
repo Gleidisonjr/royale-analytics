@@ -199,6 +199,7 @@ export interface LiveStats {
 export interface LiveTopDeck {
   deck_ids: string[];
   deck_names: string[];
+  deck_cards: { id: string; name: string; icon_url: string; elixir: number; rarity: string }[];
   deck_elixir: number | null;
   usage_count: number;
   usage_pct: number;

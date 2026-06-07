@@ -87,6 +87,7 @@ def get_top_decks(
     limit: int = Query(20, ge=1, le=100),
 ):
     """Decks mais usados no meta atual, agrupados por composição."""
+    from app.cache import cache
     rows = _query_decks(hours=hours, min_trophies=min_trophies, pol_league=pol_league)
     if not rows:
         return []
@@ -110,13 +111,25 @@ def get_top_decks(
         g["trophies_sum"] += r.trophies or 0
         g["pol_leagues"].append(r.pol_league or 0)
 
+    ref = cache.cards_ref
     total = len(rows)
     results = []
     for g in sorted(deck_groups.values(), key=lambda x: x["usage_count"], reverse=True)[:limit]:
         avg_lg = sum(g["pol_leagues"]) / len(g["pol_leagues"])
+        deck_cards = [
+            {
+                "id":       str(cid),
+                "name":     g["deck_names"][i] if i < len(g["deck_names"]) else "",
+                "icon_url": ref.get(str(cid), {}).get("iconUrl", ""),
+                "elixir":   ref.get(str(cid), {}).get("elixirCost", 0),
+                "rarity":   ref.get(str(cid), {}).get("rarity", ""),
+            }
+            for i, cid in enumerate(g["deck_ids"])
+        ]
         results.append({
             "deck_ids":    g["deck_ids"],
             "deck_names":  g["deck_names"],
+            "deck_cards":  deck_cards,
             "deck_elixir": _safe(g["deck_elixir"]),
             "usage_count": g["usage_count"],
             "usage_pct":   round(g["usage_count"] / total * 100, 1),

@@ -95,12 +95,13 @@ function TopDecksTable({ decks }: { decks: LiveTopDeck[] }) {
   return (
     <div className="space-y-2">
       {decks.map((deck, i) => {
-        const cards = deck.deck_ids.map((id, idx) => ({
+        const cards = (deck.deck_cards ?? deck.deck_ids.map((id, idx) => ({
           id: String(id),
           name: deck.deck_names[idx] ?? "",
-          elixir: 0,
           icon_url: "",
-        }));
+          elixir: 0,
+          rarity: "",
+        })));
         return (
           <div key={i} className="card p-3 hover:border-[var(--purple)] transition-colors">
             <div className="flex items-start gap-3">
@@ -126,7 +127,7 @@ function TopDecksTable({ decks }: { decks: LiveTopDeck[] }) {
                   </span>
                   {deck.avg_pol_league_name && (
                     <span className="text-[11px]" style={{ color: "var(--text-2)" }}>
-                      PoL:{" "}
+                      Path of Legends:{" "}
                       <span className="font-semibold" style={{ color: "var(--gold)" }}>
                         {deck.avg_pol_league_name}
                       </span>
@@ -160,9 +161,12 @@ function PoLDistribution({ dist }: { dist: Record<string, number> }) {
 
   return (
     <div className="card p-4">
-      <h3 className="text-[13px] font-semibold mb-3" style={{ color: "var(--text-1)" }}>
-        Distribuição PoL
+      <h3 className="text-[13px] font-semibold mb-1" style={{ color: "var(--text-1)" }}>
+        Path of Legends
       </h3>
+      <p className="text-[11px] mb-3" style={{ color: "var(--text-3)" }}>
+        Ranking competitivo do Clash Royale
+      </p>
       <div className="space-y-1.5">
         {tiers.map(([league, count]) => (
           <div key={league} className="flex items-center gap-2">
