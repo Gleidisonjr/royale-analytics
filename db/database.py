@@ -18,6 +18,9 @@ except ImportError:
     pass
 
 DATABASE_URL: str = os.getenv("DATABASE_URL", "")
+# Railway/Heroku fornecem postgres:// mas SQLAlchemy 2.0 exige postgresql://
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 engine = (
     create_engine(
