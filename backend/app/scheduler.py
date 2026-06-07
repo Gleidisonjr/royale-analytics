@@ -1,6 +1,6 @@
 """
 Coleta automática de dados via APScheduler.
-Expande o BFS a cada 6 horas e recarrega o cache ao concluir.
+Expande o BFS a cada 3 horas e recarrega o cache ao concluir.
 """
 
 from __future__ import annotations
@@ -21,16 +21,15 @@ except ImportError:
     HAS_APSCHEDULER = False
 
 
-BATTLES_FILE = Path(__file__).parent.parent.parent / "data" / "raw" / "battles.ndjson"
-CRAWL_DELTA  = 5_000   # batalhas extras por execução
+CRAWL_DELTA = 10_000   # batalhas extras por execução (era 5k)
 
 
 async def _crawl_job() -> None:
-    from collection.crawler import run_crawler
+    from collection.crawler import run_crawler, db_battle_count
     from app.cache import cache
 
     try:
-        current = sum(1 for _ in BATTLES_FILE.open(encoding="utf-8")) if BATTLES_FILE.exists() else 0
+        current = db_battle_count()
         target  = current + CRAWL_DELTA
         log.info(f"[Scheduler] Coleta: {current:,} → {target:,} batalhas")
         await run_crawler(target=target)
@@ -42,17 +41,17 @@ async def _crawl_job() -> None:
 
 def start_scheduler() -> object | None:
     if not HAS_APSCHEDULER:
-        log.warning("APScheduler não instalado — coleta automática desativada. Instale com: pip install apscheduler")
+        log.warning("APScheduler não instalado — coleta automática desativada.")
         return None
 
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(
         _crawl_job,
-        IntervalTrigger(hours=6),
+        IntervalTrigger(hours=3),   # era 6h
         id="auto_crawl",
         replace_existing=True,
         max_instances=1,
     )
     scheduler.start()
-    log.info("Scheduler iniciado — coleta automática a cada 6h")
+    log.info("Scheduler iniciado — coleta automática a cada 3h (delta: 10k batalhas)")
     return scheduler

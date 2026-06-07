@@ -86,13 +86,17 @@ class RoyaleClient:
     # ── Rankings ──────────────────────────────────────────────────────────────
 
     async def get_top_players(self, location_id: int = 57000038, limit: int = 1000) -> list[dict]:
-        """
-        Retorna os top jogadores de um país.
-        Rankings globais/regionais não são suportados pela API — use IDs de países.
-        IDs úteis: 57000038=Brasil, 57000233=USA, 57000105=Japão, 57000069=França.
-        Use get_locations() para listar todos os IDs disponíveis.
-        """
+        """Rankings de jogadores por localização (pode retornar vazio em alguns países)."""
         data = await self._get(f"/locations/{location_id}/rankings/players", limit=limit)
+        return data.get("items", [])
+
+    async def get_path_of_legends_rankings(self, location_id: int | str = "global", limit: int = 200) -> list[dict]:
+        """
+        Top jogadores do Path of Legends por país ou globalmente.
+        Use location_id='global' para ranking mundial (retorna até 200).
+        IDs úteis: 57000038=Brasil, 57000114=Coreia do Sul, 57000166=Índia.
+        """
+        data = await self._get(f"/locations/{location_id}/pathoflegend/players", limit=limit)
         return data.get("items", [])
 
     async def get_top_clans(self, location_id: int = 57000038, limit: int = 200) -> list[dict]:

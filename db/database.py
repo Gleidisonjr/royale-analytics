@@ -54,6 +54,42 @@ def create_tables() -> None:
     Base.metadata.create_all(bind=engine)
 
 
+def migrate_schema() -> None:
+    """Adiciona colunas novas a tabelas existentes (idempotente via IF NOT EXISTS)."""
+    if engine is None:
+        return
+    new_columns = [
+        # battles
+        "ALTER TABLE battles ADD COLUMN IF NOT EXISTS loser_trophy_change INTEGER",
+        # players — colunas expandidas
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS best_trophies INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS three_crown_wins INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS challenge_max_wins INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS challenge_cards_won INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS tournament_battle_count INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS war_day_wins INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS total_donations INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS star_points INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS pol_last_league INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS pol_best_league INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS pol_best_trophies INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS season_trophies INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS season_best INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS cards_total INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS cards_maxed INTEGER",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS favourite_card_id VARCHAR(20)",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS favourite_card_name VARCHAR(100)",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS current_deck_elixir FLOAT",
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS cards_collection JSON",
+    ]
+    with engine.begin() as conn:
+        for stmt in new_columns:
+            try:
+                conn.execute(text(stmt))
+            except Exception:
+                pass  # coluna já existe ou erro ignorável
+
+
 def get_session():
     if SessionLocal is None:
         raise RuntimeError("DATABASE_URL não configurado")
