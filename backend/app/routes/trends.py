@@ -422,3 +422,219 @@ def get_card_volatility(top_n: int = Query(15, ge=5, le=30)):
         }
         for r in rows
     ]
+
+
+# ── Shared trophy tiers (5 buckets of ~2k trophies each) ──────────────────────
+TROPHY_TIERS_5 = [
+    ("4k–6k",   4000,  6000),
+    ("6k–8k",   6000,  8000),
+    ("8k–10k",  8000, 10000),
+    ("10k–12k", 10000, 12000),
+    ("12k–15k", 12000, 15001),
+]
+
+
+@router.get("/legendary-winrate")
+def get_legendary_winrate(window: str = Query("30d")):
+    """H7: win rate de decks com vs sem cartas Lendárias."""
+    interval = WINDOWS.get(window, "30 days")
+    ref = cache.cards_ref
+    legendary_ids = {k for k, v in ref.items() if (v.get("rarity") or "").lower() == "legendary"}
+    leg_list = ", ".join(f"'{cid}'" for cid in legendary_ids)
+
+    with engine.connect() as conn:
+        rows = conn.execute(text(f"""
+            WITH deck_class AS (
+                SELECT
+                    CASE WHEN (
+                        SELECT COUNT(*) FROM json_array_elements_text(winner_deck) AS c
+                        WHERE c IN ({leg_list})
+                    ) > 0 THEN 'Com Lendária' ELSE 'Sem Lendária' END AS class,
+                    1 AS won
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                UNION ALL
+                SELECT
+                    CASE WHEN (
+                        SELECT COUNT(*) FROM json_array_elements_text(loser_deck) AS c
+                        WHERE c IN ({leg_list})
+                    ) > 0 THEN 'Com Lendária' ELSE 'Sem Lendária' END,
+                    0
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+            )
+            SELECT class, COUNT(*) AS n, ROUND(AVG(won)::numeric, 4) AS win_rate
+            FROM deck_class
+            GROUP BY class
+            ORDER BY class
+        """)).mappings().fetchall()
+
+    # Also get top legendary cards by win rate
+    top_legs = conn.execute(text(f"""
+        WITH leg_cards AS (
+            SELECT json_array_elements_text(winner_deck) AS card_id,
+                   json_array_elements_text(winner_deck_names) AS card_name,
+                   1 AS is_win
+            FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+            UNION ALL
+            SELECT json_array_elements_text(loser_deck),
+                   json_array_elements_text(loser_deck_names),
+                   0
+            FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+        )
+        SELECT card_id, MAX(card_name) AS card_name,
+               COUNT(*) AS appearances,
+               ROUND(AVG(is_win)::numeric, 4) AS win_rate
+        FROM leg_cards
+        WHERE card_id IN ({leg_list})
+        GROUP BY card_id
+        HAVING COUNT(*) >= 100
+        ORDER BY win_rate DESC
+        LIMIT 10
+    """)) if False else []  # executed below
+
+    with engine.connect() as conn2:
+        leg_rows = conn2.execute(text(f"""
+            WITH leg_cards AS (
+                SELECT json_array_elements_text(winner_deck) AS card_id,
+                       json_array_elements_text(winner_deck_names) AS card_name,
+                       1 AS is_win
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                UNION ALL
+                SELECT json_array_elements_text(loser_deck),
+                       json_array_elements_text(loser_deck_names),
+                       0
+                FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
+            )
+            SELECT card_id, MAX(card_name) AS card_name,
+                   COUNT(*) AS appearances,
+                   ROUND(AVG(is_win)::numeric, 4) AS win_rate
+            FROM leg_cards
+            WHERE card_id IN ({leg_list})
+            GROUP BY card_id
+            HAVING COUNT(*) >= 100
+            ORDER BY win_rate DESC
+            LIMIT 12
+        """)).mappings().fetchall()
+
+    return {
+        "comparison": [
+            {"class": r["class"], "n": r["n"], "win_rate": float(r["win_rate"])}
+            for r in rows
+        ],
+        "top_legendaries": [
+            {
+                "card_id":    r["card_id"],
+                "card_name":  r["card_name"],
+                "appearances": r["appearances"],
+                "win_rate":   float(r["win_rate"]),
+                "icon_url":   ref.get(str(r["card_id"]), {}).get("iconUrl", ""),
+                "elixir":     ref.get(str(r["card_id"]), {}).get("elixirCost", 0),
+            }
+            for r in leg_rows
+        ],
+    }
+
+
+@router.get("/elixir-by-tier")
+def get_elixir_by_tier(window: str = Query("30d")):
+    """H8 + H9: win rate por (elixir_bin × trophy_tier) — cicle decks por tier."""
+    interval = WINDOWS.get(window, "30 days")
+    tiers_sql = " ".join(
+        f"WHEN winner_starting_trophies BETWEEN {lo} AND {hi-1} THEN '{label}'"
+        for label, lo, hi in TROPHY_TIERS_5
+    )
+    tiers_sql_l = " ".join(
+        f"WHEN loser_starting_trophies BETWEEN {lo} AND {hi-1} THEN '{label}'"
+        for label, lo, hi in TROPHY_TIERS_5
+    )
+
+    with engine.connect() as conn:
+        rows = conn.execute(text(f"""
+            WITH all_decks AS (
+                SELECT CASE {tiers_sql} END AS tier,
+                       ROUND(winner_elixir_avg * 2) / 2.0 AS elixir_bin,
+                       1 AS won
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_elixir_avg BETWEEN 2.0 AND 6.5
+                UNION ALL
+                SELECT CASE {tiers_sql_l} END,
+                       ROUND(loser_elixir_avg * 2) / 2.0,
+                       0
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND loser_elixir_avg BETWEEN 2.0 AND 6.5
+            )
+            SELECT tier, elixir_bin,
+                   COUNT(*) AS n,
+                   ROUND(AVG(won)::numeric, 4) AS win_rate
+            FROM all_decks
+            WHERE tier IS NOT NULL
+            GROUP BY tier, elixir_bin
+            HAVING COUNT(*) >= 200
+            ORDER BY tier, elixir_bin
+        """)).mappings().fetchall()
+
+    tier_order = [t[0] for t in TROPHY_TIERS_5]
+    result: dict = {t: [] for t in tier_order}
+    for r in rows:
+        if r["tier"] in result:
+            result[r["tier"]].append({
+                "elixir_bin": float(r["elixir_bin"]),
+                "n":          r["n"],
+                "win_rate":   float(r["win_rate"]),
+            })
+    return result
+
+
+@router.get("/elixir-advantage")
+def get_elixir_advantage(window: str = Query("30d")):
+    """H10: quando o vencedor tinha elixir MENOR que o perdedor, com que freq ganhou?"""
+    interval = WINDOWS.get(window, "30 days")
+    with engine.connect() as conn:
+        rows = conn.execute(text(f"""
+            WITH adv AS (
+                SELECT
+                    CASE
+                        WHEN winner_elixir_avg < loser_elixir_avg  THEN 'Venceu com menos elixir'
+                        WHEN winner_elixir_avg > loser_elixir_avg  THEN 'Venceu com mais elixir'
+                        ELSE 'Elixir igual'
+                    END AS scenario,
+                    winner_elixir_avg - loser_elixir_avg AS diff
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_elixir_avg IS NOT NULL
+                  AND loser_elixir_avg  IS NOT NULL
+            )
+            SELECT scenario, COUNT(*) AS n,
+                   ROUND(AVG(diff)::numeric, 3) AS avg_diff
+            FROM adv
+            GROUP BY scenario
+            ORDER BY n DESC
+        """)).mappings().fetchall()
+
+        # Elixir diff distribution in bins
+        bins = conn.execute(text(f"""
+            SELECT
+                ROUND((winner_elixir_avg - loser_elixir_avg) * 2) / 2.0 AS diff_bin,
+                COUNT(*) AS n
+            FROM battles
+            WHERE battle_time >= NOW() - INTERVAL '{interval}'
+              AND winner_elixir_avg IS NOT NULL
+              AND loser_elixir_avg  IS NOT NULL
+              AND ABS(winner_elixir_avg - loser_elixir_avg) <= 3.0
+            GROUP BY diff_bin
+            ORDER BY diff_bin
+        """)).mappings().fetchall()
+
+    return {
+        "scenarios": [
+            {"scenario": r["scenario"], "n": r["n"], "avg_diff": float(r["avg_diff"] or 0)}
+            for r in rows
+        ],
+        "diff_distribution": [
+            {"diff_bin": float(r["diff_bin"]), "n": r["n"]}
+            for r in bins
+        ],
+    }
