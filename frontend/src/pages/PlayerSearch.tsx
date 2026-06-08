@@ -1,6 +1,7 @@
-import { useState } from "react";
+﻿import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Swords, Trophy, Star } from "lucide-react";
+import { Search, Swords, Trophy, Star, TrendingUp } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { playerApi } from "../lib/api";
 import { StatCard } from "../components/ui/StatCard";
 import { CardImage } from "../components/ui/CardImage";
@@ -15,7 +16,7 @@ function WinBadge({ won }: { won: boolean }) {
       style={won ? { background: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0" }
                  : { background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca" }}
     >
-      {won ? "VITÓRIA" : "DERROTA"}
+      {won ? "VITÃ“RIA" : "DERROTA"}
     </span>
   );
 }
@@ -34,13 +35,13 @@ function BattleRow({ battle }: { battle: { result: string; crowns: number; oppon
       <div className="flex flex-col items-center gap-1 flex-shrink-0 w-20 pt-0.5">
         <WinBadge won={won} />
         <span className="font-mono font-bold text-[13px]" style={{ color: won ? "var(--wr-vhigh)" : "var(--wr-vlow)" }}>
-          {battle.crowns} – {battle.opponent_crowns}
+          {battle.crowns} â€“ {battle.opponent_crowns}
         </span>
         <span
           className="font-mono text-[11px] font-semibold"
           style={{ color: tc >= 0 ? "var(--wr-vhigh)" : "var(--wr-vlow)" }}
         >
-          {tc >= 0 ? "+" : ""}{tc} 🏆
+          {tc >= 0 ? "+" : ""}{tc} ðŸ†
         </span>
       </div>
 
@@ -63,7 +64,7 @@ function BattleRow({ battle }: { battle: { result: string; crowns: number; oppon
 
       {/* Opponent deck */}
       <div className="flex-1 min-w-0 text-right">
-        <p className="text-[10px] uppercase tracking-wider mb-1.5" style={{ color: "var(--text-3)" }}>Adversário</p>
+        <p className="text-[10px] uppercase tracking-wider mb-1.5" style={{ color: "var(--text-3)" }}>AdversÃ¡rio</p>
         <div className="flex flex-wrap gap-1 justify-end">
           {battle.opp_deck?.map((c) => (
             <CardImage key={c.id} iconUrl={c.icon_url} name={c.name} elixir={c.elixir} size="sm" />
@@ -84,6 +85,21 @@ export function PlayerSearch() {
     enabled:  search.length > 3,
   });
 
+  const { data: progression } = useQuery({
+    queryKey: ["player-progression", search],
+    queryFn:  () => playerApi.progression(search),
+    enabled:  search.length > 3,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const progressionData = useMemo(() => {
+    if (!progression?.available || progression.snapshots.length < 2) return [];
+    return progression.snapshots.map(s => ({
+      date: new Date(s.collected_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+      trophies: s.trophies,
+    }));
+  }, [progression]);
+
   const handleSearch = () => {
     if (tag.trim()) setSearch(tag.trim().replace("#", ""));
   };
@@ -103,7 +119,7 @@ export function PlayerSearch() {
             value={tag}
             onChange={e => setTag(e.target.value)}
             onKeyDown={e => e.key === "Enter" && handleSearch()}
-            placeholder="Tag do jogador — ex: #ABC123"
+            placeholder="Tag do jogador â€” ex: #ABC123"
             className="input pl-9"
           />
         </div>
@@ -120,7 +136,7 @@ export function PlayerSearch() {
 
       {error && (
         <div className="card text-sm" style={{ borderColor: "#fecaca", color: "var(--wr-vlow)", background: "#fef2f2" }}>
-          Jogador não encontrado. Verifique a tag e tente novamente.
+          Jogador nÃ£o encontrado. Verifique a tag e tente novamente.
         </div>
       )}
 
@@ -135,13 +151,13 @@ export function PlayerSearch() {
                   <h1 className="text-2xl font-bold" style={{ color: "var(--text-1)" }}>{data.name}</h1>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <span className="text-[12px] font-mono" style={{ color: "var(--text-3)" }}>{data.tag}</span>
-                    <span style={{ color: "var(--border-hi)" }}>·</span>
-                    <span className="text-[12px]" style={{ color: "var(--text-2)" }}>Nível {data.level}</span>
+                    <span style={{ color: "var(--border-hi)" }}>Â·</span>
+                    <span className="text-[12px]" style={{ color: "var(--text-2)" }}>NÃ­vel {data.level}</span>
                     {data.clan && (
                       <>
-                        <span style={{ color: "var(--border-hi)" }}>·</span>
+                        <span style={{ color: "var(--border-hi)" }}>Â·</span>
                         <span className="text-[12px] font-semibold" style={{ color: "var(--purple)" }}>
-                          ⚔️ {data.clan.name}
+                          âš”ï¸ {data.clan.name}
                         </span>
                       </>
                     )}
@@ -155,7 +171,7 @@ export function PlayerSearch() {
                     </span>
                   </div>
                   <p className="text-[11px] mt-0.5" style={{ color: "var(--text-3)" }}>
-                    Máx: {data.best_trophies.toLocaleString()}
+                    MÃ¡x: {data.best_trophies.toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -192,10 +208,56 @@ export function PlayerSearch() {
           {/* Global stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <StatCard label="Win Rate global" value={`${(data.win_rate * 100).toFixed(1)}%`} accent="green" />
-            <StatCard label="Vitórias"         value={data.wins.toLocaleString()}              accent="purple" />
+            <StatCard label="VitÃ³rias"         value={data.wins.toLocaleString()}              accent="purple" />
             <StatCard label="Derrotas"         value={data.losses.toLocaleString()}             accent="red" />
             <StatCard label="3-Coroas"         value={data.three_crown_wins.toLocaleString()}  accent="gold" />
           </div>
+
+          {/* Trophy progression */}
+          {progressionData.length >= 2 && (
+            <div className="card">
+              <div className="flex items-center gap-2 mb-1">
+                <TrendingUp size={15} style={{ color: "var(--gold)" }} />
+                <h2 className="font-bold text-[14px]" style={{ color: "var(--text-1)" }}>
+                  Evolução de Troféus
+                </h2>
+                <span className="text-[11px] ml-auto" style={{ color: "var(--text-3)" }}>
+                  {progressionData.length} snapshots
+                </span>
+              </div>
+              <p className="text-[12px] mb-4" style={{ color: "var(--text-3)" }}>
+                Histórico coletado da conta — pontos no tempo em que o jogador foi visitado pelo crawler.
+              </p>
+              <ResponsiveContainer width="100%" height={200}>
+                <AreaChart data={progressionData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="trophyGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%"  stopColor="var(--gold)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="var(--gold)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="date" stroke="#e2e8f0" tick={{ fill: "#94a3b8", fontSize: 10 }} />
+                  <YAxis
+                    stroke="#e2e8f0"
+                    tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    tickFormatter={v => (v as number).toLocaleString()}
+                    domain={["auto", "auto"]}
+                  />
+                  <Tooltip
+                    contentStyle={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10 }}
+                    formatter={(v: unknown) => [(v as number).toLocaleString(), "Troféus"]}
+                  />
+                  <Area
+                    type="monotone" dataKey="trophies" name="Troféus"
+                    stroke="var(--gold)" strokeWidth={2.5}
+                    fill="url(#trophyGrad)"
+                    dot={{ fill: "var(--gold)", r: 3 }} activeDot={{ r: 5 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
 
           {/* Most used cards */}
           <div className="card">
@@ -213,7 +275,7 @@ export function PlayerSearch() {
                   <p className="text-[9px] text-center leading-tight font-medium line-clamp-2" style={{ color: "var(--text-2)" }}>
                     {card.name}
                   </p>
-                  <span className="text-[9px]" style={{ color: "var(--text-3)" }}>{card.uses}× usada</span>
+                  <span className="text-[9px]" style={{ color: "var(--text-3)" }}>{card.uses}Ã— usada</span>
                   {card.global_wr != null && (
                     <WinRateCell wr={card.global_wr} />
                   )}
@@ -244,3 +306,5 @@ export function PlayerSearch() {
     </div>
   );
 }
+
+

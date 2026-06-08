@@ -158,9 +158,22 @@ export const decksApi = {
                api.get<Synergy[]>("/decks/synergies", { params: p }).then(r => r.data),
 };
 
+
+export interface ProgressionSnapshot {
+  collected_at: string;
+  trophies:     number;
+  best_trophies: number | null;
+}
+
+export interface PlayerProgression {
+  available: boolean;
+  snapshots: ProgressionSnapshot[];
+}
 export const playerApi = {
   get: (tag: string) =>
     api.get<PlayerProfile>(`/player/${encodeURIComponent(tag.replace("#", ""))}`).then(r => r.data),
+  progression: (tag: string) =>
+    api.get<PlayerProgression>(`/player/${encodeURIComponent(tag.replace("#", ""))}/progression`).then(r => r.data),
 };
 
 export const compareApi = {
@@ -451,4 +464,6 @@ export const polApi = {
   topDecks:  (p?: { league?: number; limit?: number }) =>
     api.get<{ available: boolean; decks: PolTopDeck[] }>("/pol/top-decks", { params: p }).then(r => r.data),
 };
+
+
 
