@@ -1,5 +1,9 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
+
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.interval import IntervalTrigger
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,15 +11,32 @@ from app.cache import cache
 from app.routes import meta, decks, player, matchup, compare, recommend, live_meta, trends, pol
 from app.scheduler import start_scheduler
 
+CACHE_RELOAD_HOURS = int(os.getenv("CACHE_RELOAD_HOURS", "2"))
+
+
+async def _reload_cache() -> None:
+    await asyncio.to_thread(cache.load)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    cache.load()
-    # Em produção (Railway), o collector roda como serviço separado.
-    # Defina DISABLE_SCHEDULER=true para desativar aqui.
+    await asyncio.to_thread(cache.load)
+
+    refresh = AsyncIOScheduler(timezone="UTC")
+    refresh.add_job(
+        _reload_cache,
+        IntervalTrigger(hours=CACHE_RELOAD_HOURS),
+        id="cache_refresh",
+        replace_existing=True,
+        max_instances=1,
+    )
+    refresh.start()
+
     if not os.getenv("DISABLE_SCHEDULER", "").lower() in ("true", "1", "yes"):
         start_scheduler()
+
     yield
+    refresh.shutdown(wait=False)
 
 
 app = FastAPI(
