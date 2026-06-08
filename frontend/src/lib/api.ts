@@ -457,11 +457,11 @@ export interface ElixirAdvantage {
 export const polApi = {
   summary:   () =>
     api.get<PolSummary>("/api/pol/summary").then(r => r.data),
-  leaderboard: (p?: { league?: number; limit?: number; offset?: number }) =>
+  leaderboard: (p?: { tier?: string; limit?: number; offset?: number }) =>
     api.get<PolLeaderboard>("/api/pol/leaderboard", { params: p }).then(r => r.data),
-  topCards:  (p?: { league?: number; limit?: number }) =>
+  topCards:  (p?: { tier?: string; limit?: number }) =>
     api.get<{ available: boolean; cards: PolTopCard[] }>("/api/pol/top-cards", { params: p }).then(r => r.data),
-  topDecks:  (p?: { league?: number; limit?: number }) =>
+  topDecks:  (p?: { tier?: string; limit?: number }) =>
     api.get<{ available: boolean; decks: PolTopDeck[] }>("/api/pol/top-decks", { params: p }).then(r => r.data),
 };
 

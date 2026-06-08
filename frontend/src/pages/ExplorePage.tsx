@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-type Window = "1d" | "7d" | "15d" | "30d" | "3m" | "6m" | "9m" | "12m";
+type Window = "1d" | "7d" | "15d" | "30d";
 type SortCol = "win_rate" | "appearances" | "usage_rate" | "elixir";
 type Tab = "overview" | "hypotheses" | "cards";
 
@@ -24,10 +24,6 @@ const WINDOWS: { id: Window; label: string }[] = [
   { id: "7d",  label: "7 dias" },
   { id: "15d", label: "15 dias" },
   { id: "30d", label: "30 dias" },
-  { id: "3m",  label: "3 meses" },
-  { id: "6m",  label: "6 meses" },
-  { id: "9m",  label: "9 meses" },
-  { id: "12m", label: "12 meses" },
 ];
 
 const CHART_COLORS = [

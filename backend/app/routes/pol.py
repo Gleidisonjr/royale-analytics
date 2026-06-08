@@ -14,22 +14,35 @@ from db.database import engine, is_db_available
 
 router = APIRouter(prefix="/api/pol", tags=["pol"])
 
+# Sistema de ranked pós junho 2025: Master I→III, Campeão, Grande Campeão, Campeão Real, Campeão Supremo
+# Valores legados (pré junho 2025) 10–14 mantidos para compatibilidade com dados históricos
 POL_LEAGUE_NAMES = {
     0:  "Não classificado",
-    1:  "Bronze I",       2:  "Bronze II",      3:  "Bronze III",
-    4:  "Prata I",        5:  "Prata II",        6:  "Prata III",
-    7:  "Ouro I",         8:  "Ouro II",         9:  "Ouro III",
-    10: "Mestre I",       11: "Mestre II",       12: "Mestre III",
-    13: "Campeão",        14: "Grande Campeão",
+    # Sistema atual (leagueNumber 1–7)
+    1:  "Master I",         2:  "Master II",        3:  "Master III",
+    4:  "Campeão",          5:  "Grande Campeão",
+    6:  "Campeão Real",     7:  "Campeão Supremo",
+    # Legado (leagueNumber 10–14, dados coletados antes do rework)
+    10: "Master I",         11: "Master II",        12: "Master III",
+    13: "Campeão",          14: "Grande Campeão",
 }
 
 POL_LEAGUE_TIER = {
     0:  "Não classificado",
-    1:  "Bronze", 2:  "Bronze", 3:  "Bronze",
-    4:  "Prata",  5:  "Prata",  6:  "Prata",
-    7:  "Ouro",   8:  "Ouro",   9:  "Ouro",
-    10: "Mestre", 11: "Mestre", 12: "Mestre",
+    1:  "Master",  2:  "Master",  3:  "Master",
+    4:  "Campeão", 5:  "Grande Campeão",
+    6:  "Campeão Real", 7: "Campeão Supremo",
+    10: "Master",  11: "Master",  12: "Master",
     13: "Campeão", 14: "Grande Campeão",
+}
+
+# Mapeamento tier → lista de league numbers (novo + legado)
+POL_TIER_LEAGUES: dict[str, list[int]] = {
+    "Master":            [1, 2, 3, 10, 11, 12],
+    "Campeão":           [4, 13],
+    "Grande Campeão":    [5, 14],
+    "Campeão Real":      [6],
+    "Campeão Supremo":   [7],
 }
 
 
@@ -108,7 +121,7 @@ def get_pol_summary():
 
 @router.get("/leaderboard")
 def get_pol_leaderboard(
-    league:  Optional[int] = Query(None, ge=0, le=14, description="Filter to a specific PoL league (0–14)"),
+    tier:    Optional[str] = Query(None, description="Filtrar por tier: Master, Campeão, Grande Campeão, Campeão Real, Campeão Supremo"),
     limit:   int = Query(50,  ge=1,  le=200),
     offset:  int = Query(0,   ge=0),
 ):
@@ -118,9 +131,12 @@ def get_pol_leaderboard(
 
     params: dict = {"limit": limit, "offset": offset}
     league_filter = ""
-    if league is not None:
-        league_filter = "AND pol_last_league = :league"
-        params["league"] = league
+    if tier and tier in POL_TIER_LEAGUES:
+        leagues = POL_TIER_LEAGUES[tier]
+        placeholders = ", ".join(f":lg{i}" for i in range(len(leagues)))
+        league_filter = f"AND pol_last_league IN ({placeholders})"
+        for i, lg in enumerate(leagues):
+            params[f"lg{i}"] = lg
 
     with engine.connect() as conn:
         rows = conn.execute(text(f"""
@@ -199,8 +215,8 @@ def get_pol_leaderboard(
 
 @router.get("/top-cards")
 def get_pol_top_cards(
-    league: Optional[int] = Query(None, ge=0, le=14),
-    limit:  int = Query(20, ge=1, le=50),
+    tier:  Optional[str] = Query(None),
+    limit: int = Query(20, ge=1, le=50),
 ):
     """Most-used cards in the ranked mode (from current_decks snapshots)."""
     if not is_db_available():
@@ -208,9 +224,12 @@ def get_pol_top_cards(
 
     params: dict = {}
     league_filter = ""
-    if league is not None:
-        league_filter = "WHERE pol_league = :league"
-        params["league"] = league
+    if tier and tier in POL_TIER_LEAGUES:
+        leagues = POL_TIER_LEAGUES[tier]
+        placeholders = ", ".join(f":lg{i}" for i in range(len(leagues)))
+        league_filter = f"WHERE pol_league IN ({placeholders})"
+        for i, lg in enumerate(leagues):
+            params[f"lg{i}"] = lg
 
     with engine.connect() as conn:
         rows = conn.execute(text(f"""
@@ -252,8 +271,8 @@ def get_pol_top_cards(
 
 @router.get("/top-decks")
 def get_pol_top_decks(
-    league: Optional[int] = Query(None, ge=0, le=14),
-    limit:  int = Query(15, ge=1, le=50),
+    tier:  Optional[str] = Query(None),
+    limit: int = Query(15, ge=1, le=50),
 ):
     """Most-used deck combinations in the ranked mode (from current_decks snapshots)."""
     if not is_db_available():
@@ -261,9 +280,12 @@ def get_pol_top_decks(
 
     params: dict = {}
     league_filter = "WHERE 1=1"
-    if league is not None:
-        league_filter = "WHERE pol_league = :league"
-        params["league"] = league
+    if tier and tier in POL_TIER_LEAGUES:
+        leagues = POL_TIER_LEAGUES[tier]
+        placeholders = ", ".join(f":lg{i}" for i in range(len(leagues)))
+        league_filter = f"WHERE pol_league IN ({placeholders})"
+        for i, lg in enumerate(leagues):
+            params[f"lg{i}"] = lg
 
     with engine.connect() as conn:
         rows = conn.execute(text(f"""

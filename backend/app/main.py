@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.cache import cache
-from app.routes import meta, decks, player, matchup, compare, recommend, live_meta, trends, pol
+from app.routes import meta, decks, player, matchup, compare, recommend, live_meta, trends, pol, admin
 from app.scheduler import start_scheduler
 
 CACHE_RELOAD_HOURS = int(os.getenv("CACHE_RELOAD_HOURS", "2"))
@@ -65,6 +65,7 @@ app.include_router(recommend.router)
 app.include_router(live_meta.router)
 app.include_router(trends.router)
 app.include_router(pol.router)
+app.include_router(admin.router)
 
 
 @app.get("/")

@@ -10,7 +10,7 @@ import { polApi, playerApi, type PolPlayer, type PolSummary } from "../lib/api";
 // ─── League styling ────────────────────────────────────────────────────────
 
 const TIER_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  "Bronze":         { bg: "#fef3e2", text: "#b45309", border: "#fcd34d" },
+  "Master":            { bg: "#f5f3ff", text: "#6d28d9", border: "#c4b5fd" },
   "Prata":          { bg: "#f1f5f9", text: "#475569", border: "#cbd5e1" },
   "Ouro":           { bg: "#fefce8", text: "#a16207", border: "#fde047" },
   "Mestre":         { bg: "#f5f3ff", text: "#6d28d9", border: "#c4b5fd" },
@@ -34,13 +34,12 @@ function LeagueBadge({ name, tier }: { name: string; tier: string }) {
 // ─── League filter buttons ─────────────────────────────────────────────────
 
 const LEAGUE_FILTERS = [
-  { label: "Todos",        value: null },
-  { label: "Bronze",       values: [1, 2, 3] },
-  { label: "Prata",        values: [4, 5, 6] },
-  { label: "Ouro",         values: [7, 8, 9] },
-  { label: "Mestre",       values: [10, 11, 12] },
-  { label: "Campeão",      values: [13] },
-  { label: "Grande Camp.", values: [14] },
+  { label: "Todos",           tier: null },
+  { label: "Master",          tier: "Master" },
+  { label: "Campeão",         tier: "Campeão" },
+  { label: "Grande Campeão",  tier: "Grande Campeão" },
+  { label: "Campeão Real",    tier: "Campeão Real" },
+  { label: "Campeão Supremo", tier: "Campeão Supremo" },
 ] as const;
 
 // ─── Player Modal ──────────────────────────────────────────────────────────
@@ -288,12 +287,12 @@ function LeaderboardTab({
   leagueFilter,
   onPlayerClick,
 }: {
-  leagueFilter: number | null;
+  leagueFilter: string | null;
   onPlayerClick: (tag: string) => void;
 }) {
   const { data, isLoading } = useQuery({
     queryKey: ["pol-leaderboard", leagueFilter],
-    queryFn: () => polApi.leaderboard({ league: leagueFilter ?? undefined, limit: 50 }),
+    queryFn: () => polApi.leaderboard({ tier: leagueFilter ?? undefined, limit: 50 }),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -397,10 +396,10 @@ function LeaderboardTab({
 
 // ─── Top Cards tab ─────────────────────────────────────────────────────────
 
-function TopCardsTab({ leagueFilter }: { leagueFilter: number | null }) {
+function TopCardsTab({ leagueFilter }: { leagueFilter: string | null }) {
   const { data, isLoading } = useQuery({
     queryKey: ["pol-top-cards", leagueFilter],
-    queryFn: () => polApi.topCards({ league: leagueFilter ?? undefined, limit: 20 }),
+    queryFn: () => polApi.topCards({ tier: leagueFilter ?? undefined, limit: 20 }),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -458,10 +457,10 @@ function TopCardsTab({ leagueFilter }: { leagueFilter: number | null }) {
 
 // ─── Top Decks tab ─────────────────────────────────────────────────────────
 
-function TopDecksTab({ leagueFilter }: { leagueFilter: number | null }) {
+function TopDecksTab({ leagueFilter }: { leagueFilter: string | null }) {
   const { data, isLoading } = useQuery({
     queryKey: ["pol-top-decks", leagueFilter],
-    queryFn: () => polApi.topDecks({ league: leagueFilter ?? undefined, limit: 15 }),
+    queryFn: () => polApi.topDecks({ tier: leagueFilter ?? undefined, limit: 15 }),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -527,12 +526,10 @@ export function PolPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Map tier filter to a league number (use the first of the tier's range for API queries)
-  const leagueFilter: number | null = (() => {
+  const tierParam: string | null = (() => {
     if (!tierFilter) return null;
     const found = LEAGUE_FILTERS.find(f => f.label === tierFilter);
-    if (!found || !("values" in found)) return null;
-    return (found as { label: string; values: readonly number[] }).values[0] ?? null;
+    return (found && "tier" in found && found.tier) ? found.tier as string : null;
   })();
 
   const TABS: { id: PolTab; label: string; icon: React.ElementType }[] = [
@@ -580,7 +577,7 @@ export function PolPage() {
       {/* League filter */}
       <div className="flex items-center gap-2 flex-wrap mb-5">
         {LEAGUE_FILTERS.map(f => {
-          const isAll = !("values" in f);
+          const isAll = !("tier" in f) || f.tier === null;
           const active = tierFilter === f.label || (isAll && tierFilter === null);
           return (
             <button
@@ -635,12 +632,12 @@ export function PolPage() {
         >
           {activeTab === "ranking" && (
             <LeaderboardTab
-              leagueFilter={leagueFilter}
+              leagueFilter={tierParam}
               onPlayerClick={tag => setPlayerTag(tag)}
             />
           )}
-          {activeTab === "cards" && <TopCardsTab leagueFilter={leagueFilter} />}
-          {activeTab === "decks" && <TopDecksTab leagueFilter={leagueFilter} />}
+          {activeTab === "cards" && <TopCardsTab leagueFilter={tierParam} />}
+          {activeTab === "decks" && <TopDecksTab leagueFilter={tierParam} />}
         </motion.div>
       </AnimatePresence>
 

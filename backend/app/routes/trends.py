@@ -20,10 +20,6 @@ WINDOWS = {
     "7d":  "7 days",
     "15d": "15 days",
     "30d": "30 days",
-    "3m":  "90 days",
-    "6m":  "180 days",
-    "9m":  "270 days",
-    "12m": "365 days",
 }
 
 
