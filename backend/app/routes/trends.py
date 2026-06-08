@@ -492,11 +492,12 @@ def get_legendary_winrate(window: str = Query("30d")):
             LIMIT 12
         """)).mappings().fetchall()
 
+    by_class = {r["class"]: r for r in rows}
+    with_leg    = by_class.get("Com Lendária")
+    without_leg = by_class.get("Sem Lendária")
     return {
-        "comparison": [
-            {"class": r["class"], "n": r["n"], "win_rate": float(r["win_rate"])}
-            for r in rows
-        ],
+        "with_legendary":    {"games": with_leg["n"],    "win_rate": float(with_leg["win_rate"])}    if with_leg    else None,
+        "without_legendary": {"games": without_leg["n"], "win_rate": float(without_leg["win_rate"])} if without_leg else None,
         "top_legendaries": [
             {
                 "card_id":    r["card_id"],
@@ -565,51 +566,62 @@ def get_elixir_by_tier(window: str = Query("30d")):
 
 @router.get("/elixir-advantage")
 def get_elixir_advantage(window: str = Query("30d")):
-    """H10: quando o vencedor tinha elixir MENOR que o perdedor, com que freq ganhou?"""
+    """H9: win rate por diferença de elixir médio (winner - loser)."""
     interval = WINDOWS.get(window, "30 days")
     with engine.connect() as conn:
+        # Scenario counts (% of battles where cheaper deck won)
         rows = conn.execute(text(f"""
             WITH adv AS (
                 SELECT
                     CASE
-                        WHEN winner_elixir_avg < loser_elixir_avg  THEN 'Venceu com menos elixir'
-                        WHEN winner_elixir_avg > loser_elixir_avg  THEN 'Venceu com mais elixir'
+                        WHEN winner_elixir_avg < loser_elixir_avg THEN 'Venceu com menos elixir'
+                        WHEN winner_elixir_avg > loser_elixir_avg THEN 'Venceu com mais elixir'
                         ELSE 'Elixir igual'
                     END AS scenario,
-                    winner_elixir_avg - loser_elixir_avg AS diff
+                    COUNT(*) AS n
                 FROM battles
                 WHERE battle_time >= NOW() - INTERVAL '{interval}'
                   AND winner_elixir_avg IS NOT NULL
                   AND loser_elixir_avg  IS NOT NULL
-            )
-            SELECT scenario, COUNT(*) AS n,
-                   ROUND(AVG(diff)::numeric, 3) AS avg_diff
-            FROM adv
-            GROUP BY scenario
+                GROUP BY 1
+            ),
+            total AS (SELECT SUM(n) AS t FROM adv)
+            SELECT scenario, n, ROUND(n * 100.0 / t, 1) AS pct
+            FROM adv, total
             ORDER BY n DESC
         """)).mappings().fetchall()
 
-        # Elixir diff distribution in bins
+        # For each elixir diff bin: win_rate of the player with that relative diff
+        # Uses both winner (won=1) and loser (won=0) perspectives so diff 0 = 50%
         bins = conn.execute(text(f"""
             SELECT
-                ROUND((winner_elixir_avg - loser_elixir_avg) * 2) / 2.0 AS diff_bin,
-                COUNT(*) AS n
-            FROM battles
-            WHERE battle_time >= NOW() - INTERVAL '{interval}'
-              AND winner_elixir_avg IS NOT NULL
-              AND loser_elixir_avg  IS NOT NULL
-              AND ABS(winner_elixir_avg - loser_elixir_avg) <= 3.0
-            GROUP BY diff_bin
-            ORDER BY diff_bin
+                ROUND((diff) * 2) / 2.0 AS diff,
+                COUNT(*) AS n,
+                ROUND(AVG(won)::numeric, 4) AS win_rate
+            FROM (
+                SELECT winner_elixir_avg - loser_elixir_avg AS diff, 1 AS won
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_elixir_avg IS NOT NULL AND loser_elixir_avg IS NOT NULL
+                  AND ABS(winner_elixir_avg - loser_elixir_avg) <= 3.0
+                UNION ALL
+                SELECT loser_elixir_avg - winner_elixir_avg AS diff, 0 AS won
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_elixir_avg IS NOT NULL AND loser_elixir_avg IS NOT NULL
+                  AND ABS(winner_elixir_avg - loser_elixir_avg) <= 3.0
+            ) t
+            GROUP BY 1
+            ORDER BY 1
         """)).mappings().fetchall()
 
     return {
         "scenarios": [
-            {"scenario": r["scenario"], "n": r["n"], "avg_diff": float(r["avg_diff"] or 0)}
+            {"label": r["scenario"], "n": r["n"], "pct": float(r["pct"])}
             for r in rows
         ],
         "diff_distribution": [
-            {"diff_bin": float(r["diff_bin"]), "n": r["n"]}
+            {"diff": float(r["diff"]), "n": r["n"], "win_rate": float(r["win_rate"])}
             for r in bins
         ],
     }

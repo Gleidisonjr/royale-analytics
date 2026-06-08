@@ -456,13 +456,13 @@ export interface ElixirAdvantage {
 
 export const polApi = {
   summary:   () =>
-    api.get<PolSummary>("/pol/summary").then(r => r.data),
+    api.get<PolSummary>("/api/pol/summary").then(r => r.data),
   leaderboard: (p?: { league?: number; limit?: number; offset?: number }) =>
-    api.get<PolLeaderboard>("/pol/leaderboard", { params: p }).then(r => r.data),
+    api.get<PolLeaderboard>("/api/pol/leaderboard", { params: p }).then(r => r.data),
   topCards:  (p?: { league?: number; limit?: number }) =>
-    api.get<{ available: boolean; cards: PolTopCard[] }>("/pol/top-cards", { params: p }).then(r => r.data),
+    api.get<{ available: boolean; cards: PolTopCard[] }>("/api/pol/top-cards", { params: p }).then(r => r.data),
   topDecks:  (p?: { league?: number; limit?: number }) =>
-    api.get<{ available: boolean; decks: PolTopDeck[] }>("/pol/top-decks", { params: p }).then(r => r.data),
+    api.get<{ available: boolean; decks: PolTopDeck[] }>("/api/pol/top-decks", { params: p }).then(r => r.data),
 };
 
 
