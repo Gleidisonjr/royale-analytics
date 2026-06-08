@@ -1,6 +1,6 @@
-"""
+﻿"""
 Carrega batalhas em um DataFrame pandas limpo, tipado e enriquecido.
-Tenta PostgreSQL primeiro (se DATABASE_URL configurado), senão NDJSON.
+Tenta PostgreSQL primeiro (se DATABASE_URL configurado), senÃ£o NDJSON.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def load_cards_ref() -> dict[str, dict]:
     return json.loads(CARDS_REF.read_text(encoding="utf-8"))
 
 
-# ── enriquecimento comum ──────────────────────────────────────────────────────
+# â”€â”€ enriquecimento comum â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def _enrich(df: pd.DataFrame) -> pd.DataFrame:
     """Adiciona colunas derivadas independente da origem dos dados."""
@@ -54,16 +54,20 @@ def _enrich(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-# ── carregamento do banco ─────────────────────────────────────────────────────
+# â”€â”€ carregamento do banco â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+MAX_BATTLES = int(os.getenv("MAX_BATTLES", "300000"))
+
 
 def load_battles_from_db() -> pd.DataFrame:
-    """Carrega todas as batalhas do PostgreSQL."""
+    """Carrega as batalhas mais recentes do PostgreSQL (limitado por MAX_BATTLES)."""
     import sys
     sys.path.insert(0, str(_PROJECT_ROOT))
 
     from db.database import engine
     from sqlalchemy import text
 
+    print(f"Carregando até {MAX_BATTLES:,} batalhas do PostgreSQL...")
     with engine.connect() as conn:
         df = pd.read_sql(
             text("""
@@ -75,14 +79,16 @@ def load_battles_from_db() -> pd.DataFrame:
                     loser_tag, loser_starting_trophies, loser_crowns,
                     loser_deck, loser_deck_names, loser_elixir_avg, loser_card_levels
                 FROM battles
-                ORDER BY battle_time
+                ORDER BY battle_time DESC
+                LIMIT :limit
             """),
             conn,
+            params={"limit": MAX_BATTLES},
         )
     return _enrich(df)
 
 
-# ── carregamento do NDJSON ────────────────────────────────────────────────────
+# â”€â”€ carregamento do NDJSON â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def resolve_battles_path() -> Path:
     override = os.getenv("ROYALE_BATTLES_PATH") or os.getenv("BATTLES_NDJSON")
@@ -99,18 +105,18 @@ def load_battles_from_ndjson(path: Path | None = None) -> pd.DataFrame:
     src = path or resolve_battles_path()
     if not src.exists():
         raise FileNotFoundError(
-            f"Dataset não encontrado: {src}. "
+            f"Dataset nÃ£o encontrado: {src}. "
             "Rode o crawler ou use data/sample/battles_sample.ndjson."
         )
     df = pd.read_json(src, lines=True)
     return _enrich(df)
 
 
-# ── entrada principal ─────────────────────────────────────────────────────────
+# â”€â”€ entrada principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def load_battles(path: Path | None = None) -> pd.DataFrame:
     """
-    Tenta PostgreSQL primeiro; fallback para NDJSON se DB indisponível ou path explícito.
+    Tenta PostgreSQL primeiro; fallback para NDJSON se DB indisponÃ­vel ou path explÃ­cito.
     """
     if path is None:
         try:
@@ -121,7 +127,7 @@ def load_battles(path: Path | None = None) -> pd.DataFrame:
                 print("Carregando batalhas do PostgreSQL...")
                 return load_battles_from_db()
         except Exception as e:
-            print(f"DB indisponível ({e}), usando NDJSON...")
+            print(f"DB indisponÃ­vel ({e}), usando NDJSON...")
 
     return load_battles_from_ndjson(path)
 
@@ -129,11 +135,12 @@ def load_battles(path: Path | None = None) -> pd.DataFrame:
 def battles_summary(df: pd.DataFrame) -> None:
     total = len(df)
     print(f"Total de batalhas : {total:,}")
-    print(f"Período           : {df['battle_time'].min().date()} → {df['battle_time'].max().date()}")
+    print(f"PerÃ­odo           : {df['battle_time'].min().date()} â†’ {df['battle_time'].max().date()}")
     print(f"Semanas           : {df['week'].nunique()}")
-    print(f"Arenas únicas     : {df['arena_name'].nunique()}")
+    print(f"Arenas Ãºnicas     : {df['arena_name'].nunique()}")
     print(f"Faixas de trofeus :")
     for label, cnt in df["trophy_range"].value_counts().sort_index().items():
         print(f"  {label:<8} {cnt:>7,}  ({cnt/total:.1%})")
-    print(f"Elixir médio winner: {df['winner_elixir_avg'].mean():.3f}")
-    print(f"Elixir médio loser : {df['loser_elixir_avg'].mean():.3f}")
+    print(f"Elixir mÃ©dio winner: {df['winner_elixir_avg'].mean():.3f}")
+    print(f"Elixir mÃ©dio loser : {df['loser_elixir_avg'].mean():.3f}")
+
