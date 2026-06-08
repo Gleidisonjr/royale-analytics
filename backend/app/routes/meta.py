@@ -167,3 +167,27 @@ def get_deck_level_winrate():
         "available": True,
         "data": [_row_to_dict(r) for _, r in df.iterrows()],
     }
+
+
+@router.get("/levels/collection")
+def get_card_collection_distribution(
+    card_id: Optional[str] = Query(None),
+    limit: int = Query(500, ge=1, le=10000),
+):
+    if not cache.collection_dist_available:
+        return {"available": False, "data": []}
+
+    df = cache.card_collection_dist.copy()
+    if card_id:
+        df = df[df["card_id"] == card_id]
+
+    ref = cache.cards_ref
+    df["card_name"] = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("name", cid))
+    df["icon_url"]  = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("iconUrl", ""))
+    df["rarity"]    = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("rarity", ""))
+    df["elixir"]    = df["card_id"].map(lambda cid: ref.get(str(cid), {}).get("elixirCost", 0))
+
+    return {
+        "available": True,
+        "data": [_row_to_dict(r) for _, r in df.head(limit).iterrows()],
+    }

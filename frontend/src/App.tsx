@@ -1,8 +1,8 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  BarChart2, Layers, User, Grid2x2, TrendingUp,
+  BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio,
   BookOpen, MessageSquare, ChevronLeft, FlaskConical, Trophy,
 } from "lucide-react";
@@ -19,19 +19,21 @@ import { RecommendPage } from "./pages/RecommendPage";
 import { LiveMetaPage }  from "./pages/LiveMetaPage";
 import { ExplorePage }  from "./pages/ExplorePage";
 import { PolPage }      from "./pages/PolPage";
+import { CardLevelsPage } from "./pages/CardLevelsPage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "compare" | "player" | "recommend" | "live" | "explore" | "pol";
+type Page = "meta" | "decks" | "matchup" | "stats" | "levels" | "compare" | "player" | "recommend" | "live" | "explore" | "pol";
 
 const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
   { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
   { id: "decks",     label: "Decks",        icon: Layers,           description: "Top decks & sinergias" },
   { id: "matchup",   label: "Matchup",      icon: Grid2x2,          description: "Carta vs carta" },
-  { id: "stats",     label: "Statistics",   icon: TrendingUp,       description: "Análise global" },
+  { id: "stats",     label: "Statistics",   icon: TrendingUp,       description: "AnÃ¡lise global" },
+  { id: "levels",    label: "Card Levels",  icon: Zap,              description: "Níveis & coleção" },
   { id: "compare",   label: "Compare",      icon: GitCompareArrows, description: "Jogador vs jogador" },
   { id: "player",    label: "Player",       icon: User,             description: "Perfil & batalhas" },
-  { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
+  { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nÃ­vel" },
   { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
-  { id: "explore",   label: "Explorar",     icon: FlaskConical,     description: "Análise por período" },
+  { id: "explore",   label: "Explorar",     icon: FlaskConical,     description: "AnÃ¡lise por perÃ­odo" },
   { id: "pol",       label: "Path of Legends", icon: Trophy,         description: "Ranking competitivo" },
 ];
 
@@ -62,7 +64,7 @@ export default function App() {
     <TooltipProvider>
       <div className="min-h-screen flex flex-col" style={{ background: "var(--surface-2)" }}>
 
-        {/* ── Top Bar ─────────────────────────────────────────── */}
+        {/* â”€â”€ Top Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <header
           className="sticky top-0 z-50 flex items-center h-14 px-4 gap-4"
           style={{ background: "#fff", borderBottom: "1px solid var(--border)" }}
@@ -109,7 +111,7 @@ export default function App() {
 
         <div className="flex flex-1 overflow-hidden">
 
-          {/* ── Mobile overlay ──────────────────────────────── */}
+          {/* â”€â”€ Mobile overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           {sidebarOpen && (
             <div
               className="fixed inset-0 z-40 lg:hidden"
@@ -118,7 +120,7 @@ export default function App() {
             />
           )}
 
-          {/* ── Sidebar ─────────────────────────────────────── */}
+          {/* â”€â”€ Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <aside
             className={`
               fixed lg:static top-14 left-0 z-40 h-[calc(100vh-56px)] flex flex-col
@@ -137,7 +139,7 @@ export default function App() {
               {!collapsed && (
                 <p className="text-[10px] uppercase tracking-widest font-semibold px-3 py-2"
                    style={{ color: "var(--text-3)" }}>
-                  Análises
+                  AnÃ¡lises
                 </p>
               )}
 
@@ -205,7 +207,7 @@ export default function App() {
               ))}
             </nav>
 
-            {/* Collapse toggle — desktop only */}
+            {/* Collapse toggle â€” desktop only */}
             <div className="hidden lg:block p-3" style={{ borderTop: "1px solid var(--border)" }}>
               <button
                 onClick={() => setCollapsed(c => !c)}
@@ -220,7 +222,7 @@ export default function App() {
             </div>
           </aside>
 
-          {/* ── Main Content ─────────────────────────────────── */}
+          {/* â”€â”€ Main Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <main className="flex-1 overflow-y-auto min-w-0">
             <div className="max-w-6xl mx-auto px-5 py-6">
               <AnimatePresence mode="wait">
@@ -235,6 +237,7 @@ export default function App() {
                   {page === "decks"     && <DecksPage />}
                   {page === "matchup"   && <MatchupPage />}
                   {page === "stats"     && <StatsPage />}
+                  {page === "levels"     && <CardLevelsPage />}
                   {page === "compare"   && <ComparePage />}
                   {page === "player"    && <PlayerSearch />}
                   {page === "recommend" && <RecommendPage />}
@@ -253,8 +256,8 @@ export default function App() {
                     <Swords size={10} className="text-white" />
                   </div>
                   <span className="font-semibold" style={{ color: "var(--text-2)" }}>Royale Analytics</span>
-                  <span>·</span>
-                  <span>Dados reais via API oficial Supercell · Atualizado a cada 6h</span>
+                  <span>Â·</span>
+                  <span>Dados reais via API oficial Supercell Â· Atualizado a cada 6h</span>
                 </div>
                 <span>Not affiliated with Supercell</span>
               </div>
@@ -265,3 +268,4 @@ export default function App() {
     </TooltipProvider>
   );
 }
+

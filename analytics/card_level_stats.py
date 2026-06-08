@@ -134,3 +134,53 @@ def deck_avg_level_win_rate(df: pd.DataFrame | None = None, min_games: int = 100
 def level_data_available(df: pd.DataFrame | None = None) -> bool:
     df = df if df is not None else load_battles()
     return _has_level_columns(df)
+
+
+def card_collection_distribution() -> pd.DataFrame:
+    """
+    Ownership level distribution from players.cards_collection.
+    Uses the most recent snapshot per player.
+    Returns: card_id (str), card_level (int), count (int), pct (float).
+    """
+    try:
+        from db.database import engine
+        from sqlalchemy import text
+        if engine is None:
+            return pd.DataFrame()
+
+        sql = text("""
+            SELECT
+                card->>'id'           AS card_id,
+                (card->>'level')::int AS card_level,
+                COUNT(*)              AS count
+            FROM (
+                SELECT DISTINCT ON (tag) tag, cards_collection
+                FROM players
+                WHERE cards_collection IS NOT NULL
+                  AND json_typeof(cards_collection) = 'array'
+                ORDER BY tag, collected_at DESC
+            ) latest
+            CROSS JOIN LATERAL json_array_elements(latest.cards_collection) AS card
+            WHERE card->>'id' IS NOT NULL
+              AND card->>'level' IS NOT NULL
+              AND (card->>'level')::int BETWEEN 1 AND 16
+            GROUP BY 1, 2
+            ORDER BY 1, 2
+        """)
+
+        with engine.connect() as conn:
+            rows = conn.execute(sql).fetchall()
+
+        if not rows:
+            return pd.DataFrame()
+
+        df = pd.DataFrame(rows, columns=["card_id", "card_level", "count"])
+        df["card_level"] = df["card_level"].astype(int)
+        df["count"] = df["count"].astype(int)
+        totals = df.groupby("card_id")["count"].transform("sum")
+        df["pct"] = (df["count"] / totals).round(4)
+        return df
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).warning("card_collection_distribution failed: %s", e)
+        return pd.DataFrame()

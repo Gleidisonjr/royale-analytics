@@ -1,4 +1,4 @@
-import axios from "axios";
+﻿import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL ?? "/api" });
 
@@ -119,6 +119,17 @@ export interface CardRef {
   id: string; name: string; elixir: number; rarity: string; icon_url: string;
 }
 
+
+export interface CardCollectionLevel {
+  card_id:    string;
+  card_level: number;
+  count:      number;
+  pct:        number;
+  card_name:  string;
+  icon_url:   string;
+  rarity:     string;
+  elixir:     number;
+}
 export const metaApi = {
   summary:      () => api.get<Summary>("/meta/summary").then(r => r.data),
   cards:        (p?: { min_games?: number; sort_by?: string; limit?: number }) =>
@@ -136,6 +147,8 @@ export const metaApi = {
   levelsCards:  (p?: { card_id?: string; min_games?: number; limit?: number }) =>
                   api.get<{ available: boolean; data: CardLevelStat[] }>("/meta/levels/cards", { params: p }).then(r => r.data),
   levelsDeck:   () => api.get<{ available: boolean; data: DeckLevelStat[] }>("/meta/levels/deck").then(r => r.data),
+  collectionDist: (card_id?: string) =>
+                  api.get<{ available: boolean; data: CardCollectionLevel[] }>("/meta/levels/collection", { params: card_id ? { card_id } : {} }).then(r => r.data),
 };
 
 export const decksApi = {
@@ -321,7 +334,7 @@ export const trendsApi = {
     api.get<ElixirAdvantage>("/trends/elixir-advantage", { params: { window } }).then(r => r.data),
 };
 
-// ── Path of Legends (PoL) ──────────────────────────────────────────────────
+// â”€â”€ Path of Legends (PoL) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export interface PolLeagueStat {
   league:              number;
@@ -438,3 +451,4 @@ export const polApi = {
   topDecks:  (p?: { league?: number; limit?: number }) =>
     api.get<{ available: boolean; decks: PolTopDeck[] }>("/pol/top-decks", { params: p }).then(r => r.data),
 };
+
