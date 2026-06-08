@@ -64,14 +64,20 @@ def create_tables() -> None:
 
 def _create_indexes() -> None:
     indexes = [
-        "CREATE INDEX IF NOT EXISTS idx_battles_time    ON battles(battle_time DESC)",
-        "CREATE INDEX IF NOT EXISTS idx_battles_winner  ON battles(winner_tag)",
-        "CREATE INDEX IF NOT EXISTS idx_battles_loser   ON battles(loser_tag)",
-        "CREATE INDEX IF NOT EXISTS idx_players_tag     ON players(tag)",
-        "CREATE INDEX IF NOT EXISTS idx_players_at      ON players(collected_at DESC)",
-        "CREATE INDEX IF NOT EXISTS idx_decks_at        ON current_decks(collected_at DESC)",
-        "CREATE INDEX IF NOT EXISTS idx_decks_player    ON current_decks(player_tag)",
-        "CREATE INDEX IF NOT EXISTS idx_visited_at      ON visited_players(visited_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_battles_time           ON battles(battle_time DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_battles_winner         ON battles(winner_tag)",
+        "CREATE INDEX IF NOT EXISTS idx_battles_loser          ON battles(loser_tag)",
+        "CREATE INDEX IF NOT EXISTS idx_battles_winner_trophies ON battles(winner_starting_trophies)",
+        "CREATE INDEX IF NOT EXISTS idx_battles_loser_trophies  ON battles(loser_starting_trophies)",
+        "CREATE INDEX IF NOT EXISTS idx_players_tag            ON players(tag)",
+        "CREATE INDEX IF NOT EXISTS idx_players_at             ON players(collected_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_players_trophies       ON players(trophies DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_players_pol            ON players(pol_last_league)",
+        "CREATE INDEX IF NOT EXISTS idx_decks_at               ON current_decks(collected_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_decks_player           ON current_decks(player_tag)",
+        "CREATE INDEX IF NOT EXISTS idx_decks_pol              ON current_decks(pol_league)",
+        "CREATE INDEX IF NOT EXISTS idx_decks_trophies         ON current_decks(trophies DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_visited_at             ON visited_players(visited_at DESC)",
     ]
     with engine.begin() as conn:
         for stmt in indexes:
