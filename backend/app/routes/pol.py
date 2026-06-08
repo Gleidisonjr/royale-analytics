@@ -12,7 +12,7 @@ from sqlalchemy import text
 from app.cache import cache
 from db.database import engine, is_db_available
 
-router = APIRouter(prefix="/pol", tags=["pol"])
+router = APIRouter(prefix="/api/pol", tags=["pol"])
 
 POL_LEAGUE_NAMES = {
     0:  "Não classificado",

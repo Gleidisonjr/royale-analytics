@@ -459,8 +459,8 @@ def card_matchup_stats_sql(min_encounters: int = 100) -> pd.DataFrame:
             GROUP BY w.winner_card, l.loser_card
         )
         SELECT
-            p1.card_a,
-            p1.card_b,
+            p1.card_a                                                  AS winner_card,
+            p1.card_b                                                  AS loser_card,
             p1.a_wins,
             COALESCE(p2.a_wins, 0)                                    AS b_wins,
             p1.a_wins + COALESCE(p2.a_wins, 0)                        AS encounters,
