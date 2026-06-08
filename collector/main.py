@@ -6,7 +6,8 @@ Variáveis de ambiente:
   DATABASE_URL          — PostgreSQL connection string (obrigatório)
   ROYALE_API_TOKEN      — token da RoyaleAPI (obrigatório)
   CRAWL_DELTA           — batalhas extras por ciclo (padrão: 10000)
-  CRAWL_INTERVAL_HOURS  — intervalo entre coletas (padrão: 3)
+  CRAWL_INTERVAL_HOURS  — intervalo entre coletas (padrão: 3); ignorado se CRAWL_CONTINUOUS=true
+  CRAWL_CONTINUOUS      — se "true", reinicia o ciclo imediatamente após cada conclusão
   RUN_ONCE              — se "true", executa uma vez e encerra (útil para GitHub Actions)
 """
 
@@ -37,6 +38,7 @@ log = logging.getLogger("collector")
 
 CRAWL_DELTA          = int(os.getenv("CRAWL_DELTA", "10000"))
 CRAWL_INTERVAL_HOURS = int(os.getenv("CRAWL_INTERVAL_HOURS", "3"))
+CRAWL_CONTINUOUS     = os.getenv("CRAWL_CONTINUOUS", "").lower() in ("true", "1", "yes")
 RUN_ONCE             = os.getenv("RUN_ONCE", "").lower() in ("true", "1", "yes")
 
 
@@ -71,6 +73,16 @@ async def main() -> None:
 
     if RUN_ONCE:
         log.info("RUN_ONCE=true — encerrando após primeiro ciclo.")
+        return
+
+    if CRAWL_CONTINUOUS:
+        log.info(f"Modo contínuo ativo — coleta ininterrupta (delta: {CRAWL_DELTA:,}/ciclo)")
+        try:
+            while True:
+                await crawl_job()
+                await asyncio.sleep(5)
+        except (KeyboardInterrupt, SystemExit):
+            log.info("Encerrando collector...")
         return
 
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
