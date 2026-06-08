@@ -13,6 +13,9 @@ from app.scheduler import start_scheduler
 
 CACHE_RELOAD_HOURS = int(os.getenv("CACHE_RELOAD_HOURS", "2"))
 
+_DEFAULT_ORIGINS = "http://localhost:5173,http://localhost:3000,http://localhost:8002"
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", _DEFAULT_ORIGINS).split(",") if o.strip()]
+
 
 async def _reload_cache() -> None:
     await asyncio.to_thread(cache.load)
@@ -48,8 +51,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000", "http://localhost:8002"],
-    allow_methods=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET"],
     allow_headers=["*"],
 )
 

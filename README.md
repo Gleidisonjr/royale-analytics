@@ -1,160 +1,103 @@
 # Royale Analytics
 
-[![CI](https://github.com/Gleidisonjr/royale-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/Gleidisonjr/royale-analytics/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-gold.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
-[![React](https://img.shields.io/badge/React-19-61dafb.svg)](https://react.dev)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688.svg)](https://fastapi.tiangolo.com)
+Data analytics platform for Clash Royale — tracks meta trends, deck performance, player stats, and card matchups using a continuously updated battle database.
 
-Plataforma de **analytics e ciência de dados** para **Clash Royale**, construída como projeto de portfólio profissional. Coleta batalhas reais via API oficial Supercell, calcula win rates, sinergias, matchups e tendências temporais **in-house** — a API não entrega essas métricas prontas — e expõe tudo em um dashboard interativo React.
-
-> **v0.6.1** — 601.761 batalhas coletadas · 9 páginas · 3 camadas analíticas · Deploy planejado para fase final.
+Built as a full-stack portfolio project: autonomous data collection, a Python analytics backend, and a React dashboard.
 
 ---
 
-## Por que este projeto importa
+## Features
 
-1. **Problema real:** jogadores e criadores de conteúdo precisam entender o meta (cartas fortes, counters, elixir ótimo) com evidência estatística, não só opinião.
-2. **Desafio técnico:** a Supercell API retorna eventos brutos (batalha a batalha), não agregados. Todo o processamento estatístico é construído do zero.
-3. **Insight publicável:** no recorte atual, elixir médio dos vencedores (~3.68) é menor que o dos perdedores — decks mais enxutos performam melhor no ladder analisado.
-
-### Diferenciais vs concorrência
-
-| Métrica | Royale Analytics | RoyaleAPI / Supercell API |
-|---|---|---|
-| Win rate com IC Wilson 95% | ✅ | ❌ |
-| Heatmap matchup carta × carta (14.192 pares) | ✅ | ❌ |
-| Win rate por nível de carta (análise P2W) | ✅ | ❌ |
-| Evolução temporal do win rate com janelas configuráveis | ✅ | ❌ |
-| Recomendador de decks por inventário | ✅ | ❌ |
-| Sinergias entre pares de cartas (lift) | ✅ | ❌ |
-| Clustering de arquétipos de deck (KMeans + PCA) | ✅ | ❌ |
-| Comparador de jogadores com radar chart | ✅ | ❌ |
-| Live meta de snapshots de decks ativos | ✅ | parcial |
+| Page | Description |
+|------|-------------|
+| **Meta Dashboard** | Win rates by card, trophy filter, full card table |
+| **Decks** | Top decks ranked by win rate, archetype filter |
+| **Matchup** | NxN heatmap showing card-vs-card win rates |
+| **Stats** | Elixir × win rate curve, crown distribution, deck level analysis |
+| **Path of Legends** | PoL-specific meta, leaderboard, top cards and decks |
+| **Player Lookup** | Live player profile, recent battle history |
+| **Player Compare** | Side-by-side stats for two players with radar chart |
+| **Deck Recommender** | Suggest decks based on a player's card collection |
 
 ---
 
-## Stack Técnica
-
-| Camada | Tecnologias | Porta |
-|--------|-------------|-------|
-| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Recharts, shadcn/ui, Framer Motion | `5173` |
-| **API** | FastAPI, pandas, SQLAlchemy, APScheduler, cache em memória | `8002` |
-| **Banco** | PostgreSQL 16 (Docker), 601k+ batalhas ladder | Docker |
-| **Analytics** | Python (pandas, scikit-learn, scipy), Jupyter notebooks | `notebooks/` |
-| **Visualizações** | matplotlib, seaborn, plotly, R (ggplot2) | `viz/` |
-| **Coleta** | Python asyncio + httpx, BFS sobre jogadores top-1000 | `collection/` |
-
----
-
-## Arquitetura
+## Architecture
 
 ```
-collection/
-  crawler.py          BFS asyncio — expande grafo de jogadores por batalhas
-  api_client.py       Wrapper oficial Supercell API com rate-limit e retry
-  scheduler.py        APScheduler — coleta a cada 6 horas
+┌─────────────────────────────────────────────────────────┐
+│                     Railway (Pro)                        │
+│                                                          │
+│  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐  │
+│  │  Frontend   │    │     API     │    │  Collector  │  │
+│  │  (nginx)    │───▶│  (FastAPI)  │    │ (APScheduler│  │
+│  │  React/Vite │/api│  port 8000  │    │  continuous)│  │
+│  └─────────────┘    └──────┬──────┘    └──────┬──────┘  │
+│                             │                  │         │
+│                      ┌──────▼──────────────────▼──────┐  │
+│                      │        PostgreSQL (Railway)     │  │
+│                      └────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────┘
 
-db/
-  models.py           SQLAlchemy ORM: battles, players, current_decks
-  database.py         Engine PostgreSQL com fallback NDJSON
-
-analytics/
-  win_rate.py         Win rate + Wilson 95% CI por carta, arena, trophy range
-  matchup.py          Heatmap N×N carta vs carta (14.192 pares)
-  synergies.py        Lift de pares de cartas no mesmo deck
-  deck_recommender.py Score personalizado por inventário do jogador
-
-backend/app/routes/
-  meta.py             /api/meta/* — cards, scatter, by-trophy, by-arena, levels
-  decks.py            /api/decks/* — top decks, sinergias
-  player.py           /api/player/{tag}
-  matchup.py          /api/matchup/* — matrix NxN, counters
-  compare.py          /api/compare — radar chart
-  recommend.py        /api/recommend/*
-  live_meta.py        /api/live/* — meta em tempo real
-  trends.py           /api/trends/* — evolução temporal com janelas configuráveis
-
-frontend/src/pages/
-  MetaDashboard.tsx   Win rates, uso, filtro por arena/troféus, quadrantes
-  DecksPage.tsx       Top decks, sinergias por pares de cartas
-  MatchupPage.tsx     Heatmap matchup + counters por carta
-  StatsPage.tsx       Elixir × WR, crowns, trophy range, deck level
-  PlayerSearch.tsx    Perfil, batalhas recentes, top cartas usadas
-  ComparePage.tsx     Radar chart comparativo entre dois jogadores
-  RecommendPage.tsx   Decks recomendados pelo inventário do jogador
-  LiveMetaPage.tsx    Meta em tempo real por snapshots de decks
-  ExplorePage.tsx     Análise exploratória com filtros de janela temporal
-
-notebooks/
-  01_eda_battles.ipynb        EDA completa das batalhas
-  02_card_analysis.ipynb      Análise estatística de cartas
-  03_player_profiles.ipynb    Perfis e segmentação de jogadores
-  04_meta_evolution.ipynb     Evolução semanal do meta
-  05_deck_archetypes.ipynb    Clustering KMeans de arquétipos de deck
+External: Clash Royale API (developer.clashroyale.com)
+          ← Collector polls continuously, respecting rate limits
 ```
 
 ---
 
-## Dataset
+## Tech Stack
 
-| Métrica | Valor |
-|---------|-------|
-| Batalhas coletadas | **601.761** |
-| Período | 1 Abr – 7 Jun 2026 |
-| Cartas únicas | **121** (100% do catálogo) |
-| Decks ativos (snapshots) | **5.740** |
-| Duplicatas | **0** |
-| Faixa de troféus | 4.187 – 15.000 |
-| Semanas cobertas | 10 |
+**Frontend**
+- React 19 + TypeScript + Vite 8
+- Tailwind CSS v4, Shadcn/ui (new-york), Framer Motion
+- Recharts, TanStack Query, TanStack Table, Axios
 
----
+**Backend**
+- FastAPI + Uvicorn
+- SQLAlchemy 2.0 + PostgreSQL (psycopg2)
+- Pandas, NumPy, SciPy, scikit-learn
+- APScheduler
 
-## Páginas do Dashboard
+**Collector**
+- Standalone Python asyncio service (no FastAPI)
+- httpx + tenacity (retry with backoff)
+- BFS crawler seeded from PoL leaderboards and top clan rankings
 
-| # | Página | Descrição |
-|---|--------|-----------|
-| 1 | **Card Meta** | Win rate e uso das 121 cartas. Filtros por arena, troféus, jogos mínimos. Scatter quadrantes (Dominante / Nicho / Popular fraca / Negligenciada). |
-| 2 | **Decks** | Top decks com win rate e elixir. Sinergias (lift) entre pares de cartas. |
-| 3 | **Matchup** | Heatmap NxN interativo. Clique para ver counters e piores matchups com taxa de vitória. |
-| 4 | **Statistics** | Curva elixir × win rate, distribuição de coroas, performance por troféus, win rate por nível de deck. |
-| 5 | **Player** | Busca por tag. Perfil, batalhas recentes deck vs deck, top cartas usadas. |
-| 6 | **Compare** | Radar chart em 6 dimensões entre dois jogadores. |
-| 7 | **Recommender** | Decks recomendados pelo inventário. Score = win_rate × nível médio. |
-| 8 | **Live Meta** | Meta em tempo real (últimas 48h). Cards e decks mais usados por liga Path of Legends. |
-| 9 | **Explorar** | Análise temporal configurável (1d → 12m). Evolução win rate, destaques, tabela completa sortável. |
+**Infrastructure**
+- Railway Pro (3 services: frontend, api, collector)
+- Docker multi-stage builds
+- Static outbound IPs for Clash Royale API whitelisting
 
 ---
 
-## Instalação Local
+## Local Development
 
-### Pré-requisitos
-- Python 3.11+, Node.js 18+, Docker Desktop
+### Prerequisites
+
+- Python 3.11+
+- Node.js 20+
+- PostgreSQL 15+
 
 ### Backend
 
 ```bash
-# Clone
-git clone https://github.com/Gleidisonjr/royale-analytics.git
-cd royale-analytics
+pip install -r requirements-api.txt
+cp .env.example .env
+# Edit .env: set DATABASE_URL and ROYALE_API_TOKEN
 
-# Ambiente Python
-python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-# PostgreSQL via Docker
-docker-compose up -d
-
-# Migrar dados existentes (se houver NDJSON local)
-python scripts/migrate_to_db.py
-
-# Configurar token da API
-echo "ROYALE_API_TOKEN=seu_token" > .env
-
-# Iniciar API
 cd backend
-PYTHONPATH=.. python -m uvicorn app.main:app --reload --port 8002
+uvicorn app.main:app --reload --port 8002
+```
+
+### Collector
+
+```bash
+pip install -r requirements-collector.txt
+
+# Single cycle
+RUN_ONCE=true python -m collector.main
+
+# Continuous
+python -m collector.main
 ```
 
 ### Frontend
@@ -163,78 +106,89 @@ PYTHONPATH=.. python -m uvicorn app.main:app --reload --port 8002
 cd frontend
 npm install
 npm run dev
-# → http://localhost:5173
+# http://localhost:5173 — proxies /api → localhost:8002
 ```
 
-### Notebooks
+---
+
+## Environment Variables
+
+### API service
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
+| `ROYALE_API_TOKEN` | Yes | — | Clash Royale API key |
+| `DISABLE_SCHEDULER` | No | `false` | Disable built-in scheduler (set `true` when collector runs separately) |
+| `ALLOWED_ORIGINS` | No | `http://localhost:5173,...` | Comma-separated CORS origins |
+| `CACHE_RELOAD_HOURS` | No | `2` | How often the API reloads analytics from DB |
+| `PORT` | No | `8000` | Uvicorn port |
+
+### Collector service
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
+| `ROYALE_API_TOKEN` | Yes | — | Clash Royale API key |
+| `CRAWL_DELTA` | No | `10000` | Battles to collect per cycle |
+| `CRAWL_INTERVAL_HOURS` | No | `3` | Hours between cycles (ignored when `CRAWL_CONTINUOUS=true`) |
+| `CRAWL_CONTINUOUS` | No | `false` | Restart immediately after each cycle for maximum collection speed |
+| `RUN_ONCE` | No | `false` | Exit after one cycle (useful for CI) |
+
+### Frontend service
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `API_URL` | Yes | — | Internal URL of the API service, e.g. `http://api.railway.internal:8000` |
+
+---
+
+## Deploy on Railway
+
+### 1. Fork the repo
 
 ```bash
-pip install jupyter pandas matplotlib seaborn scikit-learn plotly
-jupyter notebook notebooks/
+git clone https://github.com/Gleidisonjr/royale-analytics.git
 ```
 
----
+### 2. Create a Railway project
 
-## API Reference
+Add a **PostgreSQL** plugin from the Railway dashboard.
 
-Base URL: `http://localhost:8002` · Docs interativas: `/docs`
+### 3. Add three services pointing to this repo
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/meta/cards` | Win rate de todas as cartas |
-| GET | `/api/meta/cards/by-trophy` | Cards filtrados por faixa de troféus |
-| GET | `/api/meta/scatter` | Dados para scatter quadrantes |
-| GET | `/api/decks/top` | Top decks por win rate |
-| GET | `/api/decks/synergies` | Sinergias por lift estatístico |
-| GET | `/api/matchup/matrix` | Heatmap matchup NxN |
-| GET | `/api/matchup/counters/{id}` | Counters de uma carta específica |
-| GET | `/api/player/{tag}` | Perfil completo de jogador |
-| GET | `/api/compare` | Comparação entre dois jogadores |
-| POST | `/api/recommend` | Decks por inventário |
-| GET | `/api/live/stats` | Estatísticas ao vivo |
-| GET | `/api/live/top-decks` | Decks mais usados ao vivo |
-| GET | `/api/live/top-cards` | Cartas mais usadas ao vivo |
-| GET | `/api/trends/summary` | Snapshot por janela temporal |
-| GET | `/api/trends/cards` | Ranking de cartas por janela |
-| GET | `/api/trends/evolution` | Série temporal de win rate |
+| Service | Dockerfile path |
+|---------|----------------|
+| `api` | `Dockerfile.api` |
+| `collector` | `Dockerfile.collector` |
+| `frontend` | `Dockerfile.frontend` |
 
----
+### 4. Set environment variables
 
-## Variáveis de Ambiente
+**api:** `DATABASE_URL`, `ROYALE_API_TOKEN`, `DISABLE_SCHEDULER=true`, `ALLOWED_ORIGINS=https://your-frontend.up.railway.app`
 
-```env
-ROYALE_API_TOKEN=     # Token API oficial (developer.clashroyale.com)
-DATABASE_URL=         # postgresql://royale:royale@localhost:5432/royale
-ROYALE_BATTLES_PATH=  # Caminho battles.ndjson (fallback NDJSON)
-```
+**collector:** `DATABASE_URL`, `ROYALE_API_TOKEN`, `CRAWL_CONTINUOUS=true`, `CRAWL_DELTA=25000`
+
+**frontend:** `API_URL=http://api.railway.internal:8000`
+
+### 5. Enable Static Outbound IPs (Pro plan required)
+
+In each service: **Settings → Networking → Enable Static IPs**.
+
+Add the displayed IPs to your API key at [developer.clashroyale.com](https://developer.clashroyale.com).
+
+### 6. Deploy
+
+Railway auto-deploys on every push to `main`.
 
 ---
 
-## Roadmap
+## Data Collection
 
-- [ ] **Deploy** — Vercel (frontend) + Railway (backend + PostgreSQL)
-- [ ] **Análises Python/R** — gráficos de publicação via matplotlib/seaborn/ggplot2 embutidos no Explorar
-- [ ] **Hipóteses de dados** — H1: jogadores com elixir médio < 3.5 têm win rate mais alto? H2: cartas Legendárias dominam trofeus > 7k? H3: 3-crown rate varia por liga PoL?
-- [ ] **ML models** — Logistic Regression vs XGBoost para previsão de resultado de batalha
-- [ ] **Alertas de meta** — notificação quando win rate muda > 3% em 7 dias
-- [ ] **Export relatórios** — PDF/CSV dos notebooks analíticos
+The collector uses a BFS strategy seeded from Path of Legends global/regional leaderboards and top clan rankings across multiple regions. It respects the Clash Royale API rate limit (10 req/s) via tenacity backoff on 429 responses. With `CRAWL_CONTINUOUS=true` it runs around the clock.
 
 ---
 
-## Histórico de Versões
+## License
 
-Veja [CHANGELOG.md](CHANGELOG.md) para histórico completo.
-
-| Versão | Data | Destaque |
-|--------|------|----------|
-| **0.6.1** | Jun 2026 | Fix imagens Live Meta + labels Path of Legends |
-| **0.6.0** | Jun 2026 | Página Explorar com análise temporal |
-| **0.5.0** | Jun 2026 | Live Meta (snapshots) + notebooks 04 e 05 |
-| **0.4.0** | Jun 2026 | Schema expandido + 601k batalhas + notebooks 01–03 |
-| **0.3.0** | Mai 2026 | Redesign light mode + PostgreSQL + Deck Recommender |
-| **0.2.0** | Mai 2026 | Wilson CI + comparador + CI/CD |
-| **0.1.0** | Mai 2026 | MVP: crawler BFS + dashboard React 5 páginas |
-
----
-
-*Não afiliado à Supercell. Dados via [Supercell Developer API](https://developer.clashroyale.com).*
+MIT
