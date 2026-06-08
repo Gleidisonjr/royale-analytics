@@ -550,10 +550,10 @@ export function PolPage() {
         </div>
         <div>
           <h1 className="text-[22px] font-bold" style={{ color: "var(--text-1)" }}>
-            Path of Legends
+            Ranqueado
           </h1>
           <p className="text-[13px]" style={{ color: "var(--text-3)" }}>
-            Ranking competitivo · Leaderboard ao vivo dos jogadores mais fortes
+            Modo Rankeado · Ligas Master → Campeão Supremo
           </p>
         </div>
       </div>
@@ -570,7 +570,7 @@ export function PolPage() {
         </>
       ) : (
         <div className="py-6 text-center text-sm" style={{ color: "var(--text-3)" }}>
-          Dados do modo rankeado indisponíveis no momento.
+          Dados do Modo Rankeado indisponíveis. O ranking popula conforme jogadores completam partidas ranqueadas (requer 15k troféus no Caminho dos Troféus).
         </div>
       )}
 

@@ -80,3 +80,55 @@ def season_info():
         "season_start": season_start.isoformat(),
         "battle_count": battle_count,
     }
+
+
+@router.get("/ranked-debug", summary="Diagnóstico do modo rankeado: contagem de jogadores + teste de endpoint da API")
+async def ranked_debug():
+    """
+    Retorna:
+    - Quantos jogadores no DB têm pol_last_league > 0
+    - Distribuição de pol_last_league
+    - Resultado de uma chamada de teste ao endpoint da API ranqueada
+    """
+    import os, httpx
+
+    db_stats: dict = {"available": False}
+    if is_db_available():
+        with engine.connect() as conn:
+            total = conn.execute(text("SELECT COUNT(*) AS n FROM players")).mappings().fetchone()
+            ranked = conn.execute(text("SELECT COUNT(*) AS n FROM players WHERE pol_last_league > 0")).mappings().fetchone()
+            dist = conn.execute(text(
+                "SELECT pol_last_league, COUNT(*) AS n FROM players GROUP BY pol_last_league ORDER BY pol_last_league DESC LIMIT 20"
+            )).mappings().fetchall()
+        db_stats = {
+            "available": True,
+            "total_players": total["n"] if total else 0,
+            "ranked_players": ranked["n"] if ranked else 0,
+            "league_distribution": [{"league": r["pol_last_league"], "count": r["n"]} for r in dist],
+        }
+
+    # Testa o endpoint de ranked da Supercell API
+    api_results: dict = {}
+    token = os.getenv("ROYALE_API_TOKEN", "")
+    base  = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    endpoints_to_try = [
+        f"{base}/locations/global/pathoflegend/players?limit=5",
+        f"{base}/locations/57000038/pathoflegend/players?limit=5",  # Brasil
+        f"{base}/locations/global/rankings/players?limit=5",
+    ]
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        for url in endpoints_to_try:
+            try:
+                r = await client.get(url, headers=headers)
+                api_results[url] = {
+                    "status": r.status_code,
+                    "items_count": len(r.json().get("items", [])) if r.status_code == 200 else None,
+                    "sample": r.json().get("items", [])[:1] if r.status_code == 200 else r.text[:200],
+                }
+            except Exception as e:
+                api_results[url] = {"error": str(e)}
+
+    return {"db": db_stats, "api_probe": api_results}

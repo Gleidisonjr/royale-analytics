@@ -34,7 +34,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; description: stri
   { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nÃ­vel" },
   { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
   { id: "explore",   label: "Explorar",     icon: FlaskConical,     description: "AnÃ¡lise por perÃ­odo" },
-  { id: "pol",       label: "Path of Legends", icon: Trophy,         description: "Ranking competitivo" },
+  { id: "pol",       label: "Ranqueado", icon: Trophy,         description: "Ranking competitivo" },
 ];
 
 const PAGE_VARIANTS = {
