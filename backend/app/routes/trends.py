@@ -469,32 +469,7 @@ def get_legendary_winrate(window: str = Query("30d")):
             ORDER BY class
         """)).mappings().fetchall()
 
-    # Also get top legendary cards by win rate
-    top_legs = conn.execute(text(f"""
-        WITH leg_cards AS (
-            SELECT json_array_elements_text(winner_deck) AS card_id,
-                   json_array_elements_text(winner_deck_names) AS card_name,
-                   1 AS is_win
-            FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
-            UNION ALL
-            SELECT json_array_elements_text(loser_deck),
-                   json_array_elements_text(loser_deck_names),
-                   0
-            FROM battles WHERE battle_time >= NOW() - INTERVAL '{interval}'
-        )
-        SELECT card_id, MAX(card_name) AS card_name,
-               COUNT(*) AS appearances,
-               ROUND(AVG(is_win)::numeric, 4) AS win_rate
-        FROM leg_cards
-        WHERE card_id IN ({leg_list})
-        GROUP BY card_id
-        HAVING COUNT(*) >= 100
-        ORDER BY win_rate DESC
-        LIMIT 10
-    """)) if False else []  # executed below
-
-    with engine.connect() as conn2:
-        leg_rows = conn2.execute(text(f"""
+        leg_rows = conn.execute(text(f"""
             WITH leg_cards AS (
                 SELECT json_array_elements_text(winner_deck) AS card_id,
                        json_array_elements_text(winner_deck_names) AS card_name,
