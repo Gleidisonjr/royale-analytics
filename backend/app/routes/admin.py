@@ -52,8 +52,7 @@ def export_battles():
                 for k, v in r.items():
                     if isinstance(v, datetime):
                         r[k] = v.isoformat()
-                chunk.append(json.dumps(r, ensure_ascii=False).encode() + b"
-")
+                chunk.append(json.dumps(r, ensure_ascii=False).encode() + b"\n")
                 if len(chunk) >= 5000:
                     yield gzip.compress(b"".join(chunk))
                     chunk = []
