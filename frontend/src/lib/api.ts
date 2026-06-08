@@ -454,6 +454,11 @@ export interface ElixirAdvantage {
   diff_distribution: { diff: number; n: number; win_rate: number }[];
 }
 
+export const adminApi = {
+  rankedDebug: () =>
+    api.get<any>("/api/admin/ranked-debug").then(r => r.data),
+};
+
 export const polApi = {
   summary:   () =>
     api.get<PolSummary>("/api/pol/summary").then(r => r.data),

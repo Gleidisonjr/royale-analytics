@@ -5,7 +5,7 @@ import {
   Trophy, Users, Star, Shield, Crown,
   ChevronRight, X, Sword, BarChart2, Layers,
 } from "lucide-react";
-import { polApi, playerApi, type PolPlayer, type PolSummary } from "../lib/api";
+import { polApi, playerApi, adminApi, type PolPlayer, type PolSummary } from "../lib/api";
 
 // ─── League styling ────────────────────────────────────────────────────────
 
@@ -28,6 +28,71 @@ function LeagueBadge({ name, tier }: { name: string; tier: string }) {
     >
       {name}
     </span>
+  );
+}
+
+// ─── Debug Panel (mostrado enquanto não há dados ranqueados) ────────────────
+
+function RankedDebugPanel() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["ranked-debug"],
+    queryFn:  adminApi.rankedDebug,
+    staleTime: 60 * 1000,
+  });
+
+  return (
+    <div className="mb-6 p-5 rounded-xl border-2 border-dashed" style={{ borderColor: "var(--border)", background: "var(--surface-2)" }}>
+      <p className="text-[13px] font-semibold mb-1" style={{ color: "var(--text-1)" }}>
+        Modo Rankeado — sem dados ainda
+      </p>
+      <p className="text-[12px] mb-4" style={{ color: "var(--text-3)" }}>
+        O ranking popula conforme jogadores ranqueados são coletados (requer 15k troféus no Caminho dos Troféus para entrar no modo rankeado).
+      </p>
+
+      {isLoading ? (
+        <p className="text-[11px]" style={{ color: "var(--text-3)" }}>Verificando status da API...</p>
+      ) : data ? (
+        <div className="space-y-3">
+          {/* DB stats */}
+          <div className="flex gap-4 flex-wrap">
+            <div className="px-3 py-2 rounded-lg" style={{ background: "#fff", border: "1px solid var(--border)" }}>
+              <p className="text-[11px]" style={{ color: "var(--text-3)" }}>Jogadores no DB</p>
+              <p className="text-[16px] font-bold" style={{ color: "var(--text-1)" }}>{data.db?.total_players?.toLocaleString() ?? "—"}</p>
+            </div>
+            <div className="px-3 py-2 rounded-lg" style={{ background: "#fff", border: "1px solid var(--border)" }}>
+              <p className="text-[11px]" style={{ color: "var(--text-3)" }}>Com dados ranqueados</p>
+              <p className="text-[16px] font-bold" style={{ color: data.db?.ranked_players > 0 ? "#10b981" : "#ef4444" }}>
+                {data.db?.ranked_players?.toLocaleString() ?? "—"}
+              </p>
+            </div>
+          </div>
+
+          {/* API probe */}
+          <div>
+            <p className="text-[11px] font-semibold mb-1.5" style={{ color: "var(--text-2)" }}>Status dos endpoints da API Supercell:</p>
+            <div className="space-y-1">
+              {data.api_probe && Object.entries(data.api_probe as Record<string, any>).map(([url, res]: [string, any]) => {
+                const path = url.replace("https://api.clashroyale.com/v1", "");
+                const ok = res.status === 200;
+                return (
+                  <div key={url} className="flex items-center gap-2 text-[11px]">
+                    <span className="font-mono px-1.5 py-0.5 rounded" style={{
+                      background: ok ? "#dcfce7" : "#fee2e2",
+                      color: ok ? "#15803d" : "#dc2626",
+                    }}>
+                      {res.status ?? "ERR"}
+                    </span>
+                    <span style={{ color: "var(--text-2)" }}>{path}</span>
+                    {ok && <span style={{ color: "var(--text-3)" }}>({res.items_count} itens)</span>}
+                    {!ok && res.error && <span style={{ color: "#ef4444" }}>{res.error}</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -569,9 +634,7 @@ export function PolPage() {
           <LeagueDistribution data={summary} />
         </>
       ) : (
-        <div className="py-6 text-center text-sm" style={{ color: "var(--text-3)" }}>
-          Dados do Modo Rankeado indisponíveis. O ranking popula conforme jogadores completam partidas ranqueadas (requer 15k troféus no Caminho dos Troféus).
-        </div>
+        <RankedDebugPanel />
       )}
 
       {/* League filter */}
