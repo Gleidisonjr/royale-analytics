@@ -99,12 +99,19 @@ def get_cards_by_trophy(
 @router.get("/arenas")
 def get_arenas():
     """Lista de arenas disponíveis no dataset."""
-    arenas = (
-        cache.df.groupby(["arena_id", "arena_name"])
-        .size()
-        .reset_index(name="battle_count")
-        .sort_values("battle_count", ascending=False)
-    )
+    from db.database import is_db_available
+    if is_db_available():
+        from analytics.sql_analytics import arenas_sql
+        arenas = arenas_sql()
+    elif not cache.df.empty:
+        arenas = (
+            cache.df.groupby(["arena_id", "arena_name"])
+            .size()
+            .reset_index(name="battle_count")
+            .sort_values("battle_count", ascending=False)
+        )
+    else:
+        return []
     return [_row_to_dict(r) for _, r in arenas.iterrows()]
 
 
