@@ -455,22 +455,22 @@ export interface ElixirAdvantage {
 }
 
 export const adminApi = {
-  rankedDebug:  () => api.get<any>("/api/admin/ranked-debug").then(r => r.data),
-  dbUsage:      () => api.get<any>("/api/admin/db-usage").then(r => r.data),
-  archiveNow:   () => api.post<any>("/api/admin/archive-now").then(r => r.data),
-  triggerCrawl: () => api.post<any>("/api/admin/trigger-crawl").then(r => r.data),
-  refreshPol:   () => api.post<any>("/api/admin/refresh-pol").then(r => r.data),
+  rankedDebug:  () => api.get<any>("/admin/ranked-debug").then(r => r.data),
+  dbUsage:      () => api.get<any>("/admin/db-usage").then(r => r.data),
+  archiveNow:   () => api.post<any>("/admin/archive-now").then(r => r.data),
+  triggerCrawl: () => api.post<any>("/admin/trigger-crawl").then(r => r.data),
+  refreshPol:   () => api.post<any>("/admin/refresh-pol").then(r => r.data),
 };
 
 export const polApi = {
   summary:   () =>
-    api.get<PolSummary>("/api/pol/summary").then(r => r.data),
+    api.get<PolSummary>("/pol/summary").then(r => r.data),
   leaderboard: (p?: { tier?: string; limit?: number; offset?: number }) =>
-    api.get<PolLeaderboard>("/api/pol/leaderboard", { params: p }).then(r => r.data),
+    api.get<PolLeaderboard>("/pol/leaderboard", { params: p }).then(r => r.data),
   topCards:  (p?: { tier?: string; limit?: number }) =>
-    api.get<{ available: boolean; cards: PolTopCard[] }>("/api/pol/top-cards", { params: p }).then(r => r.data),
+    api.get<{ available: boolean; cards: PolTopCard[] }>("/pol/top-cards", { params: p }).then(r => r.data),
   topDecks:  (p?: { tier?: string; limit?: number }) =>
-    api.get<{ available: boolean; decks: PolTopDeck[] }>("/api/pol/top-decks", { params: p }).then(r => r.data),
+    api.get<{ available: boolean; decks: PolTopDeck[] }>("/pol/top-decks", { params: p }).then(r => r.data),
 };
 
 
