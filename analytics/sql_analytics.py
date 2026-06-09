@@ -42,6 +42,13 @@ def _read(sql: str, **params) -> pd.DataFrame:
         return pd.read_sql(text(sql), conn, params=params or None)
 
 
+def _read_heavy(sql: str, work_mem: str = "256MB", **params) -> pd.DataFrame:
+    """Queries com ORDER BY/UNION grandes — seta work_mem alto para evitar temp files em disco."""
+    with _eng().connect() as conn:
+        conn.execute(text(f"SET LOCAL work_mem = '{work_mem}'"))
+        return pd.read_sql(text(sql), conn, params=params or None)
+
+
 # ── Contagem e summary ────────────────────────────────────────────────────────
 
 def get_battle_count() -> int:
@@ -289,6 +296,7 @@ def deck_win_rates_sql(min_games: int = 5) -> pd.DataFrame:
         LIMIT 5000
     """
     with _eng().connect() as conn:
+        conn.execute(text("SET LOCAL work_mem = '256MB'"))
         return pd.read_sql(text(sql), conn, params={"min_games": min_games})
 
 
@@ -320,6 +328,7 @@ def card_synergies_sql(min_games: int = 100) -> pd.DataFrame:
         LIMIT 10000
     """
     with _eng().connect() as conn:
+        conn.execute(text("SET LOCAL work_mem = '256MB'"))
         df = pd.read_sql(text(sql), conn, params={"min_games": min_games})
     if df.empty:
         return df
