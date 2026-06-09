@@ -119,13 +119,8 @@ async def archive_now(background: BackgroundTasks):
     from app.github_archive import archive_old_battles
     cutoff = _current_season_start()
 
-    async def _run():
-        # archive_old_battles é síncrono — roda em thread separada via loop
-        import asyncio
-        loop = asyncio.get_event_loop()
-        result = await loop.run_in_executor(
-            None, lambda: archive_old_battles(engine, before_date=cutoff)
-        )
+    def _run():
+        result = archive_old_battles(engine, before_date=cutoff)
         log.info("[archive-now] Concluído: %s", result)
 
     background.add_task(_run)
