@@ -1,7 +1,7 @@
 """
 Coleta automática de dados via APScheduler.
-- Coleta BFS a cada 3 horas
-- Limpeza sazonal diária: arquiva no GitHub antes de deletar (se configurado)
+- Coleta BFS a cada 3 horas (pausa se DB > 70%)
+- Archive diário às 3h UTC: arquiva no GitHub e mantém só os últimos 30 dias no DB
 - Refresh do leaderboard PoL a cada 6 horas
 """
 
@@ -20,21 +20,15 @@ log = logging.getLogger(__name__)
 
 try:
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
+    from apscheduler.triggers.cron import CronTrigger
     from apscheduler.triggers.interval import IntervalTrigger
     HAS_APSCHEDULER = True
 except ImportError:
     HAS_APSCHEDULER = False
 
 
-CRAWL_DELTA = 10_000   # batalhas extras por execução
-
-
-def current_season_start() -> date:
-    """Retorna a data de início da temporada atual (primeira segunda-feira do mês corrente)."""
-    today = date.today()
-    first = today.replace(day=1)
-    offset = (7 - first.weekday()) % 7  # 0 se o dia 1 já é segunda
-    return first + timedelta(days=offset)
+CRAWL_DELTA      = 10_000   # batalhas extras por execução
+DB_PAUSE_PCT     = 70       # pausa coleta se DB acima deste %
 
 
 # ─── Jobs ─────────────────────────────────────────────────────────────────────
@@ -42,64 +36,87 @@ def current_season_start() -> date:
 async def _crawl_job() -> None:
     from collection.crawler import run_crawler, db_battle_count
     from app.cache import cache
+    from app.github_archive import get_db_usage
+    from db.database import engine
 
     try:
+        usage = get_db_usage(engine)
+        pct   = usage.get("pct", 0)
+        if pct >= DB_PAUSE_PCT:
+            log.warning("[Crawl] DB em %.1f%% — coleta pausada até archive liberar espaço", pct)
+            return
+
         current = db_battle_count()
         target  = current + CRAWL_DELTA
-        log.info("[Scheduler] Coleta: %d → %d batalhas", current, target)
+        log.info("[Crawl] %d → %d batalhas (DB %.1f%%)", current, target, pct)
         await run_crawler(target=target)
-        log.info("[Scheduler] Recarregando cache...")
+        log.info("[Crawl] Recarregando cache...")
         cache.load()
     except Exception:
-        log.exception("[Scheduler] Erro na coleta automática")
+        log.exception("[Crawl] Erro na coleta automática")
 
 
-async def _season_cleanup_job() -> None:
-    """Arquiva batalhas antigas no GitHub (se configurado) e remove do banco."""
+async def _rolling_archive_job() -> None:
+    """
+    Arquiva batalhas com mais de 30 dias no GitHub (NDJSON.GZ por semana ISO)
+    e remove do banco, mantendo sempre uma janela móvel de 30 dias no PostgreSQL.
+    Roda diariamente às 3h UTC.
+    """
     from db.database import engine, is_db_available
     from sqlalchemy import text
 
     if not is_db_available():
         return
 
-    season_start = current_season_start()
+    cutoff = date.today() - timedelta(days=30)
+    log.info("[Archive] Iniciando archive de batalhas anteriores a %s", cutoff)
 
-    # Tenta arquivar no GitHub antes de deletar
+    # ── 1. Arquiva no GitHub (semanas completas) ──────────────────────────────
+    archived = 0
     if os.getenv("GITHUB_TOKEN") and os.getenv("GITHUB_ARCHIVE_REPO"):
         try:
-            from app.github_archive import archive_old_battles, get_db_usage
-            usage = get_db_usage(engine)
-            pct   = usage.get("pct", 0)
-            log.info("[Season cleanup] DB em %.1f%% — iniciando archive no GitHub...", pct)
-            result = archive_old_battles(engine, before_date=season_start)
+            from app.github_archive import archive_old_battles
+            result = archive_old_battles(engine, before_date=cutoff)
             if not result.get("skipped"):
-                log.info("[Season cleanup] Archive concluído: %s", result)
-                # archive_old_battles já deletou as batalhas de semanas completas.
-                # Ainda executa o DELETE abaixo para remover batalhas de semanas parciais
-                # que não foram arquivadas.
+                archived = result.get("archived_battles", 0)
+                log.info(
+                    "[Archive] GitHub: %d semanas, %d batalhas arquivadas",
+                    result.get("archived_weeks", 0), archived,
+                )
         except Exception:
-            log.exception("[Season cleanup] Erro no archive — prosseguindo com DELETE direto")
+            log.exception("[Archive] Erro no upload para GitHub — prosseguindo com DELETE")
 
-    # DELETE das batalhas restantes (semanas parciais ou archive não configurado)
+    # ── 2. DELETE das batalhas não arquivadas (semanas parciais ou sem GitHub) ─
     try:
         with engine.begin() as conn:
-            result = conn.execute(
+            deleted = conn.execute(
                 text("DELETE FROM battles WHERE battle_time < :cutoff"),
-                {"cutoff": season_start},
-            )
-            deleted = result.rowcount
+                {"cutoff": cutoff},
+            ).rowcount
         if deleted:
-            log.info("[Season cleanup] %d batalhas removidas (anteriores a %s)", deleted, season_start)
-        else:
-            log.info("[Season cleanup] Nenhuma batalha a remover (cutoff: %s)", season_start)
+            log.info("[Archive] %d batalhas deletadas do banco (cutoff: %s)", deleted, cutoff)
     except Exception:
-        log.exception("[Season cleanup] Erro na limpeza sazonal")
+        log.exception("[Archive] Erro no DELETE de batalhas antigas")
+
+    # ── 3. VACUUM para liberar espaço real no volume ──────────────────────────
+    try:
+        raw = engine.raw_connection()
+        try:
+            raw.set_isolation_level(0)
+            cur = raw.cursor()
+            cur.execute("VACUUM ANALYZE battles")
+            cur.close()
+        finally:
+            raw.close()
+        log.info("[Archive] VACUUM ANALYZE concluído")
+    except Exception:
+        log.exception("[Archive] Erro no VACUUM")
 
 
 async def _pol_cache_refresh_job() -> None:
     """
     Busca os rankings PoL atuais da Supercell API e salva em analytics_cache.
-    Roda a cada 6 horas para manter o leaderboard atualizado mesmo sem dados no DB.
+    Roda a cada 6 horas para manter o leaderboard atualizado.
     """
     import httpx
     from db.database import engine, is_db_available
@@ -138,30 +155,30 @@ async def _pol_cache_refresh_job() -> None:
                             best = item.get("bestSeasonResult") or {}
                             clan = item.get("clan") or {}
                             all_players[tag] = {
-                                "rank":             item.get("rank", 0),
-                                "tag":              tag,
-                                "name":             item.get("name", ""),
-                                "exp_level":        item.get("expLevel", 0),
-                                "pol_trophies":     item.get("trophies", 0),
-                                "pol_last_league":  prev.get("leagueNumber", 0),
-                                "pol_best_league":  best.get("leagueNumber", 0),
+                                "rank":              item.get("rank", 0),
+                                "tag":               tag,
+                                "name":              item.get("name", ""),
+                                "exp_level":         item.get("expLevel", 0),
+                                "pol_trophies":      item.get("trophies", 0),
+                                "pol_last_league":   prev.get("leagueNumber", 0),
+                                "pol_best_league":   best.get("leagueNumber", 0),
                                 "pol_best_trophies": best.get("trophies", 0),
-                                "clan_name":        clan.get("name"),
-                                "clan_tag":         clan.get("tag"),
-                                "source":           loc_name,
+                                "clan_name":         clan.get("name"),
+                                "clan_tag":          clan.get("tag"),
+                                "source":            loc_name,
                             }
-                    log.info("[PoL Cache] %s: %d jogadores obtidos", loc_name, len(items))
+                    log.info("[PoL Cache] %s: %d jogadores", loc_name, len(items))
                 else:
                     log.warning("[PoL Cache] %s: status %d", loc_name, r.status_code)
             except Exception as exc:
                 log.warning("[PoL Cache] Erro em %s: %s", loc_name, exc)
 
     if not all_players:
-        log.warning("[PoL Cache] Nenhum jogador PoL obtido — cache não atualizado")
+        log.warning("[PoL Cache] Nenhum jogador obtido — cache não atualizado")
         return
 
     players_list = sorted(all_players.values(), key=lambda p: p["rank"])
-    cache_data = {
+    cache_data   = {
         "players":    players_list,
         "fetched_at": datetime.utcnow().isoformat(),
         "total":      len(players_list),
@@ -174,8 +191,8 @@ async def _pol_cache_refresh_job() -> None:
                 INSERT INTO analytics_cache (key, data, computed_at, battles_count)
                 VALUES ('pol_live_leaderboard', CAST(:data AS JSON), :now, :count)
                 ON CONFLICT (key) DO UPDATE
-                SET data         = EXCLUDED.data,
-                    computed_at  = EXCLUDED.computed_at,
+                SET data          = EXCLUDED.data,
+                    computed_at   = EXCLUDED.computed_at,
                     battles_count = EXCLUDED.battles_count
             """), {
                 "data":  json.dumps(cache_data),
@@ -204,9 +221,9 @@ def start_scheduler() -> object | None:
         max_instances=1,
     )
     scheduler.add_job(
-        _season_cleanup_job,
-        IntervalTrigger(days=1),
-        id="season_cleanup",
+        _rolling_archive_job,
+        CronTrigger(hour=3, minute=0, timezone="UTC"),
+        id="rolling_archive",
         replace_existing=True,
         max_instances=1,
     )
@@ -219,5 +236,5 @@ def start_scheduler() -> object | None:
     )
 
     scheduler.start()
-    log.info("Scheduler iniciado — coleta 3h · limpeza sazonal diária · PoL cache 6h")
+    log.info("Scheduler iniciado — crawl 3h · archive diário 03h UTC · PoL cache 6h")
     return scheduler
