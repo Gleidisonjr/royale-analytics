@@ -88,6 +88,50 @@ def _get_file_sha(repo: str, path: str, token: str) -> str | None:
     return None
 
 
+def _ensure_repo_initialized(repo: str, token: str) -> bool:
+    """
+    Garante que o repo tenha ao menos um commit (branch main inicializada).
+    Necessário para repos recém-criados e vazios.
+    """
+    # Verifica se já tem commits
+    try:
+        r = httpx.get(
+            f"{_GITHUB_API}/repos/{repo}/git/refs/heads/main",
+            headers=_gh_headers(token),
+            timeout=10.0,
+        )
+        if r.status_code == 200:
+            return True  # branch main já existe
+    except Exception:
+        pass
+
+    # Cria README.md inicial para inicializar o repo
+    log.info("[GitHub Archive] Inicializando repo vazio %s com README...", repo)
+    content = (
+        "# Royale Analytics — Dataset\n\n"
+        "Batalhas arquivadas automaticamente pelo [Royale Analytics](https://github.com/Gleidisonjr/royale-analytics).\n\n"
+        "Estrutura: `data/battles/{ano}/week{semana}/battles_{ano}_W{semana}.ndjson.gz`\n"
+    )
+    payload = {
+        "message": "chore: inicializa repositório de dados",
+        "content": base64.b64encode(content.encode()).decode("ascii"),
+    }
+    try:
+        r = httpx.put(
+            f"{_GITHUB_API}/repos/{repo}/contents/README.md",
+            headers=_gh_headers(token),
+            json=payload,
+            timeout=30.0,
+        )
+        ok = r.status_code in (200, 201)
+        if not ok:
+            log.error("[GitHub Archive] Falha ao inicializar repo: %s %s", r.status_code, r.text[:200])
+        return ok
+    except Exception as exc:
+        log.error("[GitHub Archive] Exceção ao inicializar repo: %s", exc)
+        return False
+
+
 def _push_to_github(repo: str, path: str, data: bytes, token: str, message: str) -> bool:
     """Cria ou atualiza um arquivo no GitHub via Contents API (limite: ~50MB por arquivo)."""
     payload: dict = {
@@ -114,6 +158,41 @@ def _push_to_github(repo: str, path: str, data: bytes, token: str, message: str)
     except Exception as exc:
         log.error("[GitHub Archive] PUT %s → %s", path, exc)
         return False
+
+
+def test_github_connection(token: str, repo: str) -> dict:
+    """Testa a conexão com o GitHub: verifica token, repo, e tenta criar um arquivo de teste."""
+    try:
+        # 1. Verifica acesso ao repo
+        r = httpx.get(
+            f"{_GITHUB_API}/repos/{repo}",
+            headers=_gh_headers(token),
+            timeout=10.0,
+        )
+        if r.status_code != 200:
+            return {"ok": False, "step": "repo_access", "status": r.status_code, "detail": r.text[:200]}
+
+        repo_info = r.json()
+
+        # 2. Inicializa se vazio
+        initialized = _ensure_repo_initialized(repo, token)
+        if not initialized:
+            return {"ok": False, "step": "init_repo", "detail": "Falha ao inicializar repo vazio"}
+
+        # 3. Testa upload de arquivo pequeno
+        test_content = json.dumps({"test": True, "ts": datetime.utcnow().isoformat()}).encode()
+        ok = _push_to_github(repo, ".archive-test.json", test_content, token, "test: verifica conexão do archive")
+
+        return {
+            "ok": ok,
+            "repo": repo,
+            "default_branch": repo_info.get("default_branch"),
+            "private": repo_info.get("private"),
+            "initialized": initialized,
+            "upload_test": ok,
+        }
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
 
 
 # ─── Serialização ─────────────────────────────────────────────────────────────
@@ -150,6 +229,10 @@ def archive_old_battles(engine, before_date: date) -> dict:
         }
 
     log.info("[GitHub Archive] Iniciando para batalhas < %s em %s", before_date, repo)
+
+    # Garante que o repo tem ao menos um commit antes de tentar fazer uploads
+    if not _ensure_repo_initialized(repo, token):
+        return {"error": "Não foi possível inicializar o repositório GitHub"}
 
     with engine.connect() as conn:
         weeks = conn.execute(text("""

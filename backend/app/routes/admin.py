@@ -139,6 +139,18 @@ async def trigger_crawl(background: BackgroundTasks):
     return {"status": "started", "message": "Coleta BFS iniciada em background"}
 
 
+@router.get("/test-github", summary="Testa conexão com o repositório GitHub de archive")
+def test_github():
+    """Verifica token, repo, e tenta upload de arquivo de teste."""
+    import os
+    token = os.getenv("GITHUB_TOKEN", "")
+    repo  = os.getenv("GITHUB_ARCHIVE_REPO", "")
+    if not token or not repo:
+        return {"ok": False, "reason": "GITHUB_TOKEN ou GITHUB_ARCHIVE_REPO não configurados"}
+    from app.github_archive import test_github_connection
+    return test_github_connection(token, repo)
+
+
 @router.post("/refresh-pol", summary="Atualiza o cache do leaderboard PoL da Supercell API")
 async def refresh_pol(background: BackgroundTasks):
     """
