@@ -44,7 +44,7 @@ def get_db_usage(engine) -> dict:
             ).mappings().fetchone()
             size_bytes = int(row["size_bytes"]) if row else 0
 
-        limit_mb = _env_int("DB_SIZE_LIMIT_MB", 512)
+        limit_mb = _env_int("DB_SIZE_LIMIT_MB", 5120)
         threshold = _env_int("ARCHIVE_THRESHOLD_PCT", 80)
         limit_bytes = limit_mb * 1024 * 1024
         pct = round(size_bytes / limit_bytes * 100, 1) if limit_bytes else 0
