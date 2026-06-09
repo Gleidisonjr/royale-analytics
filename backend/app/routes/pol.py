@@ -159,7 +159,7 @@ def _get_pol_summary_inner():
                 ROUND(AVG(season_trophies))    AS avg_season_trophies,
                 ROUND(AVG(season_best))        AS avg_season_best,
                 MAX(season_best)               AS max_season_best,
-                ROUND(AVG(wins::float / NULLIF(battle_count, 0) * 100), 1) AS avg_win_rate
+                ROUND(AVG(wins::float / NULLIF(battle_count, 0) * 100)::numeric, 1) AS avg_win_rate
             FROM players
             WHERE pol_last_league > 0
             GROUP BY pol_last_league
