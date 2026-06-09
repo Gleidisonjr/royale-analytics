@@ -139,24 +139,18 @@ def get_pol_summary():
         return {"available": False, "leagues": []}
 
     with engine.connect() as conn:
-        # Tenta DB primeiro
+        # Tenta DB primeiro (query simples — snapshots duplicados são ignorados para summary)
         rows = conn.execute(text("""
             SELECT
                 pol_last_league,
-                COUNT(*)                       AS total_players,
+                COUNT(DISTINCT tag)            AS total_players,
                 ROUND(AVG(trophies))           AS avg_trophies,
                 ROUND(AVG(season_trophies))    AS avg_season_trophies,
                 ROUND(AVG(season_best))        AS avg_season_best,
                 MAX(season_best)               AS max_season_best,
                 ROUND(AVG(wins::float / NULLIF(battle_count, 0) * 100), 1) AS avg_win_rate
-            FROM (
-                SELECT DISTINCT ON (tag)
-                    tag, pol_last_league, trophies, season_trophies,
-                    season_best, wins, battle_count
-                FROM players
-                WHERE pol_last_league > 0
-                ORDER BY tag, collected_at DESC
-            ) latest
+            FROM players
+            WHERE pol_last_league > 0
             GROUP BY pol_last_league
             ORDER BY pol_last_league DESC
         """)).mappings().fetchall()

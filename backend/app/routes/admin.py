@@ -139,6 +139,94 @@ async def trigger_crawl(background: BackgroundTasks):
     return {"status": "started", "message": "Coleta BFS iniciada em background"}
 
 
+@router.post("/vacuum", summary="Executa VACUUM ANALYZE nas tabelas principais para recuperar espaço")
+def vacuum_db():
+    """
+    Recupera espaço em disco liberado por DELETEs.
+    VACUUM ANALYZE é seguro para produção (não bloqueia leituras/escritas).
+    Rode após prune-players ou archive-now para que o espaço seja devolvido ao OS.
+    """
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+
+    before = None
+    after  = None
+    try:
+        with engine.connect() as conn:
+            row = conn.execute(text("SELECT pg_database_size(current_database()) AS s")).mappings().fetchone()
+            before = int(row["s"]) if row else 0
+
+        # VACUUM precisa de conexão fora de transação (isolation_level=AUTOCOMMIT)
+        raw = engine.raw_connection()
+        try:
+            raw.set_isolation_level(0)  # AUTOCOMMIT
+            cur = raw.cursor()
+            cur.execute("VACUUM ANALYZE players")
+            cur.execute("VACUUM ANALYZE battles")
+            cur.execute("VACUUM ANALYZE current_decks")
+            cur.execute("VACUUM ANALYZE visited_players")
+            cur.close()
+        finally:
+            raw.close()
+
+        with engine.connect() as conn:
+            row = conn.execute(text("SELECT pg_database_size(current_database()) AS s")).mappings().fetchone()
+            after = int(row["s"]) if row else 0
+
+        freed_mb = round((before - after) / 1024 / 1024, 1)
+        return {
+            "ok": True,
+            "before_mb": round(before / 1024 / 1024, 1),
+            "after_mb":  round(after  / 1024 / 1024, 1),
+            "freed_mb":  freed_mb,
+        }
+    except Exception as exc:
+        log.exception("[VACUUM] Erro")
+        return {"error": str(exc)}
+
+
+@router.post("/prune-players", summary="Remove snapshots antigos de jogadores (mantém só o mais recente por tag)")
+def prune_players():
+    """
+    A tabela players acumula múltiplos snapshots por jogador (um por coleta).
+    Este endpoint mantém apenas o snapshot mais recente de cada tag, liberando
+    a maior parte do espaço do banco. Rode VACUUM depois para recuperar o disco.
+    """
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+
+    try:
+        with engine.connect() as conn:
+            total_before = conn.execute(text("SELECT COUNT(*) AS n FROM players")).mappings().fetchone()["n"]
+            unique_tags  = conn.execute(text("SELECT COUNT(DISTINCT tag) AS n FROM players")).mappings().fetchone()["n"]
+
+        with engine.begin() as conn:
+            deleted = conn.execute(text("""
+                DELETE FROM players
+                WHERE id NOT IN (
+                    SELECT DISTINCT ON (tag) id
+                    FROM players
+                    ORDER BY tag, collected_at DESC
+                )
+            """)).rowcount
+
+        with engine.connect() as conn:
+            total_after = conn.execute(text("SELECT COUNT(*) AS n FROM players")).mappings().fetchone()["n"]
+
+        log.info("[prune-players] %d snapshots deletados, %d únicos mantidos", deleted, unique_tags)
+        return {
+            "ok":           True,
+            "before":       total_before,
+            "after":        total_after,
+            "deleted":      deleted,
+            "unique_tags":  unique_tags,
+            "note":         "Execute POST /api/admin/vacuum para recuperar o espaço em disco.",
+        }
+    except Exception as exc:
+        log.exception("[prune-players] Erro")
+        return {"error": str(exc)}
+
+
 @router.get("/test-github", summary="Testa conexão com o repositório GitHub de archive")
 def test_github():
     """Verifica token, repo, e tenta upload de arquivo de teste."""
