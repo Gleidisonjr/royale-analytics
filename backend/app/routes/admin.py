@@ -8,7 +8,7 @@ import json
 import logging
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy import text
 
@@ -224,6 +224,82 @@ def prune_players():
         }
     except Exception as exc:
         log.exception("[prune-players] Erro")
+        return {"error": str(exc)}
+
+
+@router.get("/table-sizes", summary="Tamanho de cada tabela e índice no banco")
+def table_sizes():
+    """Mostra quais tabelas e índices estão ocupando mais espaço."""
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            SELECT
+                relname                              AS name,
+                relkind                              AS kind,
+                pg_size_pretty(pg_total_relation_size(oid)) AS total_size,
+                pg_total_relation_size(oid)          AS total_bytes,
+                pg_size_pretty(pg_relation_size(oid))       AS table_size,
+                pg_size_pretty(pg_indexes_size(oid))        AS index_size
+            FROM pg_class
+            WHERE relnamespace = 'public'::regnamespace
+              AND relkind IN ('r','i')
+            ORDER BY pg_total_relation_size(oid) DESC
+            LIMIT 20
+        """)).mappings().fetchall()
+    return [dict(r) for r in rows]
+
+
+@router.post("/emergency-prune", summary="EMERGÊNCIA: deleta batalhas antigas e libera espaço no disco")
+def emergency_prune(days: int = Query(default=30, ge=7, le=365)):
+    """
+    Deleta batalhas mais antigas que `days` dias e executa VACUUM FULL na tabela
+    para devolver o espaço ao sistema operacional (Railway volume).
+    AVISO: VACUUM FULL bloqueia a tabela battles durante a execução (~minutos).
+    """
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+    try:
+        from datetime import datetime, timedelta, timezone
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+
+        with engine.connect() as conn:
+            before_db  = conn.execute(text("SELECT pg_database_size(current_database()) AS s")).mappings().fetchone()["s"]
+            to_delete  = conn.execute(text("SELECT COUNT(*) AS n FROM battles WHERE collected_at < :cutoff"), {"cutoff": cutoff}).mappings().fetchone()["n"]
+            total      = conn.execute(text("SELECT COUNT(*) AS n FROM battles")).mappings().fetchone()["n"]
+
+        with engine.begin() as conn:
+            deleted = conn.execute(text("DELETE FROM battles WHERE collected_at < :cutoff"), {"cutoff": cutoff}).rowcount
+
+        # VACUUM FULL reescreve a tabela e devolve espaço ao OS
+        raw = engine.raw_connection()
+        try:
+            raw.set_isolation_level(0)
+            cur = raw.cursor()
+            cur.execute("VACUUM FULL battles")
+            cur.execute("VACUUM ANALYZE battles")
+            cur.close()
+        finally:
+            raw.close()
+
+        with engine.connect() as conn:
+            after_db    = conn.execute(text("SELECT pg_database_size(current_database()) AS s")).mappings().fetchone()["s"]
+            remaining   = conn.execute(text("SELECT COUNT(*) AS n FROM battles")).mappings().fetchone()["n"]
+
+        freed_mb = round((before_db - after_db) / 1024 / 1024, 1)
+        log.info("[emergency-prune] %d batalhas deletadas (>%d dias), %.1f MB liberados", deleted, days, freed_mb)
+        return {
+            "ok":            True,
+            "cutoff_date":   cutoff.isoformat(),
+            "battles_before": total,
+            "battles_deleted": deleted,
+            "battles_remaining": remaining,
+            "before_mb":     round(before_db / 1024 / 1024, 1),
+            "after_mb":      round(after_db  / 1024 / 1024, 1),
+            "freed_mb":      freed_mb,
+        }
+    except Exception as exc:
+        log.exception("[emergency-prune] Erro")
         return {"error": str(exc)}
 
 
