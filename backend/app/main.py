@@ -23,7 +23,11 @@ async def _reload_cache() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await asyncio.to_thread(cache.load)
+    try:
+        await asyncio.to_thread(cache.load)
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("Cache load falhou no startup (disco cheio?): %s", exc)
 
     refresh = AsyncIOScheduler(timezone="UTC")
     refresh.add_job(
