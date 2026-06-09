@@ -98,16 +98,42 @@ def db_usage_endpoint():
 # ─── Ações de manutenção ───────────────────────────────────────────────────────
 
 @router.post("/archive-now", summary="Arquiva batalhas antigas no GitHub e limpa o banco")
-def archive_now():
+async def archive_now(background: BackgroundTasks):
     """
-    Arquiva manualmente todas as batalhas anteriores à temporada atual no GitHub
-    e as remove do banco. Requer GITHUB_TOKEN e GITHUB_ARCHIVE_REPO configurados.
+    Arquiva em background todas as batalhas anteriores à temporada atual no GitHub
+    e as remove do banco. Retorna imediatamente — acompanhe pelo /ranked-debug ou logs.
+    Requer GITHUB_TOKEN e GITHUB_ARCHIVE_REPO configurados.
     """
     if not is_db_available():
         return {"error": "DB unavailable"}
+
+    import os
+    token = os.getenv("GITHUB_TOKEN", "")
+    repo  = os.getenv("GITHUB_ARCHIVE_REPO", "")
+    if not token or not repo:
+        return {
+            "skipped": True,
+            "reason": "GITHUB_TOKEN ou GITHUB_ARCHIVE_REPO não configurados",
+        }
+
     from app.github_archive import archive_old_battles
-    result = archive_old_battles(engine, before_date=_current_season_start())
-    return result
+    cutoff = _current_season_start()
+
+    async def _run():
+        # archive_old_battles é síncrono — roda em thread separada via loop
+        import asyncio
+        loop = asyncio.get_event_loop()
+        result = await loop.run_in_executor(
+            None, lambda: archive_old_battles(engine, before_date=cutoff)
+        )
+        log.info("[archive-now] Concluído: %s", result)
+
+    background.add_task(_run)
+    return {
+        "status":  "started",
+        "message": f"Archive iniciado em background para batalhas anteriores a {cutoff}. Acompanhe pelos logs do Railway.",
+        "cutoff":  str(cutoff),
+    }
 
 
 @router.post("/trigger-crawl", summary="Dispara uma coleta BFS imediata em background")
