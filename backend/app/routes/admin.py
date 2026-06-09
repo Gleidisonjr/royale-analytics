@@ -250,6 +250,54 @@ def table_sizes():
     return [dict(r) for r in rows]
 
 
+@router.post("/vacuum-full", summary="VACUUM FULL em todas as tabelas principais — recobra espaço de rows deletadas")
+def vacuum_full():
+    """
+    Executa VACUUM FULL em battles, players, current_decks e visited_players.
+    Necessário após grandes DELETEs (archive, prune-players) para devolver
+    espaço real ao OS. Bloqueia cada tabela por alguns minutos.
+    """
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+    try:
+        with engine.connect() as conn:
+            before = conn.execute(text("SELECT pg_database_size(current_database()) AS s")).mappings().fetchone()["s"]
+
+        tables = ["battles", "players", "current_decks", "visited_players", "analytics_cache"]
+        results = {}
+        raw = engine.raw_connection()
+        try:
+            raw.set_isolation_level(0)
+            cur = raw.cursor()
+            for tbl in tables:
+                try:
+                    cur.execute(f"VACUUM FULL ANALYZE {tbl}")
+                    results[tbl] = "ok"
+                    log.info("[vacuum-full] %s concluído", tbl)
+                except Exception as exc:
+                    results[tbl] = str(exc)
+                    log.warning("[vacuum-full] %s falhou: %s", tbl, exc)
+            cur.close()
+        finally:
+            raw.close()
+
+        with engine.connect() as conn:
+            after = conn.execute(text("SELECT pg_database_size(current_database()) AS s")).mappings().fetchone()["s"]
+
+        freed_mb = round((before - after) / 1024 / 1024, 1)
+        log.info("[vacuum-full] %.1f MB liberados", freed_mb)
+        return {
+            "ok": True,
+            "before_mb": round(before / 1024 / 1024, 1),
+            "after_mb":  round(after  / 1024 / 1024, 1),
+            "freed_mb":  freed_mb,
+            "tables":    results,
+        }
+    except Exception as exc:
+        log.exception("[vacuum-full] Erro")
+        return {"error": str(exc)}
+
+
 @router.post("/emergency-prune", summary="EMERGÊNCIA: deleta batalhas antigas e libera espaço no disco")
 def emergency_prune(days: int = Query(default=30, ge=7, le=365)):
     """
