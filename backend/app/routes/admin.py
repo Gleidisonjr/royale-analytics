@@ -1,5 +1,5 @@
 """
-Admin endpoints — export e diagnóstico interno.
+Admin endpoints — export, diagnóstico e manutenção interna.
 """
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import json
 import logging
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks
 from fastapi.responses import StreamingResponse
 from sqlalchemy import text
 
@@ -25,9 +25,11 @@ def _current_season_start() -> date:
     return first + timedelta(days=offset)
 
 
-@router.get("/export/battles", summary="Exporta batalhas da temporada atual em NDJSON comprimido")
+# ─── Export streaming ──────────────────────────────────────────────────────────
+
+@router.get("/export/battles", summary="Exporta batalhas em NDJSON.GZ")
 def export_battles():
-    """Stream de batalhas em NDJSON.GZ — use para arquivar a temporada antes do reset."""
+    """Stream de todas as batalhas em NDJSON.GZ — use para backup manual."""
     if not is_db_available():
         return {"error": "DB unavailable"}
 
@@ -68,6 +70,8 @@ def export_battles():
     )
 
 
+# ─── Informações ───────────────────────────────────────────────────────────────
+
 @router.get("/season-info", summary="Info da temporada atual e contagem de batalhas")
 def season_info():
     season_start = _current_season_start()
@@ -82,40 +86,99 @@ def season_info():
     }
 
 
-@router.get("/ranked-debug", summary="Diagnóstico do modo rankeado: contagem de jogadores + teste de endpoint da API")
+@router.get("/db-usage", summary="Uso atual do banco de dados (tamanho vs. limite)")
+def db_usage_endpoint():
+    """Retorna tamanho do banco em MB, % de uso e se precisa de archive."""
+    if not is_db_available():
+        return {"available": False}
+    from app.github_archive import get_db_usage
+    return get_db_usage(engine)
+
+
+# ─── Ações de manutenção ───────────────────────────────────────────────────────
+
+@router.post("/archive-now", summary="Arquiva batalhas antigas no GitHub e limpa o banco")
+def archive_now():
+    """
+    Arquiva manualmente todas as batalhas anteriores à temporada atual no GitHub
+    e as remove do banco. Requer GITHUB_TOKEN e GITHUB_ARCHIVE_REPO configurados.
+    """
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+    from app.github_archive import archive_old_battles
+    result = archive_old_battles(engine, before_date=_current_season_start())
+    return result
+
+
+@router.post("/trigger-crawl", summary="Dispara uma coleta BFS imediata em background")
+async def trigger_crawl(background: BackgroundTasks):
+    """Inicia uma coleta BFS sem esperar o próximo ciclo do scheduler."""
+    from app.scheduler import _crawl_job
+    background.add_task(_crawl_job)
+    return {"status": "started", "message": "Coleta BFS iniciada em background"}
+
+
+@router.post("/refresh-pol", summary="Atualiza o cache do leaderboard PoL da Supercell API")
+async def refresh_pol(background: BackgroundTasks):
+    """
+    Busca os rankings PoL atuais diretamente da Supercell API e salva em analytics_cache.
+    O leaderboard da aba Ranqueado começa a servir esses dados imediatamente.
+    """
+    from app.scheduler import _pol_cache_refresh_job
+    background.add_task(_pol_cache_refresh_job)
+    return {"status": "started", "message": "Refresh do leaderboard PoL iniciado em background"}
+
+
+# ─── Diagnóstico ───────────────────────────────────────────────────────────────
+
+@router.get("/ranked-debug", summary="Diagnóstico do modo rankeado: DB + teste de API")
 async def ranked_debug():
     """
     Retorna:
     - Quantos jogadores no DB têm pol_last_league > 0
     - Distribuição de pol_last_league
-    - Resultado de uma chamada de teste ao endpoint da API ranqueada
+    - Resultado de chamadas de teste ao endpoint da API ranqueada
+    - Uso atual do banco
     """
-    import os, httpx
+    import os
+    import httpx
 
     db_stats: dict = {"available": False}
     if is_db_available():
         with engine.connect() as conn:
-            total = conn.execute(text("SELECT COUNT(*) AS n FROM players")).mappings().fetchone()
+            total  = conn.execute(text("SELECT COUNT(*) AS n FROM players")).mappings().fetchone()
             ranked = conn.execute(text("SELECT COUNT(*) AS n FROM players WHERE pol_last_league > 0")).mappings().fetchone()
-            dist = conn.execute(text(
+            dist   = conn.execute(text(
                 "SELECT pol_last_league, COUNT(*) AS n FROM players GROUP BY pol_last_league ORDER BY pol_last_league DESC LIMIT 20"
             )).mappings().fetchall()
+            cache_row = conn.execute(text(
+                "SELECT computed_at, battles_count FROM analytics_cache WHERE key = 'pol_live_leaderboard'"
+            )).mappings().fetchone()
+
+        from app.github_archive import get_db_usage
+        usage = get_db_usage(engine)
+
         db_stats = {
-            "available": True,
-            "total_players": total["n"] if total else 0,
-            "ranked_players": ranked["n"] if ranked else 0,
+            "available":          True,
+            "total_players":      total["n"] if total else 0,
+            "ranked_players":     ranked["n"] if ranked else 0,
             "league_distribution": [{"league": r["pol_last_league"], "count": r["n"]} for r in dist],
+            "pol_live_cache":     {
+                "exists":     cache_row is not None,
+                "fetched_at": cache_row["computed_at"].isoformat() if cache_row and cache_row["computed_at"] else None,
+                "total":      cache_row["battles_count"] if cache_row else 0,
+            },
+            "db_usage": usage,
         }
 
-    # Testa o endpoint de ranked da Supercell API
     api_results: dict = {}
-    token = os.getenv("ROYALE_API_TOKEN", "")
-    base  = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
+    token   = os.getenv("ROYALE_API_TOKEN", "")
+    base    = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
     headers = {"Authorization": f"Bearer {token}"}
 
     endpoints_to_try = [
         f"{base}/locations/global/pathoflegend/players?limit=5",
-        f"{base}/locations/57000038/pathoflegend/players?limit=5",  # Brasil
+        f"{base}/locations/57000038/pathoflegend/players?limit=5",
         f"{base}/locations/global/rankings/players?limit=5",
     ]
 
@@ -124,9 +187,9 @@ async def ranked_debug():
             try:
                 r = await client.get(url, headers=headers)
                 api_results[url] = {
-                    "status": r.status_code,
+                    "status":      r.status_code,
                     "items_count": len(r.json().get("items", [])) if r.status_code == 200 else None,
-                    "sample": r.json().get("items", [])[:1] if r.status_code == 200 else r.text[:200],
+                    "sample":      r.json().get("items", [])[:1] if r.status_code == 200 else r.text[:200],
                 }
             except Exception as e:
                 api_results[url] = {"error": str(e)}

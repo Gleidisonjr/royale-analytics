@@ -455,8 +455,11 @@ export interface ElixirAdvantage {
 }
 
 export const adminApi = {
-  rankedDebug: () =>
-    api.get<any>("/api/admin/ranked-debug").then(r => r.data),
+  rankedDebug:  () => api.get<any>("/api/admin/ranked-debug").then(r => r.data),
+  dbUsage:      () => api.get<any>("/api/admin/db-usage").then(r => r.data),
+  archiveNow:   () => api.post<any>("/api/admin/archive-now").then(r => r.data),
+  triggerCrawl: () => api.post<any>("/api/admin/trigger-crawl").then(r => r.data),
+  refreshPol:   () => api.post<any>("/api/admin/refresh-pol").then(r => r.data),
 };
 
 export const polApi = {

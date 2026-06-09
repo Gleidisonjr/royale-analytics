@@ -52,6 +52,68 @@ def _safe(val):
     return val
 
 
+def _get_pol_live_cache(conn) -> list[dict] | None:
+    """Lê o cache do leaderboard PoL do analytics_cache. Retorna None se inexistente."""
+    try:
+        row = conn.execute(text(
+            "SELECT data FROM analytics_cache WHERE key = 'pol_live_leaderboard'"
+        )).mappings().fetchone()
+        if row and row["data"]:
+            d = row["data"]
+            return d.get("players", []) if isinstance(d, dict) else None
+    except Exception:
+        pass
+    return None
+
+
+def _infer_league(pol_trophies: int) -> int:
+    """Infere o league a partir dos troféus PoL quando leagueNumber não está disponível."""
+    if pol_trophies >= 9000:  return 7  # Campeão Supremo
+    if pol_trophies >= 8000:  return 6  # Campeão Real
+    if pol_trophies >= 7000:  return 5  # Grande Campeão
+    if pol_trophies >= 6000:  return 4  # Campeão
+    if pol_trophies >= 5000:  return 3  # Master III
+    if pol_trophies >= 4000:  return 2  # Master II
+    return 1                             # Master I
+
+
+def _map_cache_player(p: dict, rank: int) -> dict:
+    """Mapeia um item do cache live para o formato PolPlayer."""
+    lg      = p.get("pol_last_league") or _infer_league(p.get("pol_trophies", 0))
+    best_lg = p.get("pol_best_league") or lg
+    return {
+        "rank":                rank,
+        "tag":                 p.get("tag", ""),
+        "name":                p.get("name", ""),
+        "trophies":            p.get("pol_trophies", 0),
+        "exp_level":           p.get("exp_level", 0),
+        "wins":                0,
+        "losses":              0,
+        "battle_count":        0,
+        "win_rate":            0.0,
+        "arena_name":          None,
+        "clan_tag":            p.get("clan_tag"),
+        "clan_name":           p.get("clan_name"),
+        "best_trophies":       p.get("pol_trophies", 0),
+        "three_crown_wins":    0,
+        "pol_last_league":     lg,
+        "pol_last_league_name": POL_LEAGUE_NAMES.get(lg, f"Liga {lg}"),
+        "pol_tier":            POL_LEAGUE_TIER.get(lg, ""),
+        "pol_best_league":     best_lg,
+        "pol_best_league_name": POL_LEAGUE_NAMES.get(best_lg, ""),
+        "pol_best_trophies":   p.get("pol_best_trophies"),
+        "season_trophies":     p.get("pol_trophies"),
+        "season_best":         p.get("pol_trophies"),
+        "cards_total":         None,
+        "cards_maxed":         None,
+        "favourite_card_id":   None,
+        "favourite_card_name": None,
+        "favourite_card_icon": "",
+        "deck_cards":          [],
+        "deck_elixir":         None,
+    }
+
+
 def _enrich_deck(card_ids: list, card_names: list, ref: dict) -> list:
     result = []
     for i, cid in enumerate(card_ids):
@@ -72,11 +134,12 @@ def _enrich_deck(card_ids: list, card_names: list, ref: dict) -> list:
 
 @router.get("/summary")
 def get_pol_summary():
-    """Aggregate stats per PoL league from the players table."""
+    """Aggregate stats per PoL league. Usa cache live quando DB não tem dados ranqueados."""
     if not is_db_available():
         return {"available": False, "leagues": []}
 
     with engine.connect() as conn:
+        # Tenta DB primeiro
         rows = conn.execute(text("""
             SELECT
                 pol_last_league,
@@ -86,35 +149,68 @@ def get_pol_summary():
                 ROUND(AVG(season_best))        AS avg_season_best,
                 MAX(season_best)               AS max_season_best,
                 ROUND(AVG(wins::float / NULLIF(battle_count, 0) * 100), 1) AS avg_win_rate
-            FROM players
-            WHERE pol_last_league > 0
+            FROM (
+                SELECT DISTINCT ON (tag)
+                    tag, pol_last_league, trophies, season_trophies,
+                    season_best, wins, battle_count
+                FROM players
+                WHERE pol_last_league > 0
+                ORDER BY tag, collected_at DESC
+            ) latest
             GROUP BY pol_last_league
             ORDER BY pol_last_league DESC
         """)).mappings().fetchall()
 
-    total_ranked = sum(r["total_players"] for r in rows)
+        if not rows:
+            # Fallback: resumo a partir do cache live
+            cached = _get_pol_live_cache(conn)
+            if not cached:
+                return {"available": False, "leagues": [], "source": "no_data"}
 
+            from collections import Counter
+            league_counts: Counter = Counter()
+            league_trophies: dict[int, list] = {}
+            for p in cached:
+                lg = p.get("pol_last_league") or _infer_league(p.get("pol_trophies", 0))
+                league_counts[lg] += 1
+                league_trophies.setdefault(lg, []).append(p.get("pol_trophies", 0))
+
+            total_ranked = len(cached)
+            leagues = []
+            for lg, count in sorted(league_counts.items(), reverse=True):
+                troph = league_trophies[lg]
+                leagues.append({
+                    "league":              lg,
+                    "league_name":         POL_LEAGUE_NAMES.get(lg, f"Liga {lg}"),
+                    "tier":                POL_LEAGUE_TIER.get(lg, ""),
+                    "total_players":       count,
+                    "pct":                 round(count / total_ranked * 100, 1),
+                    "avg_trophies":        round(sum(troph) / len(troph)) if troph else None,
+                    "avg_season_trophies": None,
+                    "avg_season_best":     None,
+                    "max_season_best":     max(troph) if troph else None,
+                    "avg_win_rate":        None,
+                })
+            return {"available": True, "total_ranked": total_ranked, "leagues": leagues, "source": "live_cache"}
+
+    total_ranked = sum(r["total_players"] for r in rows)
     leagues = []
     for r in rows:
         lg = r["pol_last_league"]
         leagues.append({
-            "league":            lg,
-            "league_name":       POL_LEAGUE_NAMES.get(lg, f"Liga {lg}"),
-            "tier":              POL_LEAGUE_TIER.get(lg, ""),
-            "total_players":     r["total_players"],
-            "pct":               round(r["total_players"] / total_ranked * 100, 1) if total_ranked else 0,
-            "avg_trophies":      _safe(r["avg_trophies"]),
+            "league":              lg,
+            "league_name":         POL_LEAGUE_NAMES.get(lg, f"Liga {lg}"),
+            "tier":                POL_LEAGUE_TIER.get(lg, ""),
+            "total_players":       r["total_players"],
+            "pct":                 round(r["total_players"] / total_ranked * 100, 1) if total_ranked else 0,
+            "avg_trophies":        _safe(r["avg_trophies"]),
             "avg_season_trophies": _safe(r["avg_season_trophies"]),
-            "avg_season_best":   _safe(r["avg_season_best"]),
-            "max_season_best":   _safe(r["max_season_best"]),
-            "avg_win_rate":      _safe(r["avg_win_rate"]),
+            "avg_season_best":     _safe(r["avg_season_best"]),
+            "max_season_best":     _safe(r["max_season_best"]),
+            "avg_win_rate":        _safe(r["avg_win_rate"]),
         })
 
-    return {
-        "available":     True,
-        "total_ranked":  total_ranked,
-        "leagues":       leagues,
-    }
+    return {"available": True, "total_ranked": total_ranked, "leagues": leagues, "source": "db"}
 
 
 # ─── /pol/leaderboard ─────────────────────────────────────────────────────────
@@ -125,20 +221,27 @@ def get_pol_leaderboard(
     limit:   int = Query(50,  ge=1,  le=200),
     offset:  int = Query(0,   ge=0),
 ):
-    """Ranked player leaderboard sorted by (pol_last_league DESC, season_best DESC)."""
+    """
+    Leaderboard ranqueado. Prioridade:
+    1. Tabela players (snapshot mais recente por jogador, pol_last_league > 0)
+    2. Cache live da Supercell API (analytics_cache key=pol_live_leaderboard)
+    """
     if not is_db_available():
         return {"available": False, "players": [], "total": 0}
 
+    # ── Filtro de tier ────────────────────────────────────────────────────────
     params: dict = {"limit": limit, "offset": offset}
-    league_filter = ""
+    league_filter_sql = ""
+    tier_leagues: list[int] = []
     if tier and tier in POL_TIER_LEAGUES:
-        leagues = POL_TIER_LEAGUES[tier]
-        placeholders = ", ".join(f":lg{i}" for i in range(len(leagues)))
-        league_filter = f"AND pol_last_league IN ({placeholders})"
-        for i, lg in enumerate(leagues):
+        tier_leagues = POL_TIER_LEAGUES[tier]
+        placeholders = ", ".join(f":lg{i}" for i in range(len(tier_leagues)))
+        league_filter_sql = f"AND pol_last_league IN ({placeholders})"
+        for i, lg in enumerate(tier_leagues):
             params[f"lg{i}"] = lg
 
     with engine.connect() as conn:
+        # ── Fonte 1: players table (latest snapshot por tag, sem duplicatas) ──
         rows = conn.execute(text(f"""
             SELECT
                 tag, name, trophies, exp_level,
@@ -150,64 +253,93 @@ def get_pol_leaderboard(
                 cards_total, cards_maxed,
                 favourite_card_id, favourite_card_name,
                 current_deck_ids, current_deck_names, current_deck_elixir
-            FROM players
-            WHERE pol_last_league > 0
-              {league_filter}
+            FROM (
+                SELECT DISTINCT ON (tag) *
+                FROM players
+                WHERE pol_last_league > 0
+                  {league_filter_sql}
+                ORDER BY tag, collected_at DESC
+            ) latest
             ORDER BY pol_last_league DESC, season_best DESC, trophies DESC
             LIMIT :limit OFFSET :offset
         """), params).mappings().fetchall()
 
         count_row = conn.execute(text(f"""
-            SELECT COUNT(*) AS n FROM players
-            WHERE pol_last_league > 0 {league_filter}
+            SELECT COUNT(DISTINCT tag) AS n
+            FROM players
+            WHERE pol_last_league > 0 {league_filter_sql}
         """), {k: v for k, v in params.items() if k not in ("limit", "offset")}).mappings().fetchone()
 
+        db_total = count_row["n"] if count_row else 0
+
+        # ── Fonte 2: cache live (fallback quando DB não tem dados ranqueados) ──
+        if not rows:
+            cached = _get_pol_live_cache(conn)
+            if not cached:
+                return {"available": False, "players": [], "total": 0, "source": "no_data"}
+
+            # Filtra por tier se necessário
+            if tier_leagues:
+                def _matches_tier(p: dict) -> bool:
+                    lg = p.get("pol_last_league") or _infer_league(p.get("pol_trophies", 0))
+                    return lg in tier_leagues
+                cached = [p for p in cached if _matches_tier(p)]
+
+            total  = len(cached)
+            page   = cached[offset : offset + limit]
+            players_out = [
+                _map_cache_player(p, offset + i + 1)
+                for i, p in enumerate(page)
+            ]
+            return {"available": True, "total": total, "players": players_out, "source": "live_cache"}
+
+    # ── Formata dados do DB ───────────────────────────────────────────────────
     ref = cache.cards_ref
     players_out = []
     for i, r in enumerate(rows):
         deck_ids   = list(r["current_deck_ids"]   or [])
         deck_names = list(r["current_deck_names"] or [])
         deck_cards = _enrich_deck(deck_ids, deck_names, ref)
-
-        lg = r["pol_last_league"] or 0
+        lg       = r["pol_last_league"] or 0
         win_rate = (r["wins"] / r["battle_count"] * 100) if r["battle_count"] else 0
 
         players_out.append({
-            "rank":              offset + i + 1,
-            "tag":               r["tag"],
-            "name":              r["name"],
-            "trophies":          r["trophies"],
-            "exp_level":         r["exp_level"],
-            "wins":              r["wins"],
-            "losses":            r["losses"],
-            "battle_count":      r["battle_count"],
-            "win_rate":          round(win_rate, 1),
-            "arena_name":        r["arena_name"],
-            "clan_tag":          r["clan_tag"],
-            "clan_name":         r["clan_name"],
-            "best_trophies":     r["best_trophies"],
-            "three_crown_wins":  r["three_crown_wins"],
-            "pol_last_league":   lg,
+            "rank":                offset + i + 1,
+            "tag":                 r["tag"],
+            "name":                r["name"],
+            "trophies":            r["trophies"],
+            "exp_level":           r["exp_level"],
+            "wins":                r["wins"],
+            "losses":              r["losses"],
+            "battle_count":        r["battle_count"],
+            "win_rate":            round(win_rate, 1),
+            "arena_name":          r["arena_name"],
+            "clan_tag":            r["clan_tag"],
+            "clan_name":           r["clan_name"],
+            "best_trophies":       r["best_trophies"],
+            "three_crown_wins":    r["three_crown_wins"],
+            "pol_last_league":     lg,
             "pol_last_league_name": POL_LEAGUE_NAMES.get(lg, ""),
-            "pol_tier":          POL_LEAGUE_TIER.get(lg, ""),
-            "pol_best_league":   r["pol_best_league"],
+            "pol_tier":            POL_LEAGUE_TIER.get(lg, ""),
+            "pol_best_league":     r["pol_best_league"],
             "pol_best_league_name": POL_LEAGUE_NAMES.get(r["pol_best_league"] or 0, ""),
-            "pol_best_trophies": r["pol_best_trophies"],
-            "season_trophies":   r["season_trophies"],
-            "season_best":       r["season_best"],
-            "cards_total":       r["cards_total"],
-            "cards_maxed":       r["cards_maxed"],
+            "pol_best_trophies":   r["pol_best_trophies"],
+            "season_trophies":     r["season_trophies"],
+            "season_best":         r["season_best"],
+            "cards_total":         r["cards_total"],
+            "cards_maxed":         r["cards_maxed"],
             "favourite_card_id":   r["favourite_card_id"],
             "favourite_card_name": r["favourite_card_name"],
             "favourite_card_icon": ref.get(str(r["favourite_card_id"] or ""), {}).get("iconUrl", ""),
-            "deck_cards":        deck_cards,
-            "deck_elixir":       _safe(r["current_deck_elixir"]),
+            "deck_cards":          deck_cards,
+            "deck_elixir":         _safe(r["current_deck_elixir"]),
         })
 
     return {
         "available": True,
-        "total":     count_row["n"] if count_row else 0,
+        "total":     db_total,
         "players":   players_out,
+        "source":    "db",
     }
 
 
