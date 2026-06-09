@@ -3,8 +3,11 @@ Path of Legends (PoL) — endpoints for the ranked mode leaderboard and stats.
 Data source: `players` table (pol_last_league, pol_best_league, season_trophies…)
              `current_decks` table (live deck snapshots with pol_league)
 """
+import logging
 import math
 from typing import Optional
+
+log = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Query
 from sqlalchemy import text
@@ -135,6 +138,14 @@ def _enrich_deck(card_ids: list, card_names: list, ref: dict) -> list:
 @router.get("/summary")
 def get_pol_summary():
     """Aggregate stats per PoL league. Usa cache live quando DB não tem dados ranqueados."""
+    try:
+        return _get_pol_summary_inner()
+    except Exception as exc:
+        log.exception("[pol/summary] Erro")
+        return {"available": False, "leagues": [], "error": str(exc)}
+
+
+def _get_pol_summary_inner():
     if not is_db_available():
         return {"available": False, "leagues": []}
 
