@@ -176,8 +176,8 @@ function PlayerModal({ tag, onClose }: { tag: string; onClose: () => void }) {
                 )}
               </div>
               <div className="text-right flex-shrink-0">
-                <p className="text-[20px] font-bold" style={{ color: "var(--purple)" }}>{data.trophies.toLocaleString()}</p>
-                <p className="text-[11px]" style={{ color: "var(--text-3)" }}>troféus</p>
+                <p className="text-[20px] font-bold" style={{ color: "var(--purple)" }}>{data.trophies > 0 ? data.trophies.toLocaleString() : `#${data.rank}`}</p>
+                <p className="text-[11px]" style={{ color: "var(--text-3)" }}>{data.trophies > 0 ? "troféus" : "ranking global"}</p>
               </div>
             </div>
 
@@ -429,10 +429,10 @@ function LeaderboardTab({
                 <LeagueBadge name={p.pol_last_league_name} tier={p.pol_tier} />
               </td>
               <td className="px-3 py-3 font-semibold" style={{ color: "var(--text-1)" }}>
-                {p.season_best?.toLocaleString() ?? "—"}
+                {p.season_best > 0 ? p.season_best.toLocaleString() : "—"}
               </td>
               <td className="px-3 py-3" style={{ color: "var(--text-2)" }}>
-                {p.trophies.toLocaleString()}
+                {p.trophies > 0 ? p.trophies.toLocaleString() : "—"}
               </td>
               <td className="px-3 py-3">
                 <span style={{ color: p.win_rate >= 55 ? "var(--green)" : p.win_rate < 45 ? "var(--red)" : "var(--amber)" }}
