@@ -98,11 +98,13 @@ def db_usage_endpoint():
 # ─── Ações de manutenção ───────────────────────────────────────────────────────
 
 @router.post("/archive-now", summary="Arquiva batalhas antigas no GitHub e limpa o banco")
-async def archive_now(background: BackgroundTasks):
+async def archive_now(
+    background: BackgroundTasks,
+    before_date: str | None = Query(None, description="Corte ISO YYYY-MM-DD. Padrão: hoje - 7 dias"),
+):
     """
-    Arquiva em background todas as batalhas anteriores à temporada atual no GitHub
-    e as remove do banco. Retorna imediatamente — acompanhe pelo /ranked-debug ou logs.
-    Requer GITHUB_TOKEN e GITHUB_ARCHIVE_REPO configurados.
+    Arquiva batalhas anteriores a before_date no GitHub (NDJSON.GZ por semana ISO)
+    e as remove do banco. Retorna imediatamente — acompanhe pelos logs do Railway.
     """
     if not is_db_available():
         return {"error": "DB unavailable"}
@@ -111,13 +113,17 @@ async def archive_now(background: BackgroundTasks):
     token = os.getenv("GITHUB_TOKEN", "")
     repo  = os.getenv("GITHUB_ARCHIVE_REPO", "")
     if not token or not repo:
-        return {
-            "skipped": True,
-            "reason": "GITHUB_TOKEN ou GITHUB_ARCHIVE_REPO não configurados",
-        }
+        return {"skipped": True, "reason": "GITHUB_TOKEN ou GITHUB_ARCHIVE_REPO não configurados"}
+
+    if before_date:
+        try:
+            cutoff = date.fromisoformat(before_date)
+        except ValueError:
+            return {"error": f"before_date inválido: {before_date!r} — use YYYY-MM-DD"}
+    else:
+        cutoff = date.today() - timedelta(days=7)
 
     from app.github_archive import archive_old_battles
-    cutoff = _current_season_start()
 
     def _run():
         result = archive_old_battles(engine, before_date=cutoff)
@@ -126,7 +132,7 @@ async def archive_now(background: BackgroundTasks):
     background.add_task(_run)
     return {
         "status":  "started",
-        "message": f"Archive iniciado em background para batalhas anteriores a {cutoff}. Acompanhe pelos logs do Railway.",
+        "message": f"Archive em background para batalhas anteriores a {cutoff}.",
         "cutoff":  str(cutoff),
     }
 

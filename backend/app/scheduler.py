@@ -58,8 +58,8 @@ async def _crawl_job() -> None:
 
 async def _rolling_archive_job() -> None:
     """
-    Arquiva batalhas com mais de 30 dias no GitHub (NDJSON.GZ por semana ISO)
-    e remove do banco, mantendo sempre uma janela móvel de 30 dias no PostgreSQL.
+    Arquiva batalhas com mais de 7 dias no GitHub (NDJSON.GZ por semana ISO)
+    e remove do banco, mantendo sempre uma janela móvel de 7 dias no PostgreSQL.
     Roda diariamente às 3h UTC.
     """
     from db.database import engine, is_db_available
@@ -68,7 +68,7 @@ async def _rolling_archive_job() -> None:
     if not is_db_available():
         return
 
-    cutoff = date.today() - timedelta(days=30)
+    cutoff = date.today() - timedelta(days=7)
     log.info("[Archive] Iniciando archive de batalhas anteriores a %s", cutoff)
 
     # ── 1. Arquiva no GitHub (semanas completas) ──────────────────────────────
