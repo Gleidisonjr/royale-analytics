@@ -255,8 +255,8 @@ def get_pol_leaderboard(
                     return lg in tier_leagues
                 cached = [p for p in cached if _matches_tier(p)]
 
-            # Ordena por pol_trophies DESC (ranking real do jogo)
-            cached.sort(key=lambda p: p.get("pol_trophies", 0), reverse=True)
+            # Ordena por liga DESC, rank ASC (ranking real do novo sistema PoL)
+            cached.sort(key=lambda p: (-p.get("pol_last_league", 0), p.get("rank", 9999)))
 
             # Monta lookup de stats do DB para enriquecer jogadores do cache live
             tags_page = [p["tag"] for p in cached[offset : offset + limit]]
@@ -266,7 +266,7 @@ def get_pol_leaderboard(
                 tag_params = {f"t{i}": t for i, t in enumerate(tags_page)}
                 db_rows = conn.execute(text(f"""
                     SELECT DISTINCT ON (tag)
-                        tag, wins, losses, battle_count, arena_name,
+                        tag, trophies, best_trophies, wins, losses, battle_count, arena_name,
                         cards_total, cards_maxed, favourite_card_id, favourite_card_name,
                         current_deck_ids, current_deck_names, current_deck_elixir
                     FROM players
@@ -285,6 +285,8 @@ def get_pol_leaderboard(
                 # Enriquece com dados do DB quando disponível
                 db = db_stats.get(p.get("tag", ""))
                 if db:
+                    mp["trophies"]     = db["trophies"]
+                    mp["best_trophies"]= db["best_trophies"]
                     mp["wins"]         = db["wins"]
                     mp["losses"]       = db["losses"]
                     mp["battle_count"] = db["battle_count"]
