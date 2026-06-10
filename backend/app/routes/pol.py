@@ -228,8 +228,8 @@ def get_pol_leaderboard(
 ):
     """
     Leaderboard ranqueado. Prioridade:
-    1. Tabela players (snapshot mais recente por jogador, pol_last_league > 0)
-    2. Cache live da Supercell API (analytics_cache key=pol_live_leaderboard)
+    1. Cache live da Supercell API (analytics_cache key=pol_live_leaderboard) — ranking real
+    2. Tabela players (fallback quando cache live está vazio)
     """
     if not is_db_available():
         return {"available": False, "players": [], "total": 0}
@@ -246,7 +246,64 @@ def get_pol_leaderboard(
             params[f"lg{i}"] = lg
 
     with engine.connect() as conn:
-        # ── Fonte 1: players table (latest snapshot por tag, sem duplicatas) ──
+        # ── Fonte 1: cache live (ranking real da Supercell API) ───────────────
+        cached = _get_pol_live_cache(conn)
+        if cached:
+            if tier_leagues:
+                def _matches_tier(p: dict) -> bool:
+                    lg = p.get("pol_last_league") or _infer_league(p.get("pol_trophies", 0))
+                    return lg in tier_leagues
+                cached = [p for p in cached if _matches_tier(p)]
+
+            # Ordena por pol_trophies DESC (ranking real do jogo)
+            cached.sort(key=lambda p: p.get("pol_trophies", 0), reverse=True)
+
+            # Monta lookup de stats do DB para enriquecer jogadores do cache live
+            tags_page = [p["tag"] for p in cached[offset : offset + limit]]
+            db_stats: dict[str, dict] = {}
+            if tags_page:
+                placeholders = ", ".join(f":t{i}" for i in range(len(tags_page)))
+                tag_params = {f"t{i}": t for i, t in enumerate(tags_page)}
+                db_rows = conn.execute(text(f"""
+                    SELECT DISTINCT ON (tag)
+                        tag, wins, losses, battle_count, arena_name,
+                        cards_total, cards_maxed, favourite_card_id, favourite_card_name,
+                        current_deck_ids, current_deck_names, current_deck_elixir
+                    FROM players
+                    WHERE tag IN ({placeholders})
+                    ORDER BY tag, collected_at DESC
+                """), tag_params).mappings().fetchall()
+                for r in db_rows:
+                    db_stats[r["tag"]] = dict(r)
+
+            ref = cache.cards_ref
+            total = len(cached)
+            page  = cached[offset : offset + limit]
+            players_out = []
+            for i, p in enumerate(page):
+                mp = _map_cache_player(p, offset + i + 1)
+                # Enriquece com dados do DB quando disponível
+                db = db_stats.get(p.get("tag", ""))
+                if db:
+                    mp["wins"]         = db["wins"]
+                    mp["losses"]       = db["losses"]
+                    mp["battle_count"] = db["battle_count"]
+                    mp["win_rate"]     = round(db["wins"] / db["battle_count"] * 100, 1) if db["battle_count"] else 0.0
+                    mp["arena_name"]   = db["arena_name"]
+                    mp["cards_total"]  = db["cards_total"]
+                    mp["cards_maxed"]  = db["cards_maxed"]
+                    mp["favourite_card_id"]   = db["favourite_card_id"]
+                    mp["favourite_card_name"] = db["favourite_card_name"]
+                    mp["favourite_card_icon"] = ref.get(str(db["favourite_card_id"] or ""), {}).get("iconUrl", "")
+                    deck_ids   = list(db["current_deck_ids"]   or [])
+                    deck_names = list(db["current_deck_names"] or [])
+                    mp["deck_cards"] = _enrich_deck(deck_ids, deck_names, ref)
+                    mp["deck_elixir"] = _safe(db["current_deck_elixir"])
+                players_out.append(mp)
+
+            return {"available": True, "total": total, "players": players_out, "source": "live_cache"}
+
+        # ── Fonte 2: players table (fallback quando cache live está vazio) ───
         rows = conn.execute(text(f"""
             SELECT
                 tag, name, trophies, exp_level,
@@ -277,26 +334,8 @@ def get_pol_leaderboard(
 
         db_total = count_row["n"] if count_row else 0
 
-        # ── Fonte 2: cache live (fallback quando DB não tem dados ranqueados) ──
         if not rows:
-            cached = _get_pol_live_cache(conn)
-            if not cached:
-                return {"available": False, "players": [], "total": 0, "source": "no_data"}
-
-            # Filtra por tier se necessário
-            if tier_leagues:
-                def _matches_tier(p: dict) -> bool:
-                    lg = p.get("pol_last_league") or _infer_league(p.get("pol_trophies", 0))
-                    return lg in tier_leagues
-                cached = [p for p in cached if _matches_tier(p)]
-
-            total  = len(cached)
-            page   = cached[offset : offset + limit]
-            players_out = [
-                _map_cache_player(p, offset + i + 1)
-                for i, p in enumerate(page)
-            ]
-            return {"available": True, "total": total, "players": players_out, "source": "live_cache"}
+            return {"available": False, "players": [], "total": 0, "source": "no_data"}
 
     # ── Formata dados do DB ───────────────────────────────────────────────────
     ref = cache.cards_ref
