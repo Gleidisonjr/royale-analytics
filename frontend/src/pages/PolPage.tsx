@@ -176,8 +176,8 @@ function PlayerModal({ tag, onClose }: { tag: string; onClose: () => void }) {
                 )}
               </div>
               <div className="text-right flex-shrink-0">
-                <p className="text-[20px] font-bold" style={{ color: "var(--purple)" }}>{data.trophies > 0 ? data.trophies.toLocaleString() : `#${data.rank}`}</p>
-                <p className="text-[11px]" style={{ color: "var(--text-3)" }}>{data.trophies > 0 ? "troféus" : "ranking global"}</p>
+                <p className="text-[20px] font-bold" style={{ color: "var(--purple)" }}>{data.trophies > 0 ? data.trophies.toLocaleString() : "—"}</p>
+                <p className="text-[11px]" style={{ color: "var(--text-3)" }}>troféus</p>
               </div>
             </div>
 
