@@ -212,54 +212,44 @@ def _rows_to_ndjson_gz(rows) -> bytes:
 
 def archive_old_battles(engine, before_date: date) -> dict:
     """
-    Exporta para GitHub todas as batalhas anteriores a `before_date` (agrupadas por semana ISO)
-    e as deleta do banco após upload bem-sucedido.
+    Exporta para GitHub batalhas anteriores a `before_date` em chunks DIÁRIOS e as
+    deleta do banco. Chunks diários ficam abaixo de ~50 MB gz, dentro do limite
+    de 100 MB da GitHub Contents API (ao contrário de chunks semanais que >100 MB).
 
-    Usa chunking semanal para manter os arquivos < 25 MB comprimidos.
-    Só arquiva semanas COMPLETAS (week_end <= before_date) para evitar dados parciais.
-
-    Retorna estatísticas do processo.
+    Estrutura: data/battles/{ano}/{mes:02d}/{dia:02d}/battles_{ano}_{mes:02d}_{dia:02d}.ndjson.gz
     """
     token = os.getenv("GITHUB_TOKEN", "")
     repo  = os.getenv("GITHUB_ARCHIVE_REPO", "")
     if not token or not repo:
-        return {
-            "skipped": True,
-            "reason": "GITHUB_TOKEN ou GITHUB_ARCHIVE_REPO não configurados",
-        }
+        return {"skipped": True, "reason": "GITHUB_TOKEN ou GITHUB_ARCHIVE_REPO não configurados"}
 
     log.info("[GitHub Archive] Iniciando para batalhas < %s em %s", before_date, repo)
 
-    # Garante que o repo tem ao menos um commit antes de tentar fazer uploads
     if not _ensure_repo_initialized(repo, token):
         return {"error": "Não foi possível inicializar o repositório GitHub"}
 
     with engine.connect() as conn:
-        weeks = conn.execute(text("""
-            SELECT DISTINCT
-                EXTRACT(ISOYEAR FROM battle_time)::int AS iso_year,
-                EXTRACT(WEEK    FROM battle_time)::int AS iso_week
+        days = conn.execute(text("""
+            SELECT DISTINCT DATE(battle_time AT TIME ZONE 'UTC') AS battle_date
             FROM battles
             WHERE battle_time < :cutoff
-            ORDER BY iso_year, iso_week
-        """), {"cutoff": before_date}).mappings().fetchall()
+            ORDER BY battle_date
+        """), {"cutoff": before_date}).scalars().fetchall()
 
-    if not weeks:
-        log.info("[GitHub Archive] Nenhuma batalha a arquivar")
-        return {"archived_weeks": 0, "archived_battles": 0, "deleted_battles": 0, "files": []}
+    if not days:
+        log.info("[GitHub Archive] Nenhuma batalha a arquivar antes de %s", before_date)
+        return {"archived_days": 0, "archived_battles": 0, "deleted_battles": 0, "files": []}
 
     total_archived = 0
     total_deleted  = 0
     files: list[dict] = []
 
-    for w in weeks:
-        iso_year, iso_week = w["iso_year"], w["iso_week"]
-        week_start = date.fromisocalendar(iso_year, iso_week, 1)  # segunda-feira
-        week_end   = week_start + timedelta(days=7)
+    for day in days:
+        day_start = day if isinstance(day, date) else date.fromisoformat(str(day))
+        day_end   = day_start + timedelta(days=1)
 
-        # Não arquiva semana parcial
-        if week_end > before_date:
-            continue
+        if day_end > before_date:
+            continue  # dia ainda não completo
 
         with engine.connect() as conn:
             rows = conn.execute(text("""
@@ -273,42 +263,40 @@ def archive_old_battles(engine, before_date: date) -> dict:
                 FROM battles
                 WHERE battle_time >= :start AND battle_time < :end
                 ORDER BY battle_time
-            """), {"start": week_start, "end": week_end}).fetchall()
+            """), {"start": day_start, "end": day_end}).fetchall()
 
         if not rows:
             continue
 
         gz_data = _rows_to_ndjson_gz(rows)
-        path    = f"data/battles/{iso_year}/week{iso_week:02d}/battles_{iso_year}_W{iso_week:02d}.ndjson.gz"
-        message = f"archive: {iso_year}-W{iso_week:02d} ({len(rows):,} batalhas, {len(gz_data)//1024} KB gz)"
+        size_kb = len(gz_data) // 1024
+
+        if size_kb > 90_000:
+            log.warning("[GitHub Archive] %s: %d KB — perto do limite de 100 MB da API", day_start, size_kb)
+
+        path    = f"data/battles/{day_start.year}/{day_start.month:02d}/{day_start.day:02d}/battles_{day_start}.ndjson.gz"
+        message = f"archive: {day_start} ({len(rows):,} batalhas, {size_kb} KB gz)"
 
         if not _push_to_github(repo, path, gz_data, token, message):
-            log.error("[GitHub Archive] Falha no upload de %s — semana pulada", path)
+            log.error("[GitHub Archive] Upload falhou para %s — dia pulado", path)
             continue
 
         with engine.begin() as conn:
             deleted = conn.execute(text("""
                 DELETE FROM battles WHERE battle_time >= :start AND battle_time < :end
-            """), {"start": week_start, "end": week_end}).rowcount
+            """), {"start": day_start, "end": day_end}).rowcount
 
         total_archived += len(rows)
         total_deleted  += deleted
-        files.append({
-            "path":     path,
-            "battles":  len(rows),
-            "size_kb":  len(gz_data) // 1024,
-        })
-        log.info(
-            "[GitHub Archive] %s: %d arquivadas, %d deletadas",
-            path, len(rows), deleted,
-        )
+        files.append({"path": path, "battles": len(rows), "size_kb": size_kb})
+        log.info("[GitHub Archive] %s: %d batalhas, %d KB gz, %d deletadas", day_start, len(rows), size_kb, deleted)
 
     log.info(
-        "[GitHub Archive] Concluído: %d semanas, %d batalhas arquivadas, %d deletadas",
+        "[GitHub Archive] Concluído: %d dias, %d batalhas arquivadas, %d deletadas",
         len(files), total_archived, total_deleted,
     )
     return {
-        "archived_weeks":   len(files),
+        "archived_days":    len(files),
         "archived_battles": total_archived,
         "deleted_battles":  total_deleted,
         "files":            files,
