@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+import io
 import json
 import logging
 import os
@@ -148,7 +149,7 @@ def _push_to_github(repo: str, path: str, data: bytes, token: str, message: str)
             f"{_GITHUB_API}/repos/{repo}/contents/{path}",
             headers=_gh_headers(token),
             json=payload,
-            timeout=120.0,
+            timeout=300.0,
         )
         if r.status_code not in (200, 201):
             log.error("[GitHub Archive] PUT %s → %s: %s", path, r.status_code, r.text[:300])
@@ -251,8 +252,11 @@ def archive_old_battles(engine, before_date: date) -> dict:
         if day_end > before_date:
             continue  # dia ainda não completo
 
-        with engine.connect() as conn:
-            rows = conn.execute(text("""
+        # Streaming com cursor server-side para não carregar tudo em RAM de uma vez
+        buf = io.BytesIO()
+        row_count = 0
+        with engine.connect().execution_options(stream_results=True, yield_per=2000) as conn:
+            result = conn.execute(text("""
                 SELECT
                     battle_time, battle_type, game_mode,
                     winner_tag, winner_name, winner_starting_trophies,
@@ -263,19 +267,27 @@ def archive_old_battles(engine, before_date: date) -> dict:
                 FROM battles
                 WHERE battle_time >= :start AND battle_time < :end
                 ORDER BY battle_time
-            """), {"start": day_start, "end": day_end}).fetchall()
+            """), {"start": day_start, "end": day_end})
+            with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9) as gz:
+                for row in result:
+                    r = dict(row._mapping)
+                    for k, v in r.items():
+                        if isinstance(v, datetime):
+                            r[k] = v.isoformat()
+                    gz.write(json.dumps(r, ensure_ascii=False).encode() + b"\n")
+                    row_count += 1
 
-        if not rows:
+        if row_count == 0:
             continue
 
-        gz_data = _rows_to_ndjson_gz(rows)
+        gz_data = buf.getvalue()
         size_kb = len(gz_data) // 1024
 
         if size_kb > 90_000:
             log.warning("[GitHub Archive] %s: %d KB — perto do limite de 100 MB da API", day_start, size_kb)
 
         path    = f"data/battles/{day_start.year}/{day_start.month:02d}/{day_start.day:02d}/battles_{day_start}.ndjson.gz"
-        message = f"archive: {day_start} ({len(rows):,} batalhas, {size_kb} KB gz)"
+        message = f"archive: {day_start} ({row_count:,} batalhas, {size_kb} KB gz)"
 
         if not _push_to_github(repo, path, gz_data, token, message):
             log.error("[GitHub Archive] Upload falhou para %s — dia pulado", path)
@@ -286,10 +298,10 @@ def archive_old_battles(engine, before_date: date) -> dict:
                 DELETE FROM battles WHERE battle_time >= :start AND battle_time < :end
             """), {"start": day_start, "end": day_end}).rowcount
 
-        total_archived += len(rows)
+        total_archived += row_count
         total_deleted  += deleted
-        files.append({"path": path, "battles": len(rows), "size_kb": size_kb})
-        log.info("[GitHub Archive] %s: %d batalhas, %d KB gz, %d deletadas", day_start, len(rows), size_kb, deleted)
+        files.append({"path": path, "battles": row_count, "size_kb": size_kb})
+        log.info("[GitHub Archive] %s: %d batalhas, %d KB gz, %d deletadas", day_start, row_count, size_kb, deleted)
 
     log.info(
         "[GitHub Archive] Concluído: %d dias, %d batalhas arquivadas, %d deletadas",

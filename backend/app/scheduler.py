@@ -98,19 +98,20 @@ async def _rolling_archive_job() -> None:
     except Exception:
         log.exception("[Archive] Erro no DELETE de batalhas antigas")
 
-    # ── 3. VACUUM para liberar espaço real no volume ──────────────────────────
+    # ── 3. VACUUM FULL para devolver espaço físico ao volume Railway ──────────
     try:
         raw = engine.raw_connection()
         try:
             raw.set_isolation_level(0)
             cur = raw.cursor()
-            cur.execute("VACUUM ANALYZE battles")
+            cur.execute("VACUUM FULL ANALYZE battles")
+            cur.execute("VACUUM FULL ANALYZE players")
             cur.close()
         finally:
             raw.close()
-        log.info("[Archive] VACUUM ANALYZE concluído")
+        log.info("[Archive] VACUUM FULL concluído")
     except Exception:
-        log.exception("[Archive] Erro no VACUUM")
+        log.exception("[Archive] Erro no VACUUM FULL")
 
 
 async def _pol_cache_refresh_job() -> None:

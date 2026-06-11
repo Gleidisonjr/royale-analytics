@@ -128,6 +128,23 @@ async def archive_now(
     def _run():
         result = archive_old_battles(engine, before_date=cutoff)
         log.info("[archive-now] Concluído: %s", result)
+        # VACUUM FULL para devolver espaço físico ao OS após o DELETE em massa
+        try:
+            raw = engine.raw_connection()
+            try:
+                raw.set_isolation_level(0)
+                cur = raw.cursor()
+                for tbl in ("battles", "players", "current_decks", "visited_players"):
+                    try:
+                        cur.execute(f"VACUUM FULL ANALYZE {tbl}")
+                        log.info("[archive-now] VACUUM FULL %s OK", tbl)
+                    except Exception as exc:
+                        log.warning("[archive-now] VACUUM FULL %s falhou: %s", tbl, exc)
+                cur.close()
+            finally:
+                raw.close()
+        except Exception as exc:
+            log.warning("[archive-now] VACUUM FULL falhou: %s", exc)
 
     background.add_task(_run)
     return {
