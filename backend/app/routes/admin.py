@@ -229,7 +229,7 @@ def prune_players():
                 WHERE id NOT IN (
                     SELECT DISTINCT ON (tag) id
                     FROM players
-                    ORDER BY tag, collected_at DESC
+                    ORDER BY tag, battle_time DESC
                 )
             """)).rowcount
 
@@ -336,11 +336,11 @@ def emergency_prune(days: int = Query(default=7, ge=1, le=365)):
 
         with engine.connect() as conn:
             before_db  = conn.execute(text("SELECT pg_database_size(current_database()) AS s")).mappings().fetchone()["s"]
-            to_delete  = conn.execute(text("SELECT COUNT(*) AS n FROM battles WHERE collected_at < :cutoff"), {"cutoff": cutoff}).mappings().fetchone()["n"]
+            to_delete  = conn.execute(text("SELECT COUNT(*) AS n FROM battles WHERE battle_time < :cutoff"), {"cutoff": cutoff}).mappings().fetchone()["n"]
             total      = conn.execute(text("SELECT COUNT(*) AS n FROM battles")).mappings().fetchone()["n"]
 
         with engine.begin() as conn:
-            deleted = conn.execute(text("DELETE FROM battles WHERE collected_at < :cutoff"), {"cutoff": cutoff}).rowcount
+            deleted = conn.execute(text("DELETE FROM battles WHERE battle_time < :cutoff"), {"cutoff": cutoff}).rowcount
 
         # VACUUM FULL reescreve a tabela e devolve espaço ao OS
         raw = engine.raw_connection()
