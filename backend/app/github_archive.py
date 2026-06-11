@@ -268,7 +268,7 @@ def archive_old_battles(engine, before_date: date) -> dict:
                 WHERE battle_time >= :start AND battle_time < :end
                 ORDER BY battle_time
             """), {"start": day_start, "end": day_end})
-            with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=1) as gz:
+            with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9) as gz:
                 for row in result:
                     r = dict(row._mapping)
                     for k, v in r.items():
