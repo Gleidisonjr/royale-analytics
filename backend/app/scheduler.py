@@ -28,7 +28,7 @@ except ImportError:
 
 
 CRAWL_DELTA      = 10_000   # batalhas extras por execução
-DB_PAUSE_PCT     = 70       # pausa coleta se DB acima deste %
+DB_PAUSE_PCT     = 55       # pausa coleta se DB acima deste % (Railway volume real ~8.5GB, limit_mb=10240 → 55% = 5.6GB = ~66% físico)
 
 
 # ─── Jobs ─────────────────────────────────────────────────────────────────────
