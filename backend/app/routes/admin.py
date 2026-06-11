@@ -322,7 +322,7 @@ def vacuum_full():
 
 
 @router.post("/emergency-prune", summary="EMERGÊNCIA: deleta batalhas antigas e libera espaço no disco")
-def emergency_prune(days: int = Query(default=30, ge=7, le=365)):
+def emergency_prune(days: int = Query(default=7, ge=1, le=365)):
     """
     Deleta batalhas mais antigas que `days` dias e executa VACUUM FULL na tabela
     para devolver o espaço ao sistema operacional (Railway volume).
