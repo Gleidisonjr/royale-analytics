@@ -374,6 +374,34 @@ def emergency_prune(days: int = Query(default=7, ge=1, le=365)):
         return {"error": str(exc)}
 
 
+@router.post("/archive-debug", summary="Roda archive sincronamente e retorna resultado ou traceback")
+def archive_debug(
+    before_date: str | None = Query(None, description="Corte ISO YYYY-MM-DD. Padrão: hoje - 7 dias"),
+):
+    """Versão síncrona do archive para diagnóstico — retorna resultado completo ou stack trace."""
+    import traceback
+    import os
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+    token = os.getenv("GITHUB_TOKEN", "")
+    repo  = os.getenv("GITHUB_ARCHIVE_REPO", "")
+    if not token or not repo:
+        return {"skipped": True, "reason": "GITHUB_TOKEN ou GITHUB_ARCHIVE_REPO não configurados"}
+    if before_date:
+        try:
+            cutoff = date.fromisoformat(before_date)
+        except ValueError:
+            return {"error": f"before_date inválido: {before_date!r}"}
+    else:
+        cutoff = date.today() - timedelta(days=7)
+    try:
+        from app.github_archive import archive_old_battles
+        result = archive_old_battles(engine, before_date=cutoff)
+        return {"ok": True, "result": result}
+    except Exception:
+        return {"ok": False, "traceback": traceback.format_exc()}
+
+
 @router.get("/test-github", summary="Testa conexão com o repositório GitHub de archive")
 def test_github():
     """Verifica token, repo, e tenta upload de arquivo de teste."""
