@@ -213,11 +213,11 @@ def _rows_to_ndjson_gz(rows) -> bytes:
 
 def archive_old_battles(engine, before_date: date) -> dict:
     """
-    Exporta para GitHub batalhas anteriores a `before_date` em chunks DIÁRIOS e as
-    deleta do banco. Chunks diários ficam abaixo de ~50 MB gz, dentro do limite
-    de 100 MB da GitHub Contents API (ao contrário de chunks semanais que >100 MB).
+    Exporta para GitHub batalhas anteriores a `before_date` em chunks de 6 HORAS e as
+    deleta do banco. 4 arquivos por dia (T00, T06, T12, T18) mantém cada arquivo
+    bem abaixo do limite de 100 MB da GitHub Contents API.
 
-    Estrutura: data/battles/{ano}/{mes:02d}/{dia:02d}/battles_{ano}_{mes:02d}_{dia:02d}.ndjson.gz
+    Estrutura: data/battles/{ano}/{mes:02d}/{dia:02d}/battles_{data}_T{hh}.ndjson.gz
     """
     token = os.getenv("GITHUB_TOKEN", "")
     repo  = os.getenv("GITHUB_ARCHIVE_REPO", "")
@@ -252,63 +252,89 @@ def archive_old_battles(engine, before_date: date) -> dict:
         if day_end > before_date:
             continue  # dia ainda não completo
 
-        # Streaming com cursor server-side para não carregar tudo em RAM de uma vez
-        buf = io.BytesIO()
-        row_count = 0
-        with engine.connect().execution_options(stream_results=True, yield_per=2000) as conn:
-            result = conn.execute(text("""
-                SELECT
-                    battle_time, battle_type, game_mode,
-                    winner_tag, winner_name, winner_starting_trophies,
-                    winner_deck, winner_deck_names, winner_elixir_avg, winner_crowns,
-                    loser_tag, loser_name, loser_starting_trophies,
-                    loser_deck, loser_deck_names, loser_elixir_avg, loser_crowns,
-                    arena_id, arena_name
-                FROM battles
-                WHERE battle_time >= :start AND battle_time < :end
-                ORDER BY battle_time
-            """), {"start": day_start, "end": day_end})
-            with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9) as gz:
-                for row in result:
-                    r = dict(row._mapping)
-                    for k, v in r.items():
-                        if isinstance(v, datetime):
-                            r[k] = v.isoformat()
-                    gz.write(json.dumps(r, ensure_ascii=False).encode() + b"\n")
-                    row_count += 1
+        # 4 janelas de 6h — cada arquivo fica ~20-30 MB, seguro para a GitHub Contents API
+        windows = [
+            (datetime(day_start.year, day_start.month, day_start.day,  0, 0),
+             datetime(day_start.year, day_start.month, day_start.day,  6, 0), "T00"),
+            (datetime(day_start.year, day_start.month, day_start.day,  6, 0),
+             datetime(day_start.year, day_start.month, day_start.day, 12, 0), "T06"),
+            (datetime(day_start.year, day_start.month, day_start.day, 12, 0),
+             datetime(day_start.year, day_start.month, day_start.day, 18, 0), "T12"),
+            (datetime(day_start.year, day_start.month, day_start.day, 18, 0),
+             datetime(day_start.year, day_start.month, day_start.day) + timedelta(days=1), "T18"),
+        ]
 
-        if row_count == 0:
-            continue
+        day_ok    = True
+        day_count = 0
 
-        gz_data = buf.getvalue()
-        size_kb = len(gz_data) // 1024
+        for win_start, win_end, tag in windows:
+            buf       = io.BytesIO()
+            row_count = 0
 
-        if size_kb > 90_000:
-            log.warning("[GitHub Archive] %s: %d KB — perto do limite de 100 MB da API", day_start, size_kb)
+            with engine.connect().execution_options(stream_results=True, yield_per=2000) as conn:
+                result = conn.execute(text("""
+                    SELECT
+                        battle_time, battle_type, game_mode,
+                        winner_tag, winner_name, winner_starting_trophies,
+                        winner_deck, winner_deck_names, winner_elixir_avg, winner_crowns,
+                        loser_tag, loser_name, loser_starting_trophies,
+                        loser_deck, loser_deck_names, loser_elixir_avg, loser_crowns,
+                        arena_id, arena_name
+                    FROM battles
+                    WHERE battle_time >= :start AND battle_time < :end
+                    ORDER BY battle_time
+                """), {"start": win_start, "end": win_end})
+                with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9) as gz:
+                    for row in result:
+                        r = dict(row._mapping)
+                        for k, v in r.items():
+                            if isinstance(v, datetime):
+                                r[k] = v.isoformat()
+                        gz.write(json.dumps(r, ensure_ascii=False).encode() + b"\n")
+                        row_count += 1
 
-        path    = f"data/battles/{day_start.year}/{day_start.month:02d}/{day_start.day:02d}/battles_{day_start}.ndjson.gz"
-        message = f"archive: {day_start} ({row_count:,} batalhas, {size_kb} KB gz)"
+            if row_count == 0:
+                continue  # janela vazia — sem arquivo
 
-        if not _push_to_github(repo, path, gz_data, token, message):
-            log.error("[GitHub Archive] Upload falhou para %s — dia pulado", path)
-            continue
+            gz_data = buf.getvalue()
+            size_kb = len(gz_data) // 1024
 
+            if size_kb > 95_000:
+                log.error("[GitHub Archive] %s %s: %d KB — excede 95 MB, abortando dia", day_start, tag, size_kb)
+                day_ok = False
+                break
+
+            path    = f"data/battles/{day_start.year}/{day_start.month:02d}/{day_start.day:02d}/battles_{day_start}_{tag}.ndjson.gz"
+            message = f"archive: {day_start} {tag} ({row_count:,} batalhas, {size_kb} KB gz)"
+
+            if not _push_to_github(repo, path, gz_data, token, message):
+                log.error("[GitHub Archive] Upload falhou para %s — abortando dia", path)
+                day_ok = False
+                break
+
+            day_count += row_count
+            files.append({"path": path, "battles": row_count, "size_kb": size_kb})
+            log.info("[GitHub Archive] %s %s: %d batalhas, %d KB gz", day_start, tag, row_count, size_kb)
+
+        if not day_ok:
+            continue  # não deleta o dia se alguma janela falhou
+
+        # Deleta o dia completo só depois de todos os uploads OK
         with engine.begin() as conn:
             deleted = conn.execute(text("""
                 DELETE FROM battles WHERE battle_time >= :start AND battle_time < :end
             """), {"start": day_start, "end": day_end}).rowcount
 
-        total_archived += row_count
+        total_archived += day_count
         total_deleted  += deleted
-        files.append({"path": path, "battles": row_count, "size_kb": size_kb})
-        log.info("[GitHub Archive] %s: %d batalhas, %d KB gz, %d deletadas", day_start, row_count, size_kb, deleted)
+        log.info("[GitHub Archive] %s: %d batalhas arquivadas, %d deletadas do DB", day_start, day_count, deleted)
 
     log.info(
-        "[GitHub Archive] Concluído: %d dias, %d batalhas arquivadas, %d deletadas",
+        "[GitHub Archive] Concluído: %d arquivos, %d batalhas arquivadas, %d deletadas",
         len(files), total_archived, total_deleted,
     )
     return {
-        "archived_days":    len(files),
+        "archived_days":    len({f["path"].rsplit("/", 1)[0] for f in files}),
         "archived_battles": total_archived,
         "deleted_battles":  total_deleted,
         "files":            files,
