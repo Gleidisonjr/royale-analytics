@@ -429,7 +429,7 @@ function LeaderboardTab({
                 <LeagueBadge name={p.pol_last_league_name} tier={p.pol_tier} />
               </td>
               <td className="px-3 py-3 font-semibold" style={{ color: "var(--text-1)" }}>
-                {p.season_best > 0 ? p.season_best.toLocaleString() : "—"}
+                {p.season_best != null && p.season_best > 0 ? p.season_best.toLocaleString() : "—"}
               </td>
               <td className="px-3 py-3" style={{ color: "var(--text-2)" }}>
                 {p.trophies > 0 ? p.trophies.toLocaleString() : "—"}
