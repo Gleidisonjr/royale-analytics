@@ -274,12 +274,13 @@ def archive_old_battles(engine, before_date: date) -> dict:
             with engine.connect().execution_options(stream_results=True, yield_per=2000) as conn:
                 result = conn.execute(text("""
                     SELECT
-                        battle_time, battle_type, game_mode,
-                        winner_tag, winner_name, winner_starting_trophies,
-                        winner_deck, winner_deck_names, winner_elixir_avg, winner_crowns,
-                        loser_tag, loser_name, loser_starting_trophies,
-                        loser_deck, loser_deck_names, loser_elixir_avg, loser_crowns,
-                        arena_id, arena_name
+                        battle_time, game_mode, arena_id, arena_name,
+                        winner_tag, winner_starting_trophies, winner_trophy_change,
+                        winner_crowns, winner_deck, winner_deck_names,
+                        winner_elixir_avg, winner_card_levels,
+                        loser_tag, loser_starting_trophies, loser_trophy_change,
+                        loser_crowns, loser_deck, loser_deck_names,
+                        loser_elixir_avg, loser_card_levels
                     FROM battles
                     WHERE battle_time >= :start AND battle_time < :end
                     ORDER BY battle_time
