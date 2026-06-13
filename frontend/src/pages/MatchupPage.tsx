@@ -146,6 +146,7 @@ function DeckSlot({ card, isOver, onRemove, onDragOver, onDragLeave, onDrop }: {
           <img
             src={card.icon_url} alt={card.name}
             className="absolute inset-0 w-full h-full object-cover"
+            style={{ transform: "scale(1.45)", transformOrigin: "center 40%" }}
             draggable={false}
           />
           {/* Name plate — thin gradient overlay at bottom */}
@@ -323,8 +324,8 @@ function GalleryCard({ card, inA, inB, hasVariants, onDragStart, onDragEnd, onCl
       <div className="relative" style={{ paddingTop: "115%" }}>
         <img
           src={card.icon_url} alt={card.name}
-          className="absolute inset-0 w-full h-full object-contain"
-          style={{ padding: "4px 3px 4px" }}
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{ transform: "scale(1.35)", transformOrigin: "center 35%" }}
           loading="lazy"
           draggable={false}
         />
