@@ -103,6 +103,8 @@ def get_all_cards():
             "name":     info.get("name", cid),
             "icon_url": info.get("iconUrl", ""),
             "elixir":   info.get("elixirCost", 0),
+            "rarity":   info.get("rarity", "common"),
+            "max_level": info.get("maxLevel", 14),
         }
         for cid, info in ref.items()
         if info.get("name")

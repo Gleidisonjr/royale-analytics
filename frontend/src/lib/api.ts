@@ -191,6 +191,8 @@ export interface MatchupCard {
   name: string;
   icon_url: string;
   elixir: number;
+  rarity: string;
+  max_level?: number;
 }
 
 export interface MatchupMatrix {
