@@ -106,17 +106,20 @@ def get_all_cards():
             "rarity":       info.get("rarity", "common"),
             "max_level":    info.get("maxLevel", 14),
             "is_evolution": info.get("isEvolution", False),
+            "is_heroic":    info.get("isHeroic", False),
             "base_id":      info.get("baseId"),
         }
         for cid, info in ref.items()
         if info.get("name")
     ]
-    # Base cards first (sorted by elixir+name), then evo cards after their base
-    base = [c for c in cards if not c["is_evolution"]]
-    evos = [c for c in cards if c["is_evolution"]]
+    # Base cards first, then evo variants, then hero variants
+    base   = [c for c in cards if not c["is_evolution"] and not c["is_heroic"]]
+    evos   = [c for c in cards if c["is_evolution"]]
+    heroes = [c for c in cards if c["is_heroic"]]
     base.sort(key=lambda c: (c["elixir"], c["name"]))
     evos.sort(key=lambda c: (c["elixir"], c["name"]))
-    cards = base + evos
+    heroes.sort(key=lambda c: (c["elixir"], c["name"]))
+    cards = base + evos + heroes
     return {"cards": cards}
 
 

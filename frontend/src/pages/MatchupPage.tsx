@@ -10,7 +10,7 @@ const ELIXIR_ICON = "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/m
 
 // ─── Rarity config ────────────────────────────────────────────────────────────
 
-type RarityFilter = "all" | "common" | "rare" | "epic" | "legendary" | "champion" | "evolution";
+type RarityFilter = "all" | "common" | "rare" | "epic" | "legendary" | "champion" | "evolution" | "hero";
 
 const RARITY_TABS: { id: RarityFilter; label: string; color: string; activeBg: string }[] = [
   { id: "all",       label: "Todas",    color: "#64748b", activeBg: "#334155" },
@@ -20,6 +20,7 @@ const RARITY_TABS: { id: RarityFilter; label: string; color: string; activeBg: s
   { id: "legendary", label: "Lendária", color: "#f59e0b", activeBg: "#d97706" },
   { id: "champion",  label: "Campeão",  color: "#06b6d4", activeBg: "#0891b2" },
   { id: "evolution", label: "EVO",      color: "#8b5cf6", activeBg: "linear-gradient(135deg,#7c3aed,#f59e0b)" },
+  { id: "hero",      label: "HERO",     color: "#06b6d4", activeBg: "linear-gradient(135deg,#06b6d4,#0ea5e9)" },
 ];
 
 const RARITY_BORDER: Record<string, string> = {
@@ -145,7 +146,7 @@ function DeckSlot({ card, isOver, onRemove, onDragOver, onDragLeave, onDrop }: {
           <img
             src={card.icon_url} alt={card.name}
             className="absolute inset-0 w-full h-full object-contain"
-            style={{ padding: "6px 3px 16px" }}
+            style={{ padding: "2px 2px 0" }}
             draggable={false}
           />
           {/* Name plate */}
@@ -166,6 +167,13 @@ function DeckSlot({ card, isOver, onRemove, onDragOver, onDragLeave, onDrop }: {
             <div className="absolute top-0.5 right-0.5 text-white font-black leading-none"
               style={{ background: "linear-gradient(135deg,#7c3aed,#f59e0b)", borderRadius: 3, padding: "1px 3px", fontSize: 6, letterSpacing: "0.3px" }}>
               EVO
+            </div>
+          )}
+          {/* HERO badge */}
+          {card.is_heroic && (
+            <div className="absolute top-0.5 right-0.5 text-white font-black leading-none"
+              style={{ background: "linear-gradient(135deg,#06b6d4,#0ea5e9)", borderRadius: 3, padding: "1px 3px", fontSize: 6, letterSpacing: "0.3px" }}>
+              HERO
             </div>
           )}
           {/* Remove overlay */}
@@ -282,8 +290,8 @@ function WrPill({ wr, label }: { wr: number; label: string }) {
 
 // ─── Gallery Card ─────────────────────────────────────────────────────────────
 
-function GalleryCard({ card, inA, inB, onDragStart, onDragEnd, onClick }: {
-  card: MatchupCard; inA: boolean; inB: boolean;
+function GalleryCard({ card, inA, inB, hasVariants, onDragStart, onDragEnd, onClick }: {
+  card: MatchupCard; inA: boolean; inB: boolean; hasVariants?: boolean;
   onDragStart: (e: React.DragEvent) => void;
   onDragEnd: () => void;
   onClick: () => void;
@@ -315,7 +323,7 @@ function GalleryCard({ card, inA, inB, onDragStart, onDragEnd, onClick }: {
         <img
           src={card.icon_url} alt={card.name}
           className="absolute inset-0 w-full h-full object-contain"
-          style={{ padding: "8px 5px 5px" }}
+          style={{ padding: "4px 3px 4px" }}
           loading="lazy"
           draggable={false}
         />
@@ -333,12 +341,26 @@ function GalleryCard({ card, inA, inB, onDragStart, onDragEnd, onClick }: {
           </div>
         )}
 
+        {/* Hero badge */}
+        {card.is_heroic && (
+          <div className="absolute top-1 right-1 text-white font-black"
+            style={{ background: "linear-gradient(135deg,#06b6d4,#0ea5e9)", borderRadius: 4, padding: "1px 4px", fontSize: 7, letterSpacing: "0.4px" }}>
+            HERO
+          </div>
+        )}
+
         {/* Champion badge */}
-        {rarity === "champion" && !card.is_evolution && (
+        {rarity === "champion" && !card.is_evolution && !card.is_heroic && (
           <div className="absolute top-1 right-1 text-white font-black"
             style={{ background: "linear-gradient(135deg,#06b6d4,#0284c7)", borderRadius: 4, padding: "1px 3px", fontSize: 6, letterSpacing: "0.4px" }}>
             ★
           </div>
+        )}
+
+        {/* Variant indicator — only show when not in any deck */}
+        {hasVariants && !inA && !inB && (
+          <div className="absolute bottom-1 right-1 w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-black"
+            style={{ background: "rgba(0,0,0,0.6)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}>+</div>
         )}
 
         {/* Deck A/B indicators */}
@@ -368,6 +390,56 @@ function GalleryCard({ card, inA, inB, onDragStart, onDragEnd, onClick }: {
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
+function VersionPicker({ base, variants, onSelect, onClose }: {
+  base: MatchupCard;
+  variants: MatchupCard[];
+  onSelect: (card: MatchupCard) => void;
+  onClose: () => void;
+}) {
+  const all = [base, ...variants];
+  const label = (c: MatchupCard) =>
+    c.is_evolution ? "EVO" : c.is_heroic ? "HERO" : "Normal";
+  const badgeBg = (c: MatchupCard) =>
+    c.is_evolution ? "linear-gradient(135deg,#7c3aed,#f59e0b)"
+    : c.is_heroic   ? "linear-gradient(135deg,#06b6d4,#0ea5e9)"
+    : "rgba(255,255,255,0.15)";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)" }}
+      onClick={onClose}
+    >
+      <div
+        className="rounded-2xl shadow-2xl"
+        style={{ background: "#fff", border: "1px solid var(--border)", padding: "20px 24px", minWidth: 260 }}
+        onClick={e => e.stopPropagation()}
+      >
+        <p className="text-[13px] font-bold mb-1" style={{ color: "var(--text-1)" }}>
+          {base.name.replace(/ \(.*\)/, "")}
+        </p>
+        <p className="text-[11px] mb-4" style={{ color: "var(--text-3)" }}>Escolha a versão</p>
+        <div className="flex gap-3 justify-center">
+          {all.map(v => (
+            <button
+              key={v.id}
+              onClick={() => { onSelect(v); onClose(); }}
+              className="flex flex-col items-center gap-1.5 rounded-xl transition-all hover:scale-105 active:scale-95"
+              style={{ background: CARD_BG[v.rarity] || "#1e293b", padding: "10px 8px 8px", width: 80, border: `2px solid ${RARITY_BORDER[v.rarity] || "#475569"}` }}
+            >
+              <img src={v.icon_url} alt={v.name} style={{ width: 52, height: 62, objectFit: "contain" }} />
+              <span className="text-[9px] font-black text-white rounded px-1.5 py-0.5"
+                style={{ background: badgeBg(v) }}>
+                {label(v)}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function MatchupPage() {
   const [deckA, setDeckA] = useState<Deck>([...EMPTY_DECK]);
   const [deckB, setDeckB] = useState<Deck>([...EMPTY_DECK]);
@@ -377,6 +449,7 @@ export function MatchupPage() {
   const [rarityFilter, setRarityFilter]   = useState<RarityFilter>("all");
   const [search, setSearch]               = useState("");
   const [trophyRange, setTrophyRange]     = useState<string | null>(null);
+  const [picker, setPicker]               = useState<{ base: MatchupCard; variants: MatchupCard[] } | null>(null);
 
   // ── Data ──────────────────────────────────────────────────────────────────
 
@@ -393,6 +466,19 @@ export function MatchupPage() {
     return m;
   }, [allCards]);
 
+  // base card id → [evo, hero, ...] variants
+  const variantMap = useMemo(() => {
+    const m = new Map<string, MatchupCard[]>();
+    for (const c of allCards) {
+      if (c.is_evolution || c.is_heroic) {
+        const bid = c.base_id!;
+        if (!m.has(bid)) m.set(bid, []);
+        m.get(bid)!.push(c);
+      }
+    }
+    return m;
+  }, [allCards]);
+
   const deckAIds = useMemo(() => new Set(deckA.filter(Boolean).map(c => c!.id)), [deckA]);
   const deckBIds = useMemo(() => new Set(deckB.filter(Boolean).map(c => c!.id)), [deckB]);
 
@@ -400,7 +486,8 @@ export function MatchupPage() {
 
   const filtered = useMemo(() => allCards.filter(c => {
     if (rarityFilter === "evolution" && !c.is_evolution) return false;
-    if (rarityFilter !== "all" && rarityFilter !== "evolution" && c.rarity !== rarityFilter) return false;
+    if (rarityFilter === "hero"      && !c.is_heroic)    return false;
+    if (rarityFilter !== "all" && rarityFilter !== "evolution" && rarityFilter !== "hero" && c.rarity !== rarityFilter) return false;
     if (search && !c.name.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   }), [allCards, rarityFilter, search]);
@@ -455,8 +542,14 @@ export function MatchupPage() {
   // ── Click ─────────────────────────────────────────────────────────────────
 
   function handleCardClick(card: MatchupCard) {
-    const set = activeTarget === "A" ? setDeckA : setDeckB;
+    // Base card with variants → show version picker (unless already in a deck)
     const ids = activeTarget === "A" ? deckAIds : deckBIds;
+    const inAny = deckAIds.has(card.id) || deckBIds.has(card.id);
+    if (!card.is_evolution && !card.is_heroic && variantMap.has(card.id) && !inAny) {
+      setPicker({ base: card, variants: variantMap.get(card.id)! });
+      return;
+    }
+    const set = activeTarget === "A" ? setDeckA : setDeckB;
     set(d => ids.has(card.id) ? deckRemoveId(d, card.id) : deckAdd(d, card));
   }
 
@@ -620,7 +713,7 @@ export function MatchupPage() {
         </div>
 
         {/* Cards grid */}
-        <div className="p-3 overflow-y-auto" style={{ maxHeight: "52vh", background: "#0f172a" }}>
+        <div className="p-3 overflow-y-auto" style={{ maxHeight: "52vh", background: "var(--surface-2)" }}>
           {loadingCards ? (
             <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(76px,1fr))" }}>
               {Array.from({ length: 24 }).map((_, i) => (
@@ -635,6 +728,7 @@ export function MatchupPage() {
                 <GalleryCard
                   key={card.id} card={card}
                   inA={deckAIds.has(card.id)} inB={deckBIds.has(card.id)}
+                  hasVariants={!card.is_evolution && !card.is_heroic && variantMap.has(card.id)}
                   onDragStart={e => handleDragStart(card, e)}
                   onDragEnd={handleDragEnd}
                   onClick={() => handleCardClick(card)}
@@ -732,6 +826,18 @@ export function MatchupPage() {
             <p className="text-[12px]">Arraste da galeria ou clique · O Win Rate aparece entre os decks</p>
           </div>
         </div>
+      )}
+
+      {picker && (
+        <VersionPicker
+          base={picker.base}
+          variants={picker.variants}
+          onSelect={card => {
+            const set = activeTarget === "A" ? setDeckA : setDeckB;
+            set(d => deckAdd(d, card));
+          }}
+          onClose={() => setPicker(null)}
+        />
       )}
     </div>
   );

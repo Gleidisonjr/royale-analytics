@@ -1196,5 +1196,77 @@
     "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/zap-ev1.png",
     "isEvolution": true,
     "baseId": "28000008"
+  },
+  "26000065_hero": {
+    "name": "Mighty Miner (Hero)",
+    "elixirCost": 4,
+    "rarity": "champion",
+    "maxLevel": 6,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/mighty-miner-hero.png",
+    "isHeroic": true,
+    "baseId": "26000065"
+  },
+  "26000069_hero": {
+    "name": "Skeleton King (Hero)",
+    "elixirCost": 4,
+    "rarity": "champion",
+    "maxLevel": 6,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/skeleton-king-hero.png",
+    "isHeroic": true,
+    "baseId": "26000069"
+  },
+  "26000072_hero": {
+    "name": "Archer Queen (Hero)",
+    "elixirCost": 5,
+    "rarity": "champion",
+    "maxLevel": 6,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/archer-queen-hero.png",
+    "isHeroic": true,
+    "baseId": "26000072"
+  },
+  "26000074_hero": {
+    "name": "Golden Knight (Hero)",
+    "elixirCost": 4,
+    "rarity": "champion",
+    "maxLevel": 6,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/golden-knight-hero.png",
+    "isHeroic": true,
+    "baseId": "26000074"
+  },
+  "26000077_hero": {
+    "name": "Monk (Hero)",
+    "elixirCost": 5,
+    "rarity": "champion",
+    "maxLevel": 6,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/monk-hero.png",
+    "isHeroic": true,
+    "baseId": "26000077"
+  },
+  "26000093_hero": {
+    "name": "Little Prince (Hero)",
+    "elixirCost": 3,
+    "rarity": "champion",
+    "maxLevel": 6,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/little-prince-hero.png",
+    "isHeroic": true,
+    "baseId": "26000093"
+  },
+  "26000099_hero": {
+    "name": "Goblinstein (Hero)",
+    "elixirCost": 5,
+    "rarity": "champion",
+    "maxLevel": 6,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/goblinstein-hero.png",
+    "isHeroic": true,
+    "baseId": "26000099"
+  },
+  "26000103_hero": {
+    "name": "Boss Bandit (Hero)",
+    "elixirCost": 6,
+    "rarity": "champion",
+    "maxLevel": 6,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/boss-bandit-hero.png",
+    "isHeroic": true,
+    "baseId": "26000103"
   }
 }

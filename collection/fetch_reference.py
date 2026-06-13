@@ -28,6 +28,11 @@ _EVO_SLUGS = {
     "wall-breakers","witch","wizard","zap",
 }
 
+_HEROIC_SLUGS = {
+    "mighty-miner", "skeleton-king", "archer-queen",
+    "golden-knight", "monk", "little-prince", "goblinstein", "boss-bandit",
+}
+
 _CDN = "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards"
 
 
@@ -59,28 +64,53 @@ def _add_evo_entries(cards: dict) -> dict:
     return {**cards, **evo_entries}
 
 
+def _add_heroic_entries(cards: dict) -> dict:
+    slug_map = {_name_to_slug(v["name"]): k for k, v in cards.items() if v.get("name") and not v.get("isEvolution")}
+    heroic_entries = {}
+    for slug in _HEROIC_SLUGS:
+        base_id = slug_map.get(slug)
+        if not base_id:
+            continue
+        base = cards[base_id]
+        # Prefer heroicIconUrl captured from API; fall back to CDN pattern
+        icon = base.get("heroicIconUrl") or f"{_CDN}/{slug}-hero.png"
+        heroic_entries[f"{base_id}_hero"] = {
+            "name":       f"{base['name']} (Hero)",
+            "elixirCost": base["elixirCost"],
+            "rarity":     base["rarity"],
+            "maxLevel":   base["maxLevel"],
+            "iconUrl":    icon,
+            "isHeroic":   True,
+            "baseId":     base_id,
+        }
+    return {**cards, **heroic_entries}
+
+
 async def fetch_cards():
     async with RoyaleClient() as client:
         raw = await client.get_all_cards()
 
     cards = {
         str(c["id"]): {
-            "name":       c["name"],
-            "elixirCost": c.get("elixirCost", 0),
-            "rarity":     c.get("rarity", ""),
-            "maxLevel":   c.get("maxLevel", 14),
-            "iconUrl":    c.get("iconUrls", {}).get("medium", ""),
+            "name":          c["name"],
+            "elixirCost":    c.get("elixirCost", 0),
+            "rarity":        c.get("rarity", ""),
+            "maxLevel":      c.get("maxLevel", 14),
+            "iconUrl":       c.get("iconUrls", {}).get("medium", ""),
+            "heroicIconUrl": c.get("iconUrls", {}).get("heroic", ""),
         }
         for c in raw
     }
 
     cards = _add_evo_entries(cards)
+    cards = _add_heroic_entries(cards)
 
     out = REF_DIR / "cards.json"
     out.write_text(json.dumps(cards, indent=2, ensure_ascii=False), encoding="utf-8")
-    base_count = sum(1 for v in cards.values() if not v.get("isEvolution"))
-    evo_count  = sum(1 for v in cards.values() if v.get("isEvolution"))
-    print(f"cards.json salvo — {base_count} cartas base + {evo_count} evoluções = {len(cards)} total")
+    base_count   = sum(1 for v in cards.values() if not v.get("isEvolution") and not v.get("isHeroic"))
+    evo_count    = sum(1 for v in cards.values() if v.get("isEvolution"))
+    heroic_count = sum(1 for v in cards.values() if v.get("isHeroic"))
+    print(f"cards.json salvo — {base_count} base + {evo_count} evo + {heroic_count} hero = {len(cards)} total")
     return cards
 
 

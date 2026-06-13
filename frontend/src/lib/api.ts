@@ -194,6 +194,7 @@ export interface MatchupCard {
   rarity: string;
   max_level?: number;
   is_evolution?: boolean;
+  is_heroic?: boolean;
   base_id?: string;
 }
 
