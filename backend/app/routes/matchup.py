@@ -99,17 +99,24 @@ def get_all_cards():
     ref = cache.cards_ref
     cards = [
         {
-            "id":       cid,
-            "name":     info.get("name", cid),
-            "icon_url": info.get("iconUrl", ""),
-            "elixir":   info.get("elixirCost", 0),
-            "rarity":   info.get("rarity", "common"),
-            "max_level": info.get("maxLevel", 14),
+            "id":           cid,
+            "name":         info.get("name", cid),
+            "icon_url":     info.get("iconUrl", ""),
+            "elixir":       info.get("elixirCost", 0),
+            "rarity":       info.get("rarity", "common"),
+            "max_level":    info.get("maxLevel", 14),
+            "is_evolution": info.get("isEvolution", False),
+            "base_id":      info.get("baseId"),
         }
         for cid, info in ref.items()
         if info.get("name")
     ]
-    cards.sort(key=lambda c: (c["elixir"], c["name"]))
+    # Base cards first (sorted by elixir+name), then evo cards after their base
+    base = [c for c in cards if not c["is_evolution"]]
+    evos = [c for c in cards if c["is_evolution"]]
+    base.sort(key=lambda c: (c["elixir"], c["name"]))
+    evos.sort(key=lambda c: (c["elixir"], c["name"]))
+    cards = base + evos
     return {"cards": cards}
 
 

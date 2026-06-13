@@ -845,5 +845,356 @@
     "rarity": "epic",
     "maxLevel": 11,
     "iconUrl": "https://api-assets.clashroyale.com/cards/300/V5sJlPuo2WBRtirJ1lGEPJA4NvQ0KPwFeMrpxLX5z_8.png"
+  },
+  "26000001_evo": {
+    "name": "Archers (Evo)",
+    "elixirCost": 3,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/archers-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000001"
+  },
+  "26000015_evo": {
+    "name": "Baby Dragon (Evo)",
+    "elixirCost": 4,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/baby-dragon-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000015"
+  },
+  "26000008_evo": {
+    "name": "Barbarians (Evo)",
+    "elixirCost": 5,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/barbarians-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000008"
+  },
+  "26000049_evo": {
+    "name": "Bats (Evo)",
+    "elixirCost": 2,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/bats-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000049"
+  },
+  "26000036_evo": {
+    "name": "Battle Ram (Evo)",
+    "elixirCost": 4,
+    "rarity": "rare",
+    "maxLevel": 14,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/battle-ram-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000036"
+  },
+  "26000013_evo": {
+    "name": "Bomber (Evo)",
+    "elixirCost": 2,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/bomber-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000013"
+  },
+  "27000000_evo": {
+    "name": "Cannon (Evo)",
+    "elixirCost": 3,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/cannon-ev1.png",
+    "isEvolution": true,
+    "baseId": "27000000"
+  },
+  "26000040_evo": {
+    "name": "Dart Goblin (Evo)",
+    "elixirCost": 3,
+    "rarity": "rare",
+    "maxLevel": 14,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/dart-goblin-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000040"
+  },
+  "26000063_evo": {
+    "name": "Electro Dragon (Evo)",
+    "elixirCost": 5,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/electro-dragon-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000063"
+  },
+  "26000045_evo": {
+    "name": "Executioner (Evo)",
+    "elixirCost": 5,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/executioner-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000045"
+  },
+  "26000064_evo": {
+    "name": "Firecracker (Evo)",
+    "elixirCost": 3,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/firecracker-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000064"
+  },
+  "27000010_evo": {
+    "name": "Furnace (Evo)",
+    "elixirCost": 4,
+    "rarity": "rare",
+    "maxLevel": 14,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/furnace-ev1.png",
+    "isEvolution": true,
+    "baseId": "27000010"
+  },
+  "28000017_evo": {
+    "name": "Giant Snowball (Evo)",
+    "elixirCost": 2,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/giant-snowball-ev1.png",
+    "isEvolution": true,
+    "baseId": "28000017"
+  },
+  "28000004_evo": {
+    "name": "Goblin Barrel (Evo)",
+    "elixirCost": 3,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/goblin-barrel-ev1.png",
+    "isEvolution": true,
+    "baseId": "28000004"
+  },
+  "27000012_evo": {
+    "name": "Goblin Cage (Evo)",
+    "elixirCost": 4,
+    "rarity": "rare",
+    "maxLevel": 14,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/goblin-cage-ev1.png",
+    "isEvolution": true,
+    "baseId": "27000012"
+  },
+  "27000013_evo": {
+    "name": "Goblin Drill (Evo)",
+    "elixirCost": 4,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/goblin-drill-ev1.png",
+    "isEvolution": true,
+    "baseId": "27000013"
+  },
+  "26000060_evo": {
+    "name": "Goblin Giant (Evo)",
+    "elixirCost": 6,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/goblin-giant-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000060"
+  },
+  "26000044_evo": {
+    "name": "Hunter (Evo)",
+    "elixirCost": 4,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/hunter-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000044"
+  },
+  "26000030_evo": {
+    "name": "Ice Spirit (Evo)",
+    "elixirCost": 1,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/ice-spirit-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000030"
+  },
+  "26000037_evo": {
+    "name": "Inferno Dragon (Evo)",
+    "elixirCost": 4,
+    "rarity": "legendary",
+    "maxLevel": 8,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/inferno-dragon-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000037"
+  },
+  "26000000_evo": {
+    "name": "Knight (Evo)",
+    "elixirCost": 3,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/knight-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000000"
+  },
+  "26000035_evo": {
+    "name": "Lumberjack (Evo)",
+    "elixirCost": 4,
+    "rarity": "legendary",
+    "maxLevel": 8,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/lumberjack-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000035"
+  },
+  "26000055_evo": {
+    "name": "Mega Knight (Evo)",
+    "elixirCost": 7,
+    "rarity": "legendary",
+    "maxLevel": 8,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/mega-knight-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000055"
+  },
+  "27000002_evo": {
+    "name": "Mortar (Evo)",
+    "elixirCost": 4,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/mortar-ev1.png",
+    "isEvolution": true,
+    "baseId": "27000002"
+  },
+  "26000014_evo": {
+    "name": "Musketeer (Evo)",
+    "elixirCost": 4,
+    "rarity": "rare",
+    "maxLevel": 14,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/musketeer-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000014"
+  },
+  "26000004_evo": {
+    "name": "P.E.K.K.A (Evo)",
+    "elixirCost": 7,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/pekka-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000004"
+  },
+  "26000050_evo": {
+    "name": "Royal Ghost (Evo)",
+    "elixirCost": 3,
+    "rarity": "legendary",
+    "maxLevel": 8,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/royal-ghost-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000050"
+  },
+  "26000024_evo": {
+    "name": "Royal Giant (Evo)",
+    "elixirCost": 6,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/royal-giant-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000024"
+  },
+  "26000059_evo": {
+    "name": "Royal Hogs (Evo)",
+    "elixirCost": 5,
+    "rarity": "rare",
+    "maxLevel": 14,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/royal-hogs-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000059"
+  },
+  "26000047_evo": {
+    "name": "Royal Recruits (Evo)",
+    "elixirCost": 7,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/royal-recruits-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000047"
+  },
+  "26000012_evo": {
+    "name": "Skeleton Army (Evo)",
+    "elixirCost": 3,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/skeleton-army-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000012"
+  },
+  "26000056_evo": {
+    "name": "Skeleton Barrel (Evo)",
+    "elixirCost": 3,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/skeleton-barrel-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000056"
+  },
+  "26000010_evo": {
+    "name": "Skeletons (Evo)",
+    "elixirCost": 1,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/skeletons-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000010"
+  },
+  "27000006_evo": {
+    "name": "Tesla (Evo)",
+    "elixirCost": 4,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/tesla-ev1.png",
+    "isEvolution": true,
+    "baseId": "27000006"
+  },
+  "26000011_evo": {
+    "name": "Valkyrie (Evo)",
+    "elixirCost": 4,
+    "rarity": "rare",
+    "maxLevel": 14,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/valkyrie-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000011"
+  },
+  "26000058_evo": {
+    "name": "Wall Breakers (Evo)",
+    "elixirCost": 2,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/wall-breakers-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000058"
+  },
+  "26000007_evo": {
+    "name": "Witch (Evo)",
+    "elixirCost": 5,
+    "rarity": "epic",
+    "maxLevel": 11,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/witch-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000007"
+  },
+  "26000017_evo": {
+    "name": "Wizard (Evo)",
+    "elixirCost": 5,
+    "rarity": "rare",
+    "maxLevel": 14,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/wizard-ev1.png",
+    "isEvolution": true,
+    "baseId": "26000017"
+  },
+  "28000008_evo": {
+    "name": "Zap (Evo)",
+    "elixirCost": 2,
+    "rarity": "common",
+    "maxLevel": 16,
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/zap-ev1.png",
+    "isEvolution": true,
+    "baseId": "28000008"
   }
 }

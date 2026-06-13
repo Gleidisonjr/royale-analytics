@@ -193,6 +193,8 @@ export interface MatchupCard {
   elixir: number;
   rarity: string;
   max_level?: number;
+  is_evolution?: boolean;
+  base_id?: string;
 }
 
 export interface MatchupMatrix {
