@@ -1202,7 +1202,7 @@
     "elixirCost": 4,
     "rarity": "champion",
     "maxLevel": 6,
-    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/mighty-miner-hero.png",
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/mighty-miner.png",
     "isHeroic": true,
     "baseId": "26000065"
   },
@@ -1211,7 +1211,7 @@
     "elixirCost": 4,
     "rarity": "champion",
     "maxLevel": 6,
-    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/skeleton-king-hero.png",
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/skeleton-king.png",
     "isHeroic": true,
     "baseId": "26000069"
   },
@@ -1220,7 +1220,7 @@
     "elixirCost": 5,
     "rarity": "champion",
     "maxLevel": 6,
-    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/archer-queen-hero.png",
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/archer-queen.png",
     "isHeroic": true,
     "baseId": "26000072"
   },
@@ -1229,7 +1229,7 @@
     "elixirCost": 4,
     "rarity": "champion",
     "maxLevel": 6,
-    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/golden-knight-hero.png",
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/golden-knight.png",
     "isHeroic": true,
     "baseId": "26000074"
   },
@@ -1238,7 +1238,7 @@
     "elixirCost": 5,
     "rarity": "champion",
     "maxLevel": 6,
-    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/monk-hero.png",
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/monk.png",
     "isHeroic": true,
     "baseId": "26000077"
   },
@@ -1247,7 +1247,7 @@
     "elixirCost": 3,
     "rarity": "champion",
     "maxLevel": 6,
-    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/little-prince-hero.png",
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/little-prince.png",
     "isHeroic": true,
     "baseId": "26000093"
   },
@@ -1256,7 +1256,7 @@
     "elixirCost": 5,
     "rarity": "champion",
     "maxLevel": 6,
-    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/goblinstein-hero.png",
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/goblinstein.png",
     "isHeroic": true,
     "baseId": "26000099"
   },
@@ -1265,7 +1265,7 @@
     "elixirCost": 6,
     "rarity": "champion",
     "maxLevel": 6,
-    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/boss-bandit-hero.png",
+    "iconUrl": "https://raw.githubusercontent.com/RoyaleAPI/cr-api-assets/master/cards/boss-bandit.png",
     "isHeroic": true,
     "baseId": "26000103"
   }

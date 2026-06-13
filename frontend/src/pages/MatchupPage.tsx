@@ -148,6 +148,7 @@ function DeckSlot({ card, isOver, onRemove, onDragOver, onDragLeave, onDrop }: {
             className="absolute inset-0 w-full h-full object-cover"
             style={{ transform: "scale(1.45)", transformOrigin: "center 40%" }}
             draggable={false}
+            onError={e => { (e.target as HTMLImageElement).style.opacity = "0"; }}
           />
           {/* Name plate — thin gradient overlay at bottom */}
           <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center"
@@ -328,6 +329,7 @@ function GalleryCard({ card, inA, inB, hasVariants, onDragStart, onDragEnd, onCl
           style={{ transform: "scale(1.35)", transformOrigin: "center 35%" }}
           loading="lazy"
           draggable={false}
+          onError={e => { (e.target as HTMLImageElement).style.opacity = "0"; }}
         />
 
         {/* Elixir top-left */}
