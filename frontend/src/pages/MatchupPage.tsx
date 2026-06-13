@@ -127,7 +127,7 @@ function DeckSlot({ card, isOver, onRemove, onDragOver, onDragLeave, onDrop }: {
     <div
       className="relative overflow-hidden transition-all duration-100 cursor-pointer"
       style={{
-        width: 72, height: 90,
+        width: 76, height: 96,
         borderRadius: 10,
         border: `2px solid ${border}`,
         background: card
@@ -145,15 +145,16 @@ function DeckSlot({ card, isOver, onRemove, onDragOver, onDragLeave, onDrop }: {
         <>
           <img
             src={card.icon_url} alt={card.name}
-            className="absolute inset-0 w-full h-full object-contain"
-            style={{ padding: "2px 2px 0" }}
+            className="absolute inset-0 w-full h-full object-cover"
             draggable={false}
           />
-          {/* Name plate */}
+          {/* Name plate — thin gradient overlay at bottom */}
           <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center"
-            style={{ background: "rgba(0,0,0,0.65)", padding: "2px 2px 3px" }}>
+            style={{ background: "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%)", padding: "10px 3px 3px" }}>
             <p className="text-[7px] font-bold text-white text-center leading-tight truncate px-1 w-full">
-              {card.is_evolution
+              {card.is_heroic
+                ? card.name.replace(" (Hero)", "")
+                : card.is_evolution
                 ? card.name.replace(" (Evo)", "")
                 : card.name}
             </p>
@@ -713,7 +714,7 @@ export function MatchupPage() {
         </div>
 
         {/* Cards grid */}
-        <div className="p-3 overflow-y-auto" style={{ maxHeight: "52vh", background: "var(--surface-2)" }}>
+        <div className="p-3 overflow-y-auto" style={{ maxHeight: "52vh", background: "#f1f5f9" }}>
           {loadingCards ? (
             <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(76px,1fr))" }}>
               {Array.from({ length: 24 }).map((_, i) => (
