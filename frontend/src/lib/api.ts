@@ -207,10 +207,32 @@ export interface CardCounters {
   beats:     { id: string; name: string; icon_url: string; win_rate: number; encounters: number }[];
 }
 
+export interface MatchupPair {
+  my_card: string;
+  opp_card: string;
+  win_rate: number | null;
+  encounters: number;
+}
+
+export interface DeckCompareResult {
+  pairs: MatchupPair[];
+  expected_wr: number | null;
+  total_encounters: number;
+  filter: { trophy_range: string | null; arena_id: number | null };
+}
+
 export const matchupApi = {
   status:   () => api.get<{ ready: boolean }>("/matchup/status").then(r => r.data),
   matrix:   (top_n = 15) => api.get<MatchupMatrix>("/matchup/matrix", { params: { top_n } }).then(r => r.data),
   counters: (card_id: string) => api.get<CardCounters>(`/matchup/counters/${card_id}`).then(r => r.data),
+  cards:    () => api.get<{ cards: MatchupCard[] }>("/matchup/cards").then(r => r.data),
+  compare:  (
+    myCards: string[],
+    oppCards: string[],
+    params?: { trophy_range?: string; arena_id?: number },
+  ) => api.get<DeckCompareResult>("/matchup/compare", {
+    params: { my_cards: myCards.join(","), opp_cards: oppCards.join(","), ...params },
+  }).then(r => r.data),
 };
 
 export interface LiveStats {

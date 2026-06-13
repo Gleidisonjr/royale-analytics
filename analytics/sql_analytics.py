@@ -487,3 +487,84 @@ def card_matchup_stats_sql(min_encounters: int = 100) -> pd.DataFrame:
     with _eng().connect() as conn:
         df = pd.read_sql(text(sql), conn, params={"min_encounters": min_encounters})
     return df
+
+
+def card_pair_matchup_sql(
+    my_cards: list[str],
+    opp_cards: list[str],
+    trophy_range: str | None = None,
+    arena_id: int | None = None,
+    min_encounters: int = 20,
+) -> pd.DataFrame:
+    """
+    Win rates pairwise: my_card (no deck vencedor) vs opp_card (no deck perdedor).
+    Colunas retornadas: my_card, opp_card, win_rate, encounters.
+    Filtros opcionais: trophy_range (ex: '7-9k'), arena_id.
+    """
+    import re as _re
+    for c in my_cards + opp_cards:
+        if not _re.match(r'^[\w.+-]+$', str(c)):
+            raise ValueError(f"ID de carta inválido: {c!r}")
+
+    valid_trophy_ranges = {"<3k", "3-5k", "5-7k", "7-9k", "9-12k", "12k+"}
+    if trophy_range and trophy_range not in valid_trophy_ranges:
+        raise ValueError(f"trophy_range inválido: {trophy_range!r}")
+
+    my_str  = ", ".join(f"'{c}'" for c in my_cards)
+    opp_str = ", ".join(f"'{c}'" for c in opp_cards)
+
+    filters = []
+    params: dict = {"min_encounters": min_encounters}
+
+    if trophy_range:
+        filters.append(f"({_TROPHY_RANGE.strip()}) = :trophy_range")
+        params["trophy_range"] = trophy_range
+
+    if arena_id is not None:
+        filters.append("arena_id = :arena_id")
+        params["arena_id"] = arena_id
+
+    where = ("WHERE " + " AND ".join(filters)) if filters else ""
+
+    sql = f"""
+        WITH base AS (
+            SELECT id, winner_deck, loser_deck
+            FROM battles
+            {where}
+            ORDER BY battle_time DESC
+            LIMIT {_RECENT_BATTLES}
+        ),
+        winner_cards AS (
+            SELECT id, json_array_elements_text(winner_deck) AS card_id FROM base
+        ),
+        loser_cards AS (
+            SELECT id, json_array_elements_text(loser_deck)  AS card_id FROM base
+        ),
+        my_wins AS (
+            SELECT w.card_id AS my_card, l.card_id AS opp_card, COUNT(*) AS wins
+            FROM winner_cards w
+            JOIN loser_cards l ON w.id = l.id
+            WHERE w.card_id IN ({my_str}) AND l.card_id IN ({opp_str})
+            GROUP BY w.card_id, l.card_id
+        ),
+        opp_wins AS (
+            SELECT l.card_id AS my_card, w.card_id AS opp_card, COUNT(*) AS wins
+            FROM winner_cards w
+            JOIN loser_cards l ON w.id = l.id
+            WHERE w.card_id IN ({opp_str}) AND l.card_id IN ({my_str})
+            GROUP BY l.card_id, w.card_id
+        )
+        SELECT
+            m.my_card,
+            m.opp_card,
+            m.wins + COALESCE(o.wins, 0)                                          AS encounters,
+            CASE
+                WHEN m.wins + COALESCE(o.wins, 0) > 0
+                THEN ROUND((m.wins::float / (m.wins + COALESCE(o.wins, 0)))::numeric, 4)
+                ELSE 0.5
+            END                                                                   AS win_rate
+        FROM my_wins m
+        LEFT JOIN opp_wins o ON o.my_card = m.my_card AND o.opp_card = m.opp_card
+        WHERE m.wins + COALESCE(o.wins, 0) >= :min_encounters
+    """
+    return _read(sql, **params)

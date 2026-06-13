@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio,
-  BookOpen, MessageSquare, ChevronLeft, FlaskConical, Trophy,
+  BookOpen, MessageSquare, ChevronLeft, Trophy,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
@@ -13,28 +13,26 @@ import { MetaDashboard } from "./pages/MetaDashboard";
 import { DecksPage }     from "./pages/DecksPage";
 import { PlayerSearch }  from "./pages/PlayerSearch";
 import { MatchupPage }   from "./pages/MatchupPage";
-import { StatsPage }     from "./pages/StatsPage";
+import { EstatisticasPage } from "./pages/EstatisticasPage";
 import { ComparePage }   from "./pages/ComparePage";
 import { RecommendPage } from "./pages/RecommendPage";
 import { LiveMetaPage }  from "./pages/LiveMetaPage";
-import { ExplorePage }  from "./pages/ExplorePage";
 import { PolPage }      from "./pages/PolPage";
 import { CardLevelsPage } from "./pages/CardLevelsPage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "levels" | "compare" | "player" | "recommend" | "live" | "explore" | "pol";
+type Page = "meta" | "decks" | "matchup" | "stats" | "levels" | "compare" | "player" | "recommend" | "live" | "pol";
 
 const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
   { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
   { id: "decks",     label: "Decks",        icon: Layers,           description: "Top decks & sinergias" },
   { id: "matchup",   label: "Matchup",      icon: Grid2x2,          description: "Carta vs carta" },
-  { id: "stats",     label: "Statistics",   icon: TrendingUp,       description: "AnÃ¡lise global" },
+  { id: "stats",     label: "Estatísticas", icon: TrendingUp,       description: "Gráficos, trends e hipóteses" },
   { id: "levels",    label: "Card Levels",  icon: Zap,              description: "Níveis & coleção" },
   { id: "compare",   label: "Compare",      icon: GitCompareArrows, description: "Jogador vs jogador" },
   { id: "player",    label: "Player",       icon: User,             description: "Perfil & batalhas" },
-  { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nÃ­vel" },
+  { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
   { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
-  { id: "explore",   label: "Explorar",     icon: FlaskConical,     description: "AnÃ¡lise por perÃ­odo" },
-  { id: "pol",       label: "Ranqueado", icon: Trophy,         description: "Ranking competitivo" },
+  { id: "pol",       label: "Ranqueado",    icon: Trophy,           description: "Ranking competitivo" },
 ];
 
 const PAGE_VARIANTS = {
@@ -139,7 +137,7 @@ export default function App() {
               {!collapsed && (
                 <p className="text-[10px] uppercase tracking-widest font-semibold px-3 py-2"
                    style={{ color: "var(--text-3)" }}>
-                  AnÃ¡lises
+                  Análises
                 </p>
               )}
 
@@ -236,13 +234,12 @@ export default function App() {
                   {page === "meta"      && <MetaDashboard />}
                   {page === "decks"     && <DecksPage />}
                   {page === "matchup"   && <MatchupPage />}
-                  {page === "stats"     && <StatsPage />}
-                  {page === "levels"     && <CardLevelsPage />}
+                  {page === "stats"     && <EstatisticasPage />}
+                  {page === "levels"    && <CardLevelsPage />}
                   {page === "compare"   && <ComparePage />}
                   {page === "player"    && <PlayerSearch />}
                   {page === "recommend" && <RecommendPage />}
                   {page === "live"      && <LiveMetaPage />}
-                  {page === "explore"   && <ExplorePage />}
                   {page === "pol"       && <PolPage />}
                 </motion.div>
               </AnimatePresence>
@@ -256,8 +253,8 @@ export default function App() {
                     <Swords size={10} className="text-white" />
                   </div>
                   <span className="font-semibold" style={{ color: "var(--text-2)" }}>Royale Analytics</span>
-                  <span>Â·</span>
-                  <span>Dados reais via API oficial Supercell Â· Atualizado a cada 6h</span>
+                  <span>·</span>
+                  <span>Dados reais via API oficial Supercell · Atualizado a cada 6h</span>
                 </div>
                 <span>Not affiliated with Supercell</span>
               </div>

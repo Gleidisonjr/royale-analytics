@@ -7,6 +7,28 @@ from app.cache import cache
 router = APIRouter(prefix="/api/matchup", tags=["matchup"])
 
 
+def _lookup_from_cache(my_cards: list[str], opp_cards: list[str], df: pd.DataFrame) -> list[dict]:
+    """Fast pairwise lookup from pre-computed matchup_stats DataFrame."""
+    lookup: dict[tuple[str, str], tuple[float, int]] = {}
+    for _, row in df.iterrows():
+        lookup[(str(row["winner_card"]), str(row["loser_card"]))] = (float(row["win_rate"]), int(row["encounters"]))
+
+    pairs = []
+    for my_card in my_cards:
+        for opp_card in opp_cards:
+            if my_card == opp_card:
+                continue
+            fwd = lookup.get((my_card, opp_card))
+            rev = lookup.get((opp_card, my_card))
+            if fwd:
+                pairs.append({"my_card": my_card, "opp_card": opp_card, "win_rate": fwd[0], "encounters": fwd[1]})
+            elif rev:
+                pairs.append({"my_card": my_card, "opp_card": opp_card, "win_rate": round(1 - rev[0], 4), "encounters": rev[1]})
+            else:
+                pairs.append({"my_card": my_card, "opp_card": opp_card, "win_rate": None, "encounters": 0})
+    return pairs
+
+
 def _safe(val):
     if isinstance(val, float) and (math.isnan(val) or math.isinf(val)):
         return None
@@ -68,6 +90,71 @@ def get_matchup_matrix(
         "cards":      cards_info,
         "matrix":     matrix,
         "encounters": encounters,
+    }
+
+
+@router.get("/cards")
+def get_all_cards():
+    """Lista todas as cartas disponíveis para o deck builder."""
+    ref = cache.cards_ref
+    cards = [
+        {
+            "id":       cid,
+            "name":     info.get("name", cid),
+            "icon_url": info.get("iconUrl", ""),
+            "elixir":   info.get("elixirCost", 0),
+        }
+        for cid, info in ref.items()
+        if info.get("name")
+    ]
+    cards.sort(key=lambda c: (c["elixir"], c["name"]))
+    return {"cards": cards}
+
+
+@router.get("/compare")
+def compare_decks(
+    my_cards:     str = Query(..., description="IDs de carta separados por vírgula (até 8)"),
+    opp_cards:    str = Query(..., description="IDs de carta separados por vírgula (até 8)"),
+    trophy_range: str | None = Query(None),
+    arena_id:     int | None = Query(None),
+):
+    """Win rates pairwise para meu deck vs deck do adversário."""
+    my  = [c.strip() for c in my_cards.split(",")  if c.strip()][:8]
+    opp = [c.strip() for c in opp_cards.split(",") if c.strip()][:8]
+
+    if not my or not opp:
+        raise HTTPException(status_code=400, detail="my_cards e opp_cards são obrigatórios")
+
+    if not trophy_range and arena_id is None and cache.matchup_ready and cache.matchup_stats is not None:
+        pairs = _lookup_from_cache(my, opp, cache.matchup_stats)
+    else:
+        from analytics.sql_analytics import card_pair_matchup_sql
+        df    = card_pair_matchup_sql(my, opp, trophy_range=trophy_range, arena_id=arena_id)
+        pairs = [
+            {
+                "my_card":    str(row["my_card"]),
+                "opp_card":   str(row["opp_card"]),
+                "win_rate":   _safe(row["win_rate"]),
+                "encounters": int(row["encounters"]),
+            }
+            for _, row in df.iterrows()
+        ]
+        # preenche pares sem dados
+        have = {(p["my_card"], p["opp_card"]) for p in pairs}
+        for mc in my:
+            for oc in opp:
+                if mc != oc and (mc, oc) not in have:
+                    pairs.append({"my_card": mc, "opp_card": oc, "win_rate": None, "encounters": 0})
+
+    wrs = [p["win_rate"] for p in pairs if p["win_rate"] is not None]
+    expected_wr = round(sum(wrs) / len(wrs), 4) if wrs else None
+    total_enc   = sum(p["encounters"] for p in pairs)
+
+    return {
+        "pairs":            pairs,
+        "expected_wr":      expected_wr,
+        "total_encounters": total_enc,
+        "filter":           {"trophy_range": trophy_range, "arena_id": arena_id},
     }
 
 
