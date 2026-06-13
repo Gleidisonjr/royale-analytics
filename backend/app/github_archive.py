@@ -271,7 +271,7 @@ def archive_old_battles(engine, before_date: date) -> dict:
             buf       = io.BytesIO()
             row_count = 0
 
-            with engine.connect().execution_options(stream_results=True, yield_per=2000) as conn:
+            with engine.connect() as conn:
                 result = conn.execute(text("""
                     SELECT
                         battle_time, game_mode, arena_id, arena_name,
@@ -286,7 +286,7 @@ def archive_old_battles(engine, before_date: date) -> dict:
                     ORDER BY battle_time
                 """), {"start": win_start, "end": win_end})
                 with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9) as gz:
-                    for row in result:
+                    for row in result.yield_per(2000):
                         r = dict(row._mapping)
                         for k, v in r.items():
                             if isinstance(v, datetime):
