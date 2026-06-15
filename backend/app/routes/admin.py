@@ -634,6 +634,25 @@ def migrate_to_partitions():
         return {"ok": False, "traceback": traceback.format_exc()}
 
 
+@router.post("/test-insert", summary="Testa INSERT na tabela battles particionada e deleta em seguida")
+def test_insert():
+    from db.database import engine
+    from datetime import datetime
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("""
+                INSERT INTO battles (battle_time, game_mode, arena_id, arena_name,
+                    winner_tag, winner_crowns, loser_tag, loser_crowns)
+                VALUES (:bt, 'test', 1, 'test', '#TEST001', 3, '#TEST002', 0)
+                ON CONFLICT (battle_time, winner_tag) DO NOTHING
+            """), {"bt": datetime.utcnow()})
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM battles WHERE winner_tag = '#TEST001'"))
+        return {"ok": True, "message": "INSERT e DELETE funcionaram — tabela particionada OK"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
 @router.post("/reset-visited", summary="Limpa visited_players para reiniciar BFS do crawler do zero")
 def reset_visited():
     from db.database import engine
