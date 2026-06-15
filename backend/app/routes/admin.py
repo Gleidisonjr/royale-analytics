@@ -634,6 +634,43 @@ def migrate_to_partitions():
         return {"ok": False, "traceback": traceback.format_exc()}
 
 
+@router.post("/repair-partition-indexes", summary="Recria índices UNIQUE nas partições de battles")
+def repair_partition_indexes():
+    """
+    Recria o índice UNIQUE (battle_time, winner_tag) no parent particionado.
+    Isso propaga automaticamente para todas as partições filhas existentes e futuras.
+    """
+    from db.database import engine
+    try:
+        with engine.begin() as conn:
+            # Remove índices duplicados/quebrados nas partições filhas
+            rows = conn.execute(text("""
+                SELECT indexname FROM pg_indexes
+                WHERE tablename LIKE 'battles_202%'
+                  AND indexdef LIKE '%battle_time%winner_tag%'
+            """)).fetchall()
+            for row in rows:
+                conn.execute(text(f"DROP INDEX IF EXISTS {row[0]}"))
+
+            # Remove índice no parent se existir
+            conn.execute(text("""
+                DROP INDEX IF EXISTS battles_battle_time_winner_tag_idx
+            """))
+            conn.execute(text("""
+                DROP INDEX IF EXISTS battles_new_battle_time_winner_tag_idx
+            """))
+
+        # Recria no parent — propaga para todas as partições automaticamente
+        with engine.begin() as conn:
+            conn.execute(text("""
+                CREATE UNIQUE INDEX battles_uq_time_winner
+                ON battles (battle_time, winner_tag)
+            """))
+        return {"ok": True, "message": "Índice UNIQUE recriado em battles e todas as partições"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
 @router.post("/test-insert", summary="Testa INSERT na tabela battles particionada e deleta em seguida")
 def test_insert():
     from db.database import engine
