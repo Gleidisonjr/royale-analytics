@@ -57,11 +57,11 @@ def drop_partition(conn, d: date) -> bool:
         return False
 
 
-def ensure_partitions(conn, days_ahead: int = 30) -> int:
-    """Cria partições de ontem até days_ahead dias no futuro. Retorna quantas foram criadas."""
+def ensure_partitions(conn, days_ahead: int = 30, days_back: int = 30) -> int:
+    """Cria partições de days_back dias atrás até days_ahead dias no futuro."""
     today   = date.today()
     created = 0
-    for i in range(-1, days_ahead + 1):
+    for i in range(-days_back, days_ahead + 1):
         if create_partition(conn, today + timedelta(days=i)):
             created += 1
     return created
