@@ -58,8 +58,8 @@ async def _crawl_job() -> None:
 
 async def _rolling_archive_job() -> None:
     """
-    Arquiva batalhas com mais de 7 dias no GitHub (NDJSON.GZ por semana ISO)
-    e remove do banco, mantendo sempre uma janela móvel de 7 dias no PostgreSQL.
+    Arquiva batalhas com mais de 7 dias no GitHub e remove do banco.
+    Com tabela particionada: DROP TABLE por dia (sem VACUUM — libera OS instantaneamente).
     Roda diariamente às 3h UTC.
     """
     from db.database import engine, is_db_available
@@ -71,7 +71,16 @@ async def _rolling_archive_job() -> None:
     cutoff = date.today() - timedelta(days=7)
     log.info("[Archive] Iniciando archive de batalhas anteriores a %s", cutoff)
 
-    # ── 1. Arquiva no GitHub (semanas completas) ──────────────────────────────
+    # ── 0. Garante partições para os próximos 30 dias ─────────────────────────
+    from app.partition_manager import is_partitioned, ensure_partitions
+    if is_partitioned(engine):
+        try:
+            with engine.begin() as conn:
+                ensure_partitions(conn, days_ahead=30)
+        except Exception:
+            log.exception("[Archive] Erro ao garantir partições futuras")
+
+    # ── 1. Arquiva no GitHub e remove do banco ────────────────────────────────
     archived = 0
     if os.getenv("GITHUB_TOKEN") and os.getenv("GITHUB_ARCHIVE_REPO"):
         try:
@@ -80,38 +89,24 @@ async def _rolling_archive_job() -> None:
             if not result.get("skipped"):
                 archived = result.get("archived_battles", 0)
                 log.info(
-                    "[Archive] GitHub: %d semanas, %d batalhas arquivadas",
-                    result.get("archived_weeks", 0), archived,
+                    "[Archive] GitHub: %d dias, %d batalhas arquivadas",
+                    result.get("archived_days", 0), archived,
                 )
         except Exception:
             log.exception("[Archive] Erro no upload para GitHub — prosseguindo com DELETE")
 
-    # ── 2. DELETE das batalhas não arquivadas (semanas parciais ou sem GitHub) ─
-    try:
-        with engine.begin() as conn:
-            deleted = conn.execute(
-                text("DELETE FROM battles WHERE battle_time < :cutoff"),
-                {"cutoff": cutoff},
-            ).rowcount
-        if deleted:
-            log.info("[Archive] %d batalhas deletadas do banco (cutoff: %s)", deleted, cutoff)
-    except Exception:
-        log.exception("[Archive] Erro no DELETE de batalhas antigas")
-
-    # ── 3. VACUUM FULL para devolver espaço físico ao volume Railway ──────────
-    try:
-        raw = engine.raw_connection()
+    # ── 2. Fallback: DELETE de batalhas não arquivadas (sem GitHub ou não-particionado) ─
+    if not is_partitioned(engine):
         try:
-            raw.set_isolation_level(0)
-            cur = raw.cursor()
-            cur.execute("VACUUM FULL ANALYZE battles")
-            cur.execute("VACUUM FULL ANALYZE players")
-            cur.close()
-        finally:
-            raw.close()
-        log.info("[Archive] VACUUM FULL concluído")
-    except Exception:
-        log.exception("[Archive] Erro no VACUUM FULL")
+            with engine.begin() as conn:
+                deleted = conn.execute(
+                    text("DELETE FROM battles WHERE battle_time < :cutoff"),
+                    {"cutoff": cutoff},
+                ).rowcount
+            if deleted:
+                log.info("[Archive] %d batalhas deletadas do banco (cutoff: %s)", deleted, cutoff)
+        except Exception:
+            log.exception("[Archive] Erro no DELETE de batalhas antigas")
 
 
 async def _pol_cache_refresh_job() -> None:

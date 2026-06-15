@@ -320,15 +320,22 @@ def archive_old_battles(engine, before_date: date) -> dict:
         if not day_ok:
             continue  # não deleta o dia se alguma janela falhou
 
-        # Deleta o dia completo só depois de todos os uploads OK
+        # Remove o dia do DB após todos os uploads OK.
+        # Com tabela particionada: DROP TABLE (libera OS imediatamente, sem VACUUM).
+        # Sem particionamento (legado): DELETE convencional.
+        from app.partition_manager import is_partitioned, drop_partition
         with engine.begin() as conn:
-            deleted = conn.execute(text("""
-                DELETE FROM battles WHERE battle_time >= :start AND battle_time < :end
-            """), {"start": day_start, "end": day_end}).rowcount
+            if is_partitioned(engine):
+                drop_partition(conn, day_start)
+                deleted = day_count
+            else:
+                deleted = conn.execute(text("""
+                    DELETE FROM battles WHERE battle_time >= :start AND battle_time < :end
+                """), {"start": day_start, "end": day_end}).rowcount
 
         total_archived += day_count
         total_deleted  += deleted
-        log.info("[GitHub Archive] %s: %d batalhas arquivadas, %d deletadas do DB", day_start, day_count, deleted)
+        log.info("[GitHub Archive] %s: %d batalhas arquivadas, %d removidas do DB", day_start, day_count, deleted)
 
     log.info(
         "[GitHub Archive] Concluído: %d arquivos, %d batalhas arquivadas, %d deletadas",

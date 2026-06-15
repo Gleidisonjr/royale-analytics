@@ -491,3 +491,158 @@ async def ranked_debug():
                 api_results[url] = {"error": str(e)}
 
     return {"db": db_stats, "api_probe": api_results}
+
+
+@router.post("/migrate-to-partitions", summary="Migra battles para tabela particionada por dia (one-time)")
+def migrate_to_partitions():
+    """
+    Converte battles de tabela monolítica para particionada por range diário.
+    - Cria battles_new particionada
+    - Cria partições para o range de dados existente + 30 dias futuros
+    - Copia dados vivos
+    - Swap atômico battles ↔ battles_new
+    - DROP TABLE battles_legacy — libera os GBs de dead rows instantaneamente
+    Chamar uma única vez após Railway reiniciar com volume ampliado.
+    """
+    import traceback
+    from datetime import date, timedelta
+    from db.database import engine
+    from app.partition_manager import is_partitioned
+    from sqlalchemy import text
+
+    try:
+        if is_partitioned(engine):
+            return {"ok": True, "message": "battles já é particionada — nada a fazer"}
+
+        # ── 1. Cria tabela particionada ───────────────────────────────────────
+        with engine.begin() as conn:
+            conn.execute(text("""
+                CREATE TABLE battles_new (
+                    id                        SERIAL,
+                    battle_time               TIMESTAMP NOT NULL,
+                    arena_id                  INTEGER,
+                    arena_name                VARCHAR(100),
+                    game_mode                 VARCHAR(50),
+                    winner_tag                VARCHAR(20) NOT NULL,
+                    winner_starting_trophies  INTEGER,
+                    winner_trophy_change      INTEGER,
+                    winner_crowns             INTEGER,
+                    winner_deck               JSON,
+                    winner_deck_names         JSON,
+                    winner_elixir_avg         FLOAT,
+                    winner_card_levels        JSON,
+                    loser_tag                 VARCHAR(20),
+                    loser_starting_trophies   INTEGER,
+                    loser_trophy_change       INTEGER,
+                    loser_crowns              INTEGER,
+                    loser_deck                JSON,
+                    loser_deck_names          JSON,
+                    loser_elixir_avg          FLOAT,
+                    loser_card_levels         JSON,
+                    PRIMARY KEY (id, battle_time)
+                ) PARTITION BY RANGE (battle_time)
+            """))
+
+        # ── 2. Descobre range de datas dos dados vivos ────────────────────────
+        with engine.connect() as conn:
+            row = conn.execute(text("""
+                SELECT DATE(MIN(battle_time)), DATE(MAX(battle_time)) FROM battles
+            """)).fetchone()
+
+        today = date.today()
+        min_date = (row[0] if isinstance(row[0], date) else date.fromisoformat(str(row[0]))) if row and row[0] else today
+        max_date = max(
+            (row[1] if isinstance(row[1], date) else date.fromisoformat(str(row[1]))) if row and row[1] else today,
+            today + timedelta(days=30)
+        )
+
+        # ── 3. Cria partições diárias (battles_YYYY_MM_DD PARTITION OF battles_new) ──
+        partitions = 0
+        with engine.begin() as conn:
+            d = min_date
+            while d <= max_date:
+                name  = f"battles_{d.strftime('%Y_%m_%d')}"
+                start = d.isoformat()
+                end   = (d + timedelta(days=1)).isoformat()
+                conn.execute(text(
+                    f"CREATE TABLE IF NOT EXISTS {name} "
+                    f"PARTITION OF battles_new "
+                    f"FOR VALUES FROM ('{start}') TO ('{end}')"
+                ))
+                partitions += 1
+                d += timedelta(days=1)
+
+        # ── 4. Índices na tabela particionada (propagam para novas partições) ─
+        with engine.begin() as conn:
+            conn.execute(text("CREATE UNIQUE INDEX ON battles_new (battle_time, winner_tag)"))
+            conn.execute(text("CREATE INDEX ON battles_new (winner_tag, battle_time)"))
+            conn.execute(text("CREATE INDEX ON battles_new (loser_tag, battle_time)"))
+            conn.execute(text("CREATE INDEX ON battles_new (winner_starting_trophies)"))
+            conn.execute(text("CREATE INDEX ON battles_new (loser_starting_trophies)"))
+            conn.execute(text("CREATE INDEX ON battles_new (battle_time)"))
+
+        # ── 5. Copia dados vivos ──────────────────────────────────────────────
+        with engine.begin() as conn:
+            rows_copied = conn.execute(text("""
+                INSERT INTO battles_new (
+                    id, battle_time, arena_id, arena_name, game_mode,
+                    winner_tag, winner_starting_trophies, winner_trophy_change, winner_crowns,
+                    winner_deck, winner_deck_names, winner_elixir_avg, winner_card_levels,
+                    loser_tag, loser_starting_trophies, loser_trophy_change, loser_crowns,
+                    loser_deck, loser_deck_names, loser_elixir_avg, loser_card_levels
+                )
+                SELECT
+                    id, battle_time, arena_id, arena_name, game_mode,
+                    winner_tag, winner_starting_trophies, winner_trophy_change, winner_crowns,
+                    winner_deck, winner_deck_names, winner_elixir_avg, winner_card_levels,
+                    loser_tag, loser_starting_trophies, loser_trophy_change, loser_crowns,
+                    loser_deck, loser_deck_names, loser_elixir_avg, loser_card_levels
+                FROM battles
+                ON CONFLICT DO NOTHING
+            """)).rowcount
+
+        # ── 6. Swap atômico ───────────────────────────────────────────────────
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE battles RENAME TO battles_legacy"))
+            conn.execute(text("ALTER TABLE battles_new RENAME TO battles"))
+
+        # ── 7. Corrige sequence do id ─────────────────────────────────────────
+        with engine.begin() as conn:
+            conn.execute(text("""
+                SELECT setval(
+                    pg_get_serial_sequence('battles', 'id'),
+                    COALESCE((SELECT MAX(id) FROM battles), 1) + 1
+                )
+            """))
+
+        # ── 8. Drop da tabela antiga — libera GBs imediatamente ──────────────
+        with engine.begin() as conn:
+            conn.execute(text("DROP TABLE battles_legacy CASCADE"))
+
+        usage_after = get_db_usage()
+        return {
+            "ok":               True,
+            "rows_copied":      rows_copied,
+            "partitions":       partitions,
+            "db_after_mb":      usage_after.get("size_mb"),
+            "db_after_pct":     usage_after.get("pct"),
+            "message":          "Migração concluída. battles_legacy dropada — espaço liberado.",
+        }
+
+    except Exception:
+        return {"ok": False, "traceback": traceback.format_exc()}
+
+
+@router.post("/ensure-partitions", summary="Cria partições diárias para os próximos 30 dias")
+def ensure_partitions_endpoint():
+    """Garante que existam partições de ontem até 30 dias no futuro. Idempotente."""
+    from db.database import engine
+    from app.partition_manager import is_partitioned, ensure_partitions
+    from sqlalchemy import text
+
+    if not is_partitioned(engine):
+        return {"ok": False, "message": "battles não é particionada — rode /migrate-to-partitions primeiro"}
+
+    with engine.begin() as conn:
+        created = ensure_partitions(conn, days_ahead=30)
+    return {"ok": True, "partitions_ensured": created}
