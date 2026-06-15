@@ -514,8 +514,9 @@ def migrate_to_partitions():
         if is_partitioned(engine):
             return {"ok": True, "message": "battles já é particionada — nada a fazer"}
 
-        # ── 1. Cria tabela particionada ───────────────────────────────────────
+        # ── 1. Limpa tentativa anterior se necessário e cria tabela particionada ─
         with engine.begin() as conn:
+            conn.execute(text("DROP TABLE IF EXISTS battles_new CASCADE"))
             conn.execute(text("""
                 CREATE TABLE battles_new (
                     id                        SERIAL,
