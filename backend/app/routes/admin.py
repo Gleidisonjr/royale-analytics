@@ -634,6 +634,14 @@ def migrate_to_partitions():
         return {"ok": False, "traceback": traceback.format_exc()}
 
 
+@router.post("/reset-visited", summary="Limpa visited_players para reiniciar BFS do crawler do zero")
+def reset_visited():
+    from db.database import engine
+    with engine.begin() as conn:
+        deleted = conn.execute(text("DELETE FROM visited_players")).rowcount
+    return {"ok": True, "deleted": deleted, "message": "visited_players limpa — crawler vai reiniciar BFS dos seeds"}
+
+
 @router.post("/ensure-partitions", summary="Cria partições diárias para os próximos 30 dias")
 def ensure_partitions_endpoint():
     """Garante que existam partições de ontem até 30 dias no futuro. Idempotente."""
