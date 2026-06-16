@@ -209,23 +209,23 @@ def start_scheduler() -> object | None:
         log.warning("APScheduler não instalado — coleta automática desativada.")
         return None
 
-    scheduler = AsyncIOScheduler(timezone="UTC")
+    _sched = AsyncIOScheduler(timezone="UTC")
 
-    scheduler.add_job(
+    _sched.add_job(
         _crawl_job,
         IntervalTrigger(hours=3),
         id="auto_crawl",
         replace_existing=True,
         max_instances=1,
     )
-    scheduler.add_job(
+    _sched.add_job(
         _rolling_archive_job,
         CronTrigger(hour=3, minute=0, timezone="UTC"),
         id="rolling_archive",
         replace_existing=True,
         max_instances=1,
     )
-    scheduler.add_job(
+    _sched.add_job(
         _pol_cache_refresh_job,
         IntervalTrigger(hours=6),
         id="pol_cache_refresh",
@@ -233,8 +233,8 @@ def start_scheduler() -> object | None:
         max_instances=1,
     )
 
-    scheduler.start()
+    _sched.start()
     log.info("Scheduler iniciado — crawl 3h · archive diário 03h UTC · PoL cache 6h")
-    import app.scheduler as _self
-    _self.scheduler = scheduler
-    return scheduler
+    import sys as _sys
+    _sys.modules[__name__].scheduler = _sched
+    return _sched

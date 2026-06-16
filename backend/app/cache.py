@@ -229,6 +229,7 @@ class AppCache:
             total_cards=len(self.cards_ref),
             levels_available=self.levels_available,
         )
+        self._loaded = True
         logger.info("Cache SQL pronto — %d batalhas.", n)
 
         self.matchup_ready = False
@@ -303,6 +304,7 @@ class AppCache:
                 self.df["trophy_range"].value_counts().sort_index().apply(int).to_dict()
             ),
         }
+        self._loaded = True
         logger.info("Cache Pandas pronto — %d batalhas carregadas.", n)
 
         self.matchup_ready = False
