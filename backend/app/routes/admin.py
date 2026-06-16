@@ -782,3 +782,66 @@ async def sample_battle_modes():
         }
     except Exception as exc:
         return {"error": str(exc)}
+
+
+@router.get("/crawl-debug", summary="Testa pipeline completo: battle log → normalize → DB insert")
+async def crawl_debug():
+    """Busca battle log do top PoL player, normaliza e tenta inserir no banco."""
+    import httpx, os, traceback
+    token = os.getenv("ROYALE_API_TOKEN", "")
+    base  = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
+    if not token:
+        return {"error": "ROYALE_API_TOKEN nao configurado"}
+
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            r = await client.get(f"{base}/locations/global/pathoflegend/players?limit=1", headers={"Authorization": f"Bearer {token}"})
+            r.raise_for_status()
+            players = r.json().get("items", [])
+            if not players:
+                return {"error": "Sem players no leaderboard PoL"}
+            tag = players[0]["tag"].lstrip("#")
+            r2 = await client.get(f"{base}/players/%23{tag}/battlelog", headers={"Authorization": f"Bearer {token}"})
+            r2.raise_for_status()
+            raw_battles = r2.json()
+
+        from collection.crawler import normalize_battle, db_insert_battles, LADDER_MODES
+        normalized, reasons = [], {}
+        for raw in raw_battles:
+            mode = raw.get("gameMode", {}).get("name", "")
+            if mode not in LADDER_MODES:
+                reasons[f"mode:{mode}"] = reasons.get(f"mode:{mode}", 0) + 1
+                continue
+            team = raw.get("team", [])
+            opp  = raw.get("opponent", [])
+            if not team or not opp:
+                reasons["no_team_opp"] = reasons.get("no_team_opp", 0) + 1
+                continue
+            t, o = team[0], opp[0]
+            if t.get("crowns", 0) == o.get("crowns", 0):
+                reasons["draw"] = reasons.get("draw", 0) + 1
+                continue
+            tc, oc = t.get("cards", []), o.get("cards", [])
+            if len(tc) < 8 or len(oc) < 8:
+                reasons[f"cards<8:{len(tc)},{len(oc)}"] = reasons.get(f"cards<8:{len(tc)},{len(oc)}", 0) + 1
+                continue
+            record = normalize_battle(raw)
+            if record:
+                normalized.append(record)
+
+        insert_result, insert_error = 0, None
+        try:
+            insert_result = db_insert_battles(normalized)
+        except Exception as exc:
+            insert_error = traceback.format_exc()
+
+        return {
+            "player_tag": f"#{tag}",
+            "raw_battles": len(raw_battles),
+            "normalized": len(normalized),
+            "filter_reasons": reasons,
+            "db_insert_result": insert_result,
+            "insert_error": insert_error,
+        }
+    except Exception as exc:
+        return {"error": traceback.format_exc()}
