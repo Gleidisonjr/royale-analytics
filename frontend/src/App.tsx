@@ -103,6 +103,14 @@ export default function App() {
             >
               <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: "var(--green)" }} />
               {battleCount} batalhas
+              {summary.period_end && (
+                <>
+                  <span style={{ opacity: 0.4 }}>·</span>
+                  <span>
+                    {new Date(summary.period_end).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
+                  </span>
+                </>
+              )}
             </div>
           )}
         </header>
