@@ -111,6 +111,29 @@
   --wr-vlow:  #dc2626;
 }
 
+/* ── Dark mode overrides ─────────────────────────────────────── */
+.dark {
+  --bg:             #0f1117;
+  --surface:        #161b22;
+  --surface-2:      #1c2230;
+  --surface-3:      #242d3e;
+  --surface-hover:  #1a2230;
+  --surface-active: #1e2a3a;
+
+  --border:         #2d3748;
+  --border-hi:      #4a5568;
+
+  --text-1:         #e2e8f0;
+  --text-2:         #94a3b8;
+  --text-3:         #64748b;
+
+  --green-light:    #052e16;
+  --red-light:      #2d0a0a;
+  --gold-light:     #292006;
+  --purple-light:   #1e1040;
+  --blue-light:     #0a1830;
+}
+
 /* ── Base styles ────────────────────────────────────────────── */
 @layer base {
   * {

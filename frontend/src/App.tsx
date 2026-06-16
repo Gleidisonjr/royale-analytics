@@ -1,10 +1,10 @@
-﻿import { useState } from "react";
+﻿import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio,
-  BookOpen, MessageSquare, ChevronLeft, Trophy, Star,
+  BookOpen, MessageSquare, ChevronLeft, Trophy, Star, Moon, Sun,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
@@ -49,6 +49,12 @@ export default function App() {
   const [page, setPage]           = useState<Page>("meta");
   const [sidebarOpen, setSidebar] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [dark, setDark]           = useState(() => localStorage.getItem("theme") === "dark");
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
 
   const { data: summary } = useQuery({
     queryKey: ["summary"],
@@ -66,7 +72,7 @@ export default function App() {
     <TooltipProvider>
       <div className="min-h-screen flex flex-col" style={{ background: "var(--surface-2)" }}>
 
-        {/* â”€â”€ Top Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* â"€â"€ Top Bar â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
         <header
           className="sticky top-0 z-50 flex items-center h-14 px-4 gap-4"
           style={{ background: "#fff", borderBottom: "1px solid var(--border)" }}
@@ -100,6 +106,16 @@ export default function App() {
           <div className="flex-1" />
 
           {/* Live badge */}
+          {/* Dark mode toggle */}
+          <button
+            onClick={() => setDark(d => !d)}
+            className="flex items-center justify-center w-8 h-8 rounded-lg transition-colors"
+            style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text-2)" }}
+            title={dark ? "Modo claro" : "Modo escuro"}
+          >
+            {dark ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
+
           {summary && (
             <div
               className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
@@ -135,7 +151,7 @@ export default function App() {
 
         <div className="flex flex-1 overflow-hidden">
 
-          {/* â”€â”€ Mobile overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          {/* â"€â"€ Mobile overlay â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
           {sidebarOpen && (
             <div
               className="fixed inset-0 z-40 lg:hidden"
@@ -144,7 +160,7 @@ export default function App() {
             />
           )}
 
-          {/* â”€â”€ Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          {/* â"€â"€ Sidebar â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
           <aside
             className={`
               fixed lg:static top-14 left-0 z-40 h-[calc(100vh-56px)] flex flex-col
@@ -231,7 +247,7 @@ export default function App() {
               ))}
             </nav>
 
-            {/* Collapse toggle â€” desktop only */}
+            {/* Collapse toggle â€" desktop only */}
             <div className="hidden lg:block p-3" style={{ borderTop: "1px solid var(--border)" }}>
               <button
                 onClick={() => setCollapsed(c => !c)}
@@ -246,7 +262,7 @@ export default function App() {
             </div>
           </aside>
 
-          {/* â”€â”€ Main Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          {/* â"€â"€ Main Content â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
           <main className="flex-1 overflow-y-auto min-w-0">
             <div className="max-w-6xl mx-auto px-5 py-6">
               <AnimatePresence mode="wait">
