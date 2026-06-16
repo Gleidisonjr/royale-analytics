@@ -3,6 +3,7 @@ import { Zap, TrendingUp, Layers, Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { decksApi } from "../lib/api";
 import { LoadingSkeleton } from "../components/ui/LoadingSkeleton";
+import { EmptyState } from "../components/ui/EmptyState";
 import { CardImage, DeckRow } from "../components/ui/CardImage";
 import { ElixirGem } from "../components/ui/ElixirGem";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -112,6 +113,9 @@ export function DecksPage() {
         )}
 
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+          {!isLoading && filtered.length === 0 && (
+            <div className="p-6"><EmptyState /></div>
+          )}
           {filtered.map((deck, i) => {
             const arch   = archetypeStyle(deck.avg_elixir);
             const isTop3 = i < 3;
