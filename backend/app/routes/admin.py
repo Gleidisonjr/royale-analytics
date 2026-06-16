@@ -875,3 +875,48 @@ async def seed_debug():
         }
     except Exception:
         return {"seed_count": 0, "first_5": [], "error": traceback.format_exc()}
+
+
+@router.post("/mini-crawl", summary="Roda 1 batch BFS síncrono (10 seeds) e retorna contagem exata inserida")
+async def mini_crawl():
+    """Diagnóstico: processa 10 seeds do global PoL de forma síncrona e retorna resultado real."""
+    import traceback, asyncio
+    try:
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "collection"))
+        from api_client import RoyaleClient
+        from collection.crawler import (
+            collect_seeds, process_player, db_insert_battles, db_battle_count,
+        )
+
+        before = db_battle_count()
+
+        async with RoyaleClient() as client:
+            seeds = await collect_seeds(client)
+            seeds_sample = seeds[:10]
+            sem = asyncio.Semaphore(5)
+            tasks = [process_player(client, t, sem) for t in seeds_sample]
+            results = await asyncio.gather(*tasks)
+
+        b_batch, seen_keys = [], set()
+        for battles, _p, _d, _opp in results:
+            for b in battles:
+                k = f"{b['winner_tag']}|{b['battle_time']}"
+                if k not in seen_keys:
+                    seen_keys.add(k)
+                    b_batch.append(b)
+
+        inserted = db_insert_battles(b_batch)
+        after = db_battle_count()
+
+        return {
+            "seeds_processed": len(seeds_sample),
+            "normalized_battles": len(b_batch),
+            "db_inserted": inserted,
+            "db_before": before,
+            "db_after": after,
+            "error": None,
+        }
+    except Exception:
+        return {"error": traceback.format_exc()}
