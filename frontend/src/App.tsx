@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio,
-  BookOpen, MessageSquare, ChevronLeft, Trophy,
+  BookOpen, MessageSquare, ChevronLeft, Trophy, Star,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
@@ -19,8 +19,9 @@ import { RecommendPage } from "./pages/RecommendPage";
 import { LiveMetaPage }  from "./pages/LiveMetaPage";
 import { PolPage }      from "./pages/PolPage";
 import { CardLevelsPage } from "./pages/CardLevelsPage";
+import { TierListPage }  from "./pages/TierListPage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "levels" | "compare" | "player" | "recommend" | "live" | "pol";
+type Page = "meta" | "decks" | "matchup" | "stats" | "levels" | "compare" | "player" | "recommend" | "live" | "pol" | "tier";
 
 const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
   { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -33,6 +34,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; description: stri
   { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
   { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
   { id: "pol",       label: "Ranqueado",    icon: Trophy,           description: "Ranking competitivo" },
+  { id: "tier",      label: "Tier List",    icon: Star,             description: "S/A/B/C/D por win rate" },
 ];
 
 const PAGE_VARIANTS = {
@@ -263,6 +265,7 @@ export default function App() {
                   {page === "recommend" && <RecommendPage />}
                   {page === "live"      && <LiveMetaPage />}
                   {page === "pol"       && <PolPage />}
+                  {page === "tier"      && <TierListPage />}
                 </motion.div>
               </AnimatePresence>
             </div>

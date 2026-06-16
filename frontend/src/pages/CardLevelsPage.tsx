@@ -80,7 +80,7 @@ export function CardLevelsPage() {
   const totalPlayers = distData.reduce((s, d) => s + d.count, 0);
   const avgLevel     = totalPlayers > 0
     ? (distData.reduce((s, d) => s + d.level * d.count, 0) / totalPlayers).toFixed(1)
-    : “—“;
+    : "—";
   const maxedEntry   = distData.find(d => d.level >= 14);
   const maxedPct     = maxedEntry ? `${maxedEntry.pct}%` : "0%";
 
@@ -91,7 +91,7 @@ export function CardLevelsPage() {
         description="Distribuição de níveis da coleção dos jogadores e win rate por nível de carta nas batalhas."
       />
 
-      {/* â”€â”€ Card picker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* â"€â"€ Card picker â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
       <div className="card">
         <h2 className="font-bold text-[15px] mb-3" style={{ color: "var(--text-1)" }}>
           Selecionar Carta
@@ -143,7 +143,7 @@ export function CardLevelsPage() {
         </div>
       </div>
 
-      {/* â”€â”€ Selected card view â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* â"€â"€ Selected card view â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
       {selectedCard ? (
         <>
           {/* Card header */}
@@ -181,7 +181,7 @@ export function CardLevelsPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* â”€â”€ Ownership distribution â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+            {/* â"€â"€ Ownership distribution â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
             <div className="card">
               <h2 className="font-bold text-[15px] mb-1" style={{ color: "var(--text-1)" }}>
                 Distribuição na Coleção
@@ -233,7 +233,7 @@ export function CardLevelsPage() {
               )}
             </div>
 
-            {/* â”€â”€ Win rate by level â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+            {/* â"€â"€ Win rate by level â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
             <div className="card">
               <h2 className="font-bold text-[15px] mb-1" style={{ color: "var(--text-1)" }}>
                 Win Rate por Nível
@@ -289,13 +289,13 @@ export function CardLevelsPage() {
             </div>
           </div>
 
-          {/* â”€â”€ Level legend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          {/* â"€â"€ Level legend â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
           <div className="card">
             <div className="flex flex-wrap gap-4 text-[12px]" style={{ color: "var(--text-3)" }}>
               {[
-                { color: “#94a3b8”,        label: “Nível 1–7 (baixo)” },
-                { color: “var(--purple)”,  label: “Nível 8–10 (médio)” },
-                { color: “var(--green)”,   label: “Nível 11–13 (alto)” },
+                { color: "#94a3b8",        label: "Nível 1–7 (baixo)" },
+                { color: "var(--purple)",  label: "Nível 8–10 (médio)" },
+                { color: "var(--green)",   label: "Nível 11–13 (alto)" },
                 { color: "var(--gold)",    label: "Nível 14+ (máximo)" },
               ].map(({ color, label }) => (
                 <div key={label} className="flex items-center gap-1.5">

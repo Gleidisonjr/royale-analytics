@@ -119,7 +119,7 @@ export function PlayerSearch() {
             value={tag}
             onChange={e => setTag(e.target.value)}
             onKeyDown={e => e.key === "Enter" && handleSearch()}
-            placeholder=”Tag do jogador — ex: #ABC123”
+            placeholder="Tag do jogador — ex: #ABC123"
             className="input pl-9"
           />
         </div>
@@ -157,7 +157,7 @@ export function PlayerSearch() {
                       <>
                         <span style={{ color: "var(--border-hi)" }}>·</span>
                         <span className="text-[12px] font-semibold" style={{ color: "var(--purple)" }}>
-                          âš”ï¸ {data.clan.name}
+                          âš"ï¸ {data.clan.name}
                         </span>
                       </>
                     )}
