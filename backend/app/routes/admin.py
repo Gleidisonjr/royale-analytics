@@ -854,3 +854,24 @@ async def crawl_debug():
         }
     except Exception as exc:
         return {"error": traceback.format_exc()}
+
+
+@router.get("/seed-debug", summary="Testa collect_seeds: quantos jogadores a API retorna como ponto de partida")
+async def seed_debug():
+    """Chama collect_seeds e reporta quantos seeds foram coletados sem rodar BFS."""
+    import traceback
+    try:
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "collection"))
+        from api_client import RoyaleClient
+        from collection.crawler import collect_seeds
+        async with RoyaleClient() as client:
+            seeds = await collect_seeds(client)
+        return {
+            "seed_count": len(seeds),
+            "first_5": seeds[:5],
+            "error": None,
+        }
+    except Exception:
+        return {"seed_count": 0, "first_5": [], "error": traceback.format_exc()}
