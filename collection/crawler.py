@@ -55,7 +55,7 @@ MIN_PLAYER_TROPHIES = 5000   # filtro ao usar fallback de clãs
 TARGET_BATTLES      = 50_000
 MAX_CONCURRENT      = 15
 BATCH_SIZE          = 50
-LADDER_MODES        = {"Ladder", "Ranked", "ladder"}
+LADDER_MODES        = {"Ladder", "Ranked", "ladder", "Ranked1v1_NewArena"}
 
 logging.basicConfig(
     level=logging.INFO,
