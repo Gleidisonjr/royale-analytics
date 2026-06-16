@@ -743,3 +743,42 @@ def partition_count():
         "exact_count_via_parent": exact_count,
         "partitions": [dict(r) for r in partitions],
     }
+
+
+@router.get("/sample-battle-modes", summary="Busca battle log de um player e retorna os game modes encontrados")
+async def sample_battle_modes():
+    """Diagnóstico: mostra quais gameMode.name a API retorna para um top player ranked."""
+    import httpx, os
+    token = os.getenv("ROYALE_API_TOKEN", "")
+    base  = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
+    if not token:
+        return {"error": "ROYALE_API_TOKEN não configurado"}
+
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get(f"{base}/locations/global/pathoflegend/players?limit=1", headers=headers)
+            r.raise_for_status()
+            players = r.json().get("items", [])
+            if not players:
+                return {"error": "Sem players no leaderboard PoL"}
+
+            tag = players[0]["tag"].lstrip("#")
+            r2 = await client.get(f"{base}/players/%23{tag}/battlelog", headers=headers)
+            r2.raise_for_status()
+            battles = r2.json()
+
+        modes = {}
+        for b in battles:
+            mode = b.get("gameMode", {}).get("name", "unknown")
+            modes[mode] = modes.get(mode, 0) + 1
+
+        return {
+            "player_tag": f"#{tag}",
+            "total_battles_in_log": len(battles),
+            "mode_counts": modes,
+            "ladder_modes_expected": ["Ladder", "Ranked", "ladder", "Ranked1v1_NewArena"],
+            "sample_battle": battles[0] if battles else None,
+        }
+    except Exception as exc:
+        return {"error": str(exc)}
