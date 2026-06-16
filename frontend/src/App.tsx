@@ -107,6 +107,20 @@ export default function App() {
           )}
         </header>
 
+        {/* —— Banner: coleta em andamento —————————————————————————————— */}
+        {summary && summary.total_battles < 1000 && (
+          <div
+            className="flex items-center gap-3 px-5 py-2 text-[12px] font-medium"
+            style={{ background: "#fffbeb", borderBottom: "1px solid #fde68a", color: "#92400e" }}
+          >
+            <span className="w-2 h-2 rounded-full flex-shrink-0 animate-pulse" style={{ background: "#f59e0b" }} />
+            <span>
+              Coletando dados — <strong>{summary.total_battles.toLocaleString("pt-BR")} batalhas</strong> registradas.
+              Analytics completo disponível a partir de ~1.000 batalhas.
+            </span>
+          </div>
+        )}
+
         <div className="flex flex-1 overflow-hidden">
 
           {/* â”€â”€ Mobile overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}

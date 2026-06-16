@@ -86,6 +86,46 @@ def season_info():
     }
 
 
+@router.get("/status", summary="Health check geral: DB, cache, crawler e scheduler")
+def system_status():
+    """Retorna visão consolidada do estado do sistema em um único request."""
+    from app.cache import cache
+    from app.github_archive import get_db_usage
+    from app.scheduler import scheduler
+
+    battle_count = 0
+    if is_db_available():
+        with engine.connect() as conn:
+            row = conn.execute(text("SELECT COUNT(*) AS n FROM battles")).mappings().fetchone()
+            battle_count = row["n"] if row else 0
+
+    db = get_db_usage(engine) if is_db_available() else {"available": False}
+
+    scheduler_running = False
+    next_crawl = None
+    try:
+        if scheduler and scheduler.running:
+            scheduler_running = True
+            job = scheduler.get_job("auto_crawl")
+            if job and job.next_run_time:
+                next_crawl = job.next_run_time.isoformat()
+    except Exception:
+        pass
+
+    cache_info = {
+        "loaded": getattr(cache, "_loaded", False),
+        "total_battles": getattr(cache, "total_battles", 0),
+        "cards_count": len(getattr(cache, "cards", []) or []),
+    }
+
+    return {
+        "db": db,
+        "battle_count": battle_count,
+        "cache": cache_info,
+        "scheduler": {"running": scheduler_running, "next_crawl": next_crawl},
+    }
+
+
 @router.get("/db-usage", summary="Uso atual do banco de dados (tamanho vs. limite)")
 def db_usage_endpoint():
     """Retorna tamanho do banco em MB, % de uso e se precisa de archive."""
@@ -720,38 +760,6 @@ def ensure_partitions_endpoint():
     with engine.begin() as conn:
         created = ensure_partitions(conn, days_ahead=30)
     return {"ok": True, "partitions_ensured": created}
-
-
-@router.get("/partition-count", summary="Diagnóstico: conta rows por partição de battles")
-def partition_count():
-    """Verifica se partições de battles estão acessíveis pelo parent e retorna contagem por partição."""
-    if not is_db_available():
-        return {"error": "DB unavailable"}
-    with engine.connect() as conn:
-        parent = conn.execute(text("""
-            SELECT relkind FROM pg_class
-            WHERE relname = 'battles'
-              AND relnamespace = 'public'::regnamespace
-        """)).fetchone()
-
-        partitions = conn.execute(text("""
-            SELECT relname, reltuples::bigint AS approx_rows,
-                   pg_relation_size(oid) AS table_bytes
-            FROM pg_class
-            WHERE relname LIKE 'battles_%' AND relkind = 'r'
-              AND relnamespace = 'public'::regnamespace
-            ORDER BY relname DESC
-            LIMIT 20
-        """)).mappings().fetchall()
-
-        exact_count = conn.execute(text("SELECT COUNT(*) FROM battles")).scalar()
-
-    return {
-        "battles_relkind": parent[0] if parent else "NOT FOUND",
-        "is_partitioned": (parent[0] == "p") if parent else False,
-        "exact_count_via_parent": exact_count,
-        "partitions": [dict(r) for r in partitions],
-    }
 
 
 @router.get("/sample-battle-modes", summary="Busca battle log de um player e retorna os game modes encontrados")

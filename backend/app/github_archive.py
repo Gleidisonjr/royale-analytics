@@ -6,7 +6,7 @@ Variáveis de ambiente necessárias:
   GITHUB_ARCHIVE_REPO   — ex: "gleidsonjunior/royale-analytics-data"
 
 Opcionais:
-  DB_SIZE_LIMIT_MB      — tamanho total do banco em MB (padrão: 512 para Railway free)
+  DB_SIZE_LIMIT_MB      — tamanho total do banco em MB (padrão: 8192 para Railway ~8 GB)
   ARCHIVE_THRESHOLD_PCT — % de uso para disparar archive automático (padrão: 80)
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ def get_db_usage(engine) -> dict:
             ).mappings().fetchone()
             size_bytes = int(row["size_bytes"]) if row else 0
 
-        limit_mb = _env_int("DB_SIZE_LIMIT_MB", 5120)
+        limit_mb = _env_int("DB_SIZE_LIMIT_MB", 8192)   # Railway hobby ~8 GB real
         threshold = _env_int("ARCHIVE_THRESHOLD_PCT", 80)
         limit_bytes = limit_mb * 1024 * 1024
         pct = round(size_bytes / limit_bytes * 100, 1) if limit_bytes else 0
