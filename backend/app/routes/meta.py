@@ -32,6 +32,8 @@ def get_card_stats(
 ):
     """Top cartas ordenadas por win_rate ou usage_rate."""
     df = cache.card_stats.copy()
+    if df.empty:
+        return []
     df = df[df["games_played"] >= min_games]
 
     # enriquece com dados de referência
@@ -48,6 +50,8 @@ def get_card_stats(
 def get_meta_scatter(min_games: int = Query(200, ge=1)):
     """Dados para o scatter plot Usage Rate × Win Rate."""
     df = cache.meta_scatter.copy()
+    if df.empty:
+        return []
     df = df[df["games_played"] >= min_games]
 
     ref = cache.cards_ref
@@ -66,6 +70,8 @@ def get_cards_by_arena(
 ):
     """Win rate por carta filtrado por arena."""
     df = cache.card_stats_by_arena.copy()
+    if df.empty:
+        return []
     if arena_name:
         df = df[df["arena_name"] == arena_name]
     df = df[df["games_played"] >= min_games]
@@ -84,6 +90,8 @@ def get_cards_by_trophy(
 ):
     """Win rate por carta filtrado por faixa de trofeus."""
     df = cache.card_stats_by_trophy.copy()
+    if df.empty:
+        return []
     if trophy_range:
         df = df[df["trophy_range"].astype(str) == trophy_range]
     df = df[df["games_played"] >= min_games]
@@ -119,6 +127,8 @@ def get_arenas():
 def get_crown_distribution():
     """Distribuição de coroas do vencedor."""
     df = cache.crown_dist.copy()
+    if df.empty:
+        return []
     return [_row_to_dict(r) for _, r in df.iterrows()]
 
 
@@ -126,6 +136,8 @@ def get_crown_distribution():
 def get_elixir_efficiency():
     """Win rate por faixa de elixir médio do deck."""
     df = cache.elixir_eff.copy()
+    if df.empty:
+        return []
     df["elixir_bin"] = df["elixir_bin"].astype(str)
     df = df[df["games"] >= 500]
     return [_row_to_dict(r) for _, r in df.iterrows()]

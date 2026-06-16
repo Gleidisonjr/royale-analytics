@@ -19,6 +19,8 @@ def get_top_decks(
 ):
     """Top decks por número de partidas com win rate."""
     df = cache.top_decks.copy()
+    if df.empty:
+        return []
     df = df[df["games"] >= min_games].head(limit)
 
     ref = cache.cards_ref
@@ -56,6 +58,8 @@ def get_synergies(
 ):
     """Pares de cartas com maior sinergia (win rate quando jogadas juntas)."""
     df = cache.synergies.copy()
+    if df.empty:
+        return []
     df = df[df["games"] >= min_games].head(limit)
 
     ref = cache.cards_ref
