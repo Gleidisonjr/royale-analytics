@@ -19,9 +19,10 @@ import { RecommendPage } from "./pages/RecommendPage";
 import { LiveMetaPage }  from "./pages/LiveMetaPage";
 import { PolPage }      from "./pages/PolPage";
 import { CardLevelsPage } from "./pages/CardLevelsPage";
-import { TierListPage }  from "./pages/TierListPage";
+import { TierListPage }      from "./pages/TierListPage";
+import { CardCountersPage }  from "./pages/CardCountersPage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "levels" | "compare" | "player" | "recommend" | "live" | "pol" | "tier";
+type Page = "meta" | "decks" | "matchup" | "stats" | "levels" | "compare" | "player" | "recommend" | "live" | "pol" | "tier" | "counters";
 
 const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
   { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -35,6 +36,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; description: stri
   { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
   { id: "pol",       label: "Ranqueado",    icon: Trophy,           description: "Ranking competitivo" },
   { id: "tier",      label: "Tier List",    icon: Star,             description: "S/A/B/C/D por win rate" },
+  { id: "counters",  label: "Counters",     icon: Swords,           description: "Counters por carta" },
 ];
 
 const PAGE_VARIANTS = {
@@ -266,6 +268,7 @@ export default function App() {
                   {page === "live"      && <LiveMetaPage />}
                   {page === "pol"       && <PolPage />}
                   {page === "tier"      && <TierListPage />}
+                  {page === "counters"  && <CardCountersPage />}
                 </motion.div>
               </AnimatePresence>
             </div>
