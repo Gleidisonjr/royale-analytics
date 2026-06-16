@@ -711,3 +711,35 @@ def ensure_partitions_endpoint():
     with engine.begin() as conn:
         created = ensure_partitions(conn, days_ahead=30)
     return {"ok": True, "partitions_ensured": created}
+
+
+@router.get("/partition-count", summary="Diagnóstico: conta rows por partição de battles")
+def partition_count():
+    """Verifica se partições de battles estão acessíveis pelo parent e retorna contagem por partição."""
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+    with engine.connect() as conn:
+        parent = conn.execute(text("""
+            SELECT relkind FROM pg_class
+            WHERE relname = 'battles'
+              AND relnamespace = 'public'::regnamespace
+        """)).fetchone()
+
+        partitions = conn.execute(text("""
+            SELECT relname, reltuples::bigint AS approx_rows,
+                   pg_relation_size(oid) AS table_bytes
+            FROM pg_class
+            WHERE relname LIKE 'battles_%' AND relkind = 'r'
+              AND relnamespace = 'public'::regnamespace
+            ORDER BY relname DESC
+            LIMIT 20
+        """)).mappings().fetchall()
+
+        exact_count = conn.execute(text("SELECT COUNT(*) FROM battles")).scalar()
+
+    return {
+        "battles_relkind": parent[0] if parent else "NOT FOUND",
+        "is_partitioned": (parent[0] == "p") if parent else False,
+        "exact_count_via_parent": exact_count,
+        "partitions": [dict(r) for r in partitions],
+    }
