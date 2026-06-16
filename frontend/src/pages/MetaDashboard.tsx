@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
-import { metaApi } from "../lib/api";
+import { metaApi, trendsApi } from "../lib/api";
 import { StatCard } from "../components/ui/StatCard";
 import { WinRateBar } from "../components/charts/WinRateBar";
 import { MetaScatter } from "../components/charts/MetaScatter";
@@ -30,6 +30,11 @@ export function MetaDashboard() {
   const [tab, setTab]         = useState<"bar" | "scatter">("bar");
 
   const { data: summary } = useQuery({ queryKey: ["summary"], queryFn: metaApi.summary });
+  const { data: trendSummary } = useQuery({
+    queryKey: ["trends-summary-7d"],
+    queryFn:  () => trendsApi.summary("7d"),
+    staleTime: 10 * 60 * 1000,
+  });
   const { data: cards, isLoading } = useQuery({
     queryKey: ["cards", trophy],
     queryFn:  () => metaApi.cardsByTrophy(trophy === "Todos" ? undefined : trophy),
@@ -83,6 +88,78 @@ export function MetaDashboard() {
           </>
         ) : Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
       </div>
+
+      {/* Meta Report — destaques da semana */}
+      {trendSummary && (
+        <div className="card space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h2 className="font-bold text-[14px]" style={{ color: "var(--text-1)" }}>
+              Destaques da semana
+            </h2>
+            {trendSummary.from_date && (
+              <span className="text-[11px]" style={{ color: "var(--text-3)" }}>
+                {new Date(trendSummary.from_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
+                {" – "}
+                {trendSummary.to_date
+                  ? new Date(trendSummary.to_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })
+                  : "hoje"}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {/* Carta mais usada */}
+            {trendSummary.most_used_card && (
+              <div
+                className="rounded-xl p-3 flex items-center gap-3"
+                style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}
+              >
+                {trendSummary.most_used_card.icon_url && (
+                  <img src={trendSummary.most_used_card.icon_url} alt={trendSummary.most_used_card.card_name} className="w-10 h-10 object-contain flex-shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider" style={{ color: "var(--text-3)" }}>Mais usada</p>
+                  <p className="font-bold text-[13px] truncate" style={{ color: "var(--text-1)" }}>{trendSummary.most_used_card.card_name}</p>
+                  <p className="text-[11px]" style={{ color: "var(--text-2)" }}>
+                    {trendSummary.most_used_card.appearances?.toLocaleString("pt-BR")} usos
+                  </p>
+                </div>
+              </div>
+            )}
+            {/* Maior win rate */}
+            {trendSummary.best_winrate_card && (
+              <div
+                className="rounded-xl p-3 flex items-center gap-3"
+                style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}
+              >
+                {trendSummary.best_winrate_card.icon_url && (
+                  <img src={trendSummary.best_winrate_card.icon_url} alt={trendSummary.best_winrate_card.card_name} className="w-10 h-10 object-contain flex-shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider" style={{ color: "var(--text-3)" }}>Maior Win Rate</p>
+                  <p className="font-bold text-[13px] truncate" style={{ color: "var(--text-1)" }}>{trendSummary.best_winrate_card.card_name}</p>
+                  <p className="text-[11px] font-semibold" style={{ color: "var(--green)" }}>
+                    {trendSummary.best_winrate_card.win_rate != null
+                      ? `${(trendSummary.best_winrate_card.win_rate * 100).toFixed(1)}%`
+                      : "—"}
+                  </p>
+                </div>
+              </div>
+            )}
+            {/* Taxa 3 coroas */}
+            <StatCard
+              label="Taxa 3 Coroas"
+              value={`${(trendSummary.three_crown_rate * 100).toFixed(1)}%`}
+              accent="gold"
+            />
+            {/* Media de coroas */}
+            <StatCard
+              label="Media de Coroas"
+              value={trendSummary.avg_crowns.toFixed(2)}
+              accent="blue"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div
