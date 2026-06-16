@@ -162,6 +162,15 @@ async def trigger_crawl(background: BackgroundTasks):
     return {"status": "started", "message": "Coleta BFS iniciada em background"}
 
 
+@router.post("/reload-cache", summary="Força recarga do cache de analytics imediatamente")
+async def reload_cache(background: BackgroundTasks):
+    """Recarrega o cache de cards, matchups e stats sem esperar o ciclo automático."""
+    from app.cache import cache
+    import asyncio
+    background.add_task(asyncio.to_thread, cache.load)
+    return {"status": "started", "message": "Cache recarregando em background"}
+
+
 @router.post("/vacuum", summary="Executa VACUUM ANALYZE nas tabelas principais para recuperar espaço")
 def vacuum_db():
     """
