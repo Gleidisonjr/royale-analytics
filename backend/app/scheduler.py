@@ -27,6 +27,8 @@ except ImportError:
     HAS_APSCHEDULER = False
 
 
+scheduler: object | None = None  # set by start_scheduler(), importable by admin
+
 CRAWL_DELTA      = 10_000   # batalhas extras por execução
 DB_PAUSE_PCT     = 55       # pausa coleta se DB acima deste % (Railway volume real ~8.5GB, limit_mb=10240 → 55% = 5.6GB = ~66% físico)
 
@@ -233,4 +235,6 @@ def start_scheduler() -> object | None:
 
     scheduler.start()
     log.info("Scheduler iniciado — crawl 3h · archive diário 03h UTC · PoL cache 6h")
+    import app.scheduler as _self
+    _self.scheduler = scheduler
     return scheduler
