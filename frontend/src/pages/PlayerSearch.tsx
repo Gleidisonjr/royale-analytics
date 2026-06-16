@@ -16,7 +16,7 @@ function WinBadge({ won }: { won: boolean }) {
       style={won ? { background: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0" }
                  : { background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca" }}
     >
-      {won ? "VITÃ“RIA" : "DERROTA"}
+      {won ? "VITÓRIA" : "DERROTA"}
     </span>
   );
 }
@@ -35,7 +35,7 @@ function BattleRow({ battle }: { battle: { result: string; crowns: number; oppon
       <div className="flex flex-col items-center gap-1 flex-shrink-0 w-20 pt-0.5">
         <WinBadge won={won} />
         <span className="font-mono font-bold text-[13px]" style={{ color: won ? "var(--wr-vhigh)" : "var(--wr-vlow)" }}>
-          {battle.crowns} â€“ {battle.opponent_crowns}
+          {battle.crowns} — {battle.opponent_crowns}
         </span>
         <span
           className="font-mono text-[11px] font-semibold"
@@ -64,7 +64,7 @@ function BattleRow({ battle }: { battle: { result: string; crowns: number; oppon
 
       {/* Opponent deck */}
       <div className="flex-1 min-w-0 text-right">
-        <p className="text-[10px] uppercase tracking-wider mb-1.5" style={{ color: "var(--text-3)" }}>AdversÃ¡rio</p>
+        <p className="text-[10px] uppercase tracking-wider mb-1.5" style={{ color: "var(--text-3)" }}>Adversário</p>
         <div className="flex flex-wrap gap-1 justify-end">
           {battle.opp_deck?.map((c) => (
             <CardImage key={c.id} iconUrl={c.icon_url} name={c.name} elixir={c.elixir} size="sm" />
@@ -119,7 +119,7 @@ export function PlayerSearch() {
             value={tag}
             onChange={e => setTag(e.target.value)}
             onKeyDown={e => e.key === "Enter" && handleSearch()}
-            placeholder="Tag do jogador â€” ex: #ABC123"
+            placeholder=”Tag do jogador — ex: #ABC123”
             className="input pl-9"
           />
         </div>
@@ -136,7 +136,7 @@ export function PlayerSearch() {
 
       {error && (
         <div className="card text-sm" style={{ borderColor: "#fecaca", color: "var(--wr-vlow)", background: "#fef2f2" }}>
-          Jogador nÃ£o encontrado. Verifique a tag e tente novamente.
+          Jogador não encontrado. Verifique a tag e tente novamente.
         </div>
       )}
 
@@ -151,11 +151,11 @@ export function PlayerSearch() {
                   <h1 className="text-2xl font-bold" style={{ color: "var(--text-1)" }}>{data.name}</h1>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <span className="text-[12px] font-mono" style={{ color: "var(--text-3)" }}>{data.tag}</span>
-                    <span style={{ color: "var(--border-hi)" }}>Â·</span>
-                    <span className="text-[12px]" style={{ color: "var(--text-2)" }}>NÃ­vel {data.level}</span>
+                    <span style={{ color: "var(--border-hi)" }}>·</span>
+                    <span className="text-[12px]" style={{ color: "var(--text-2)" }}>Nível {data.level}</span>
                     {data.clan && (
                       <>
-                        <span style={{ color: "var(--border-hi)" }}>Â·</span>
+                        <span style={{ color: "var(--border-hi)" }}>·</span>
                         <span className="text-[12px] font-semibold" style={{ color: "var(--purple)" }}>
                           âš”ï¸ {data.clan.name}
                         </span>
@@ -171,7 +171,7 @@ export function PlayerSearch() {
                     </span>
                   </div>
                   <p className="text-[11px] mt-0.5" style={{ color: "var(--text-3)" }}>
-                    MÃ¡x: {data.best_trophies.toLocaleString()}
+                    Máx: {data.best_trophies.toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -208,7 +208,7 @@ export function PlayerSearch() {
           {/* Global stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <StatCard label="Win Rate global" value={`${(data.win_rate * 100).toFixed(1)}%`} accent="green" />
-            <StatCard label="VitÃ³rias"         value={data.wins.toLocaleString()}              accent="purple" />
+            <StatCard label="Vitórias"         value={data.wins.toLocaleString()}              accent="purple" />
             <StatCard label="Derrotas"         value={data.losses.toLocaleString()}             accent="red" />
             <StatCard label="3-Coroas"         value={data.three_crown_wins.toLocaleString()}  accent="gold" />
           </div>
@@ -275,7 +275,7 @@ export function PlayerSearch() {
                   <p className="text-[9px] text-center leading-tight font-medium line-clamp-2" style={{ color: "var(--text-2)" }}>
                     {card.name}
                   </p>
-                  <span className="text-[9px]" style={{ color: "var(--text-3)" }}>{card.uses}Ã— usada</span>
+                  <span className="text-[9px]" style={{ color: "var(--text-3)" }}>{card.uses}× usada</span>
                   {card.global_wr != null && (
                     <WinRateCell wr={card.global_wr} />
                   )}

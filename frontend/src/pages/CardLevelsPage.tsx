@@ -80,7 +80,7 @@ export function CardLevelsPage() {
   const totalPlayers = distData.reduce((s, d) => s + d.count, 0);
   const avgLevel     = totalPlayers > 0
     ? (distData.reduce((s, d) => s + d.level * d.count, 0) / totalPlayers).toFixed(1)
-    : "â€”";
+    : “—“;
   const maxedEntry   = distData.find(d => d.level >= 14);
   const maxedPct     = maxedEntry ? `${maxedEntry.pct}%` : "0%";
 
@@ -88,7 +88,7 @@ export function CardLevelsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Card Levels"
-        description="DistribuiÃ§Ã£o de nÃ­veis da coleÃ§Ã£o dos jogadores e win rate por nÃ­vel de carta nas batalhas."
+        description="Distribuição de níveis da coleção dos jogadores e win rate por nível de carta nas batalhas."
       />
 
       {/* â”€â”€ Card picker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
@@ -174,7 +174,7 @@ export function CardLevelsPage() {
             {totalPlayers > 0 && (
               <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
                 <StatCard label="Jogadores"   value={totalPlayers.toLocaleString()} accent="blue"   />
-                <StatCard label="NÃ­vel mÃ©dio" value={avgLevel}                      accent="gold"   />
+                <StatCard label="Nível médio" value={avgLevel}                      accent="gold"   />
                 <StatCard label="% Maxadas"   value={maxedPct}                      accent="green"  />
               </div>
             )}
@@ -184,10 +184,10 @@ export function CardLevelsPage() {
             {/* â”€â”€ Ownership distribution â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
             <div className="card">
               <h2 className="font-bold text-[15px] mb-1" style={{ color: "var(--text-1)" }}>
-                DistribuiÃ§Ã£o na ColeÃ§Ã£o
+                Distribuição na Coleção
               </h2>
               <p className="text-[12px] mb-4" style={{ color: "var(--text-3)" }}>
-                % de jogadores que possuem a carta em cada nÃ­vel.
+                % de jogadores que possuem a carta em cada nível.
               </p>
               {loadingColl ? (
                 <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
@@ -195,7 +195,7 @@ export function CardLevelsPage() {
                 </div>
               ) : !collection?.available ? (
                 <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
-                  Dados de coleÃ§Ã£o indisponÃ­veis
+                  Dados de coleção indisponíveis
                 </div>
               ) : distData.length === 0 ? (
                 <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
@@ -209,7 +209,7 @@ export function CardLevelsPage() {
                       dataKey="level"
                       stroke="#e2e8f0"
                       tick={{ fill: "#94a3b8", fontSize: 11 }}
-                      label={{ value: "NÃ­vel", position: "insideBottom", offset: -16, fill: "#94a3b8", fontSize: 11 }}
+                      label={{ value: "Nível", position: "insideBottom", offset: -16, fill: "#94a3b8", fontSize: 11 }}
                     />
                     <YAxis
                       stroke="#e2e8f0"
@@ -221,7 +221,7 @@ export function CardLevelsPage() {
                       formatter={(v: unknown, name: unknown) =>
                         [(name as string) === "pct" ? `${v}%` : (v as number).toLocaleString(), (name as string) === "pct" ? "% jogadores" : "Jogadores"]
                       }
-                      labelFormatter={l => `NÃ­vel ${l}`}
+                      labelFormatter={l => `Nível ${l}`}
                     />
                     <Bar dataKey="pct" name="pct" radius={[4, 4, 0, 0]}>
                       {distData.map(d => (
@@ -236,10 +236,10 @@ export function CardLevelsPage() {
             {/* â”€â”€ Win rate by level â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
             <div className="card">
               <h2 className="font-bold text-[15px] mb-1" style={{ color: "var(--text-1)" }}>
-                Win Rate por NÃ­vel
+                Win Rate por Nível
               </h2>
               <p className="text-[12px] mb-4" style={{ color: "var(--text-3)" }}>
-                Win rate mÃ©dio quando a carta Ã© jogada em cada nÃ­vel.
+                Win rate médio quando a carta é jogada em cada nível.
               </p>
               {loadingWR ? (
                 <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
@@ -247,11 +247,11 @@ export function CardLevelsPage() {
                 </div>
               ) : !winRates?.available ? (
                 <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
-                  Dados de nÃ­vel de batalha indisponÃ­veis
+                  Dados de nível de batalha indisponíveis
                 </div>
               ) : wrData.length === 0 ? (
                 <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
-                  Sem partidas suficientes com dados de nÃ­vel
+                  Sem partidas suficientes com dados de nível
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height={240}>
@@ -261,7 +261,7 @@ export function CardLevelsPage() {
                       dataKey="level"
                       stroke="#e2e8f0"
                       tick={{ fill: "#94a3b8", fontSize: 11 }}
-                      label={{ value: "NÃ­vel", position: "insideBottom", offset: -16, fill: "#94a3b8", fontSize: 11 }}
+                      label={{ value: "Nível", position: "insideBottom", offset: -16, fill: "#94a3b8", fontSize: 11 }}
                     />
                     <YAxis
                       stroke="#e2e8f0"
@@ -272,7 +272,7 @@ export function CardLevelsPage() {
                     <Tooltip
                       contentStyle={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10 }}
                       formatter={(v: unknown) => [`${v}%`, "Win Rate"]}
-                      labelFormatter={l => `NÃ­vel ${l}`}
+                      labelFormatter={l => `Nível ${l}`}
                     />
                     <ReferenceLine
                       y={50} stroke="#c7d2e4" strokeDasharray="4 2"
@@ -293,10 +293,10 @@ export function CardLevelsPage() {
           <div className="card">
             <div className="flex flex-wrap gap-4 text-[12px]" style={{ color: "var(--text-3)" }}>
               {[
-                { color: "#94a3b8",        label: "NÃ­vel 1â€“7 (baixo)" },
-                { color: "var(--purple)",  label: "NÃ­vel 8â€“10 (mÃ©dio)" },
-                { color: "var(--green)",   label: "NÃ­vel 11â€“13 (alto)" },
-                { color: "var(--gold)",    label: "NÃ­vel 14+ (mÃ¡ximo)" },
+                { color: “#94a3b8”,        label: “Nível 1–7 (baixo)” },
+                { color: “var(--purple)”,  label: “Nível 8–10 (médio)” },
+                { color: “var(--green)”,   label: “Nível 11–13 (alto)” },
+                { color: "var(--gold)",    label: "Nível 14+ (máximo)" },
               ].map(({ color, label }) => (
                 <div key={label} className="flex items-center gap-1.5">
                   <div className="w-3 h-3 rounded-sm flex-shrink-0" style={{ background: color }} />
@@ -312,7 +312,7 @@ export function CardLevelsPage() {
             Selecione uma carta para visualizar
           </p>
           <p className="text-[12px] mt-1">
-            DistribuiÃ§Ã£o de nÃ­veis da coleÃ§Ã£o + win rate por nÃ­vel.
+            Distribuição de níveis da coleção + win rate por nível.
           </p>
         </div>
       )}
