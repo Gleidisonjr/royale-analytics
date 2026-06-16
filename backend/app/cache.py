@@ -145,7 +145,17 @@ class AppCache:
         self.levels_available         = False
         self.card_collection_dist     = empty
         self.collection_dist_available = False
-        self.summary                  = {"total_battles": 0}
+        self.summary                  = {
+                    "total_battles": 0,
+                    "period_start": None,
+                    "period_end": None,
+                    "total_cards": 0,
+                    "total_arenas": 0,
+                    "avg_elixir_winner": 0.0,
+                    "avg_elixir_loser": 0.0,
+                    "levels_available": False,
+                    "trophy_ranges": {},
+                }
         self.matchup_stats            = None
         self.matchup_ready            = False
         self._lock                    = threading.RLock()
@@ -176,7 +186,17 @@ class AppCache:
 
         if n == 0:
             logger.warning("Banco sem batalhas — analytics pulado. Aguardando coleta inicial.")
-            self.summary = {"total_battles": 0}
+            self.summary = {
+                    "total_battles": 0,
+                    "period_start": None,
+                    "period_end": None,
+                    "total_cards": 0,
+                    "total_arenas": 0,
+                    "avg_elixir_winner": 0.0,
+                    "avg_elixir_loser": 0.0,
+                    "levels_available": False,
+                    "trophy_ranges": {},
+                }
             return
 
         logger.info("Computando analytics via SQL (%d batalhas)...", n)
@@ -242,7 +262,17 @@ class AppCache:
 
         if n == 0:
             logger.warning("Banco sem batalhas — analytics pulado. Aguardando coleta inicial.")
-            self.summary = {"total_battles": 0}
+            self.summary = {
+                    "total_battles": 0,
+                    "period_start": None,
+                    "period_end": None,
+                    "total_cards": 0,
+                    "total_arenas": 0,
+                    "avg_elixir_winner": 0.0,
+                    "avg_elixir_loser": 0.0,
+                    "levels_available": False,
+                    "trophy_ranges": {},
+                }
             return
 
         logger.info("Computando analytics via Pandas (%d batalhas)...", n)
