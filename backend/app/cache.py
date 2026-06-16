@@ -129,9 +129,26 @@ class AppCache:
     matchup_ready: bool
 
     def __init__(self):
-        self.matchup_stats = None
-        self.matchup_ready = False
-        self._lock = threading.RLock()
+        empty = pd.DataFrame()
+        self.df                       = empty
+        self.cards_ref                = {}
+        self.card_stats               = empty
+        self.card_stats_by_arena      = empty
+        self.card_stats_by_trophy     = empty
+        self.meta_scatter             = empty
+        self.top_decks                = empty
+        self.synergies                = empty
+        self.crown_dist               = empty
+        self.elixir_eff               = empty
+        self.card_stats_by_level      = empty
+        self.deck_level_wr            = empty
+        self.levels_available         = False
+        self.card_collection_dist     = empty
+        self.collection_dist_available = False
+        self.summary                  = {"total_battles": 0}
+        self.matchup_stats            = None
+        self.matchup_ready            = False
+        self._lock                    = threading.RLock()
 
     def load(self) -> None:
         logger.info("Carregando e validando dataset...")
