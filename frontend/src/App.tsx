@@ -1,6 +1,7 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
+import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio,
@@ -22,21 +23,19 @@ import { CardLevelsPage } from "./pages/CardLevelsPage";
 import { TierListPage }      from "./pages/TierListPage";
 import { CardCountersPage }  from "./pages/CardCountersPage";
 
-type Page = "meta" | "decks" | "matchup" | "stats" | "levels" | "compare" | "player" | "recommend" | "live" | "pol" | "tier" | "counters";
-
-const NAV: { id: Page; label: string; icon: React.ElementType; description: string }[] = [
-  { id: "meta",      label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
-  { id: "decks",     label: "Decks",        icon: Layers,           description: "Top decks & sinergias" },
-  { id: "matchup",   label: "Matchup",      icon: Grid2x2,          description: "Carta vs carta" },
-  { id: "stats",     label: "Estatísticas", icon: TrendingUp,       description: "Gráficos, trends e hipóteses" },
-  { id: "levels",    label: "Card Levels",  icon: Zap,              description: "Níveis & coleção" },
-  { id: "compare",   label: "Compare",      icon: GitCompareArrows, description: "Jogador vs jogador" },
-  { id: "player",    label: "Player",       icon: User,             description: "Perfil & batalhas" },
-  { id: "recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
-  { id: "live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
-  { id: "pol",       label: "Ranqueado",    icon: Trophy,           description: "Ranking competitivo" },
-  { id: "tier",      label: "Tier List",    icon: Star,             description: "S/A/B/C/D por win rate" },
-  { id: "counters",  label: "Counters",     icon: Swords,           description: "Counters por carta" },
+const NAV: { path: string; label: string; icon: React.ElementType; description: string }[] = [
+  { path: "/",          label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
+  { path: "/decks",     label: "Decks",        icon: Layers,           description: "Top decks & sinergias" },
+  { path: "/matchup",   label: "Matchup",      icon: Grid2x2,          description: "Carta vs carta" },
+  { path: "/stats",     label: "Estatísticas", icon: TrendingUp,  description: "Gráficos, trends e hipóteses" },
+  { path: "/levels",    label: "Card Levels",  icon: Zap,              description: "Níveis & coleção" },
+  { path: "/compare",   label: "Compare",      icon: GitCompareArrows, description: "Jogador vs jogador" },
+  { path: "/player",    label: "Player",       icon: User,             description: "Perfil & batalhas" },
+  { path: "/recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
+  { path: "/live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
+  { path: "/pol",       label: "Ranqueado",    icon: Trophy,           description: "Ranking competitivo" },
+  { path: "/tier",      label: "Tier List",    icon: Star,             description: "S/A/B/C/D por win rate" },
+  { path: "/counters",  label: "Counters",     icon: Swords,           description: "Counters por carta" },
 ];
 
 const PAGE_VARIANTS = {
@@ -46,10 +45,12 @@ const PAGE_VARIANTS = {
 };
 
 export default function App() {
-  const [page, setPage]           = useState<Page>("meta");
   const [sidebarOpen, setSidebar] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [dark, setDark]           = useState(() => localStorage.getItem("theme") === "dark");
+
+  const navTo    = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -63,8 +64,8 @@ export default function App() {
   });
   const battleCount = formatBattleCount(summary?.total_battles);
 
-  function navigate(id: Page) {
-    setPage(id);
+  function navigate(path: string) {
+    navTo(path);
     setSidebar(false);
   }
 
@@ -72,7 +73,7 @@ export default function App() {
     <TooltipProvider>
       <div className="min-h-screen flex flex-col" style={{ background: "var(--surface-2)" }}>
 
-        {/* â"€â"€ Top Bar â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
+        {/* Top Bar */}
         <header
           className="sticky top-0 z-50 flex items-center h-14 px-4 gap-4"
           style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}
@@ -88,7 +89,7 @@ export default function App() {
 
           {/* Logo */}
           <button
-            onClick={() => navigate("meta")}
+            onClick={() => navigate("/")}
             className="flex items-center gap-2.5 flex-shrink-0 group"
           >
             <div
@@ -102,10 +103,8 @@ export default function App() {
             </span>
           </button>
 
-          {/* Center spacer */}
           <div className="flex-1" />
 
-          {/* Live badge */}
           {/* Dark mode toggle */}
           <button
             onClick={() => setDark(d => !d)}
@@ -125,7 +124,7 @@ export default function App() {
               {battleCount} batalhas
               {summary.period_end && (
                 <>
-                  <span style={{ opacity: 0.4 }}>·</span>
+                  <span style={{ opacity: 0.4 }}>{"·"}</span>
                   <span>
                     {new Date(summary.period_end).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
                   </span>
@@ -135,7 +134,7 @@ export default function App() {
           )}
         </header>
 
-        {/* —— Banner: coleta em andamento —————————————————————————————— */}
+        {/* Banner: coleta em andamento */}
         {summary && summary.total_battles < 1000 && (
           <div
             className="flex items-center gap-3 px-5 py-2 text-[12px] font-medium"
@@ -143,7 +142,7 @@ export default function App() {
           >
             <span className="w-2 h-2 rounded-full flex-shrink-0 animate-pulse" style={{ background: "#f59e0b" }} />
             <span>
-              Coletando dados — <strong>{summary.total_battles.toLocaleString("pt-BR")} batalhas</strong> registradas.
+              Coletando dados &mdash; <strong>{summary.total_battles.toLocaleString("pt-BR")} batalhas</strong> registradas.
               Analytics completo disponível a partir de ~1.000 batalhas.
             </span>
           </div>
@@ -151,7 +150,7 @@ export default function App() {
 
         <div className="flex flex-1 overflow-hidden">
 
-          {/* â"€â"€ Mobile overlay â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
+          {/* Mobile overlay */}
           {sidebarOpen && (
             <div
               className="fixed inset-0 z-40 lg:hidden"
@@ -160,7 +159,7 @@ export default function App() {
             />
           )}
 
-          {/* â"€â"€ Sidebar â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
+          {/* Sidebar */}
           <aside
             className={`
               fixed lg:static top-14 left-0 z-40 h-[calc(100vh-56px)] flex flex-col
@@ -169,13 +168,11 @@ export default function App() {
             `}
             style={{
               width: collapsed ? 64 : 220,
-              background: "#fff",
+              background: "var(--surface)",
               borderRight: "1px solid var(--border)",
             }}
           >
-            {/* Nav items */}
             <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-              {/* Section label */}
               {!collapsed && (
                 <p className="text-[10px] uppercase tracking-widest font-semibold px-3 py-2"
                    style={{ color: "var(--text-3)" }}>
@@ -183,12 +180,12 @@ export default function App() {
                 </p>
               )}
 
-              {NAV.map(({ id, label, icon: Icon, description }) => {
-                const active = page === id;
+              {NAV.map(({ path, label, icon: Icon, description }) => {
+                const active = location.pathname === path;
                 return (
                   <button
-                    key={id}
-                    onClick={() => navigate(id)}
+                    key={path}
+                    onClick={() => navigate(path)}
                     title={collapsed ? label : undefined}
                     className={`
                       w-full flex items-center gap-3 rounded-lg transition-all
@@ -218,10 +215,8 @@ export default function App() {
                 );
               })}
 
-              {/* Divider */}
               <div className="my-3" style={{ borderTop: "1px solid var(--border)" }} />
 
-              {/* Resources */}
               {!collapsed && (
                 <p className="text-[10px] uppercase tracking-widest font-semibold px-3 py-2"
                    style={{ color: "var(--text-3)" }}>
@@ -247,7 +242,6 @@ export default function App() {
               ))}
             </nav>
 
-            {/* Collapse toggle â€" desktop only */}
             <div className="hidden lg:block p-3" style={{ borderTop: "1px solid var(--border)" }}>
               <button
                 onClick={() => setCollapsed(c => !c)}
@@ -262,29 +256,32 @@ export default function App() {
             </div>
           </aside>
 
-          {/* â"€â"€ Main Content â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
+          {/* Main Content */}
           <main className="flex-1 overflow-y-auto min-w-0">
             <div className="max-w-6xl mx-auto px-5 py-6">
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={page}
+                  key={location.pathname}
                   variants={PAGE_VARIANTS}
                   initial="initial"
                   animate="animate"
                   exit="exit"
                 >
-                  {page === "meta"      && <MetaDashboard />}
-                  {page === "decks"     && <DecksPage />}
-                  {page === "matchup"   && <MatchupPage />}
-                  {page === "stats"     && <EstatisticasPage />}
-                  {page === "levels"    && <CardLevelsPage />}
-                  {page === "compare"   && <ComparePage />}
-                  {page === "player"    && <PlayerSearch />}
-                  {page === "recommend" && <RecommendPage />}
-                  {page === "live"      && <LiveMetaPage />}
-                  {page === "pol"       && <PolPage />}
-                  {page === "tier"      && <TierListPage />}
-                  {page === "counters"  && <CardCountersPage />}
+                  <Routes>
+                    <Route path="/"          element={<MetaDashboard />} />
+                    <Route path="/decks"     element={<DecksPage />} />
+                    <Route path="/matchup"   element={<MatchupPage />} />
+                    <Route path="/stats"     element={<EstatisticasPage />} />
+                    <Route path="/levels"    element={<CardLevelsPage />} />
+                    <Route path="/compare"   element={<ComparePage />} />
+                    <Route path="/player"    element={<PlayerSearch />} />
+                    <Route path="/recommend" element={<RecommendPage />} />
+                    <Route path="/live"      element={<LiveMetaPage />} />
+                    <Route path="/pol"       element={<PolPage />} />
+                    <Route path="/tier"      element={<TierListPage />} />
+                    <Route path="/counters"  element={<CardCountersPage />} />
+                    <Route path="*"          element={<Navigate to="/" replace />} />
+                  </Routes>
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -297,8 +294,8 @@ export default function App() {
                     <Swords size={10} className="text-white" />
                   </div>
                   <span className="font-semibold" style={{ color: "var(--text-2)" }}>Royale Analytics</span>
-                  <span>·</span>
-                  <span>Dados reais via API oficial Supercell · Atualizado a cada 6h</span>
+                  <span>{"·"}</span>
+                  <span>Dados reais via API oficial Supercell {"·"} Atualizado a cada 6h</span>
                 </div>
                 <span>Not affiliated with Supercell</span>
               </div>
@@ -309,4 +306,3 @@ export default function App() {
     </TooltipProvider>
   );
 }
-
