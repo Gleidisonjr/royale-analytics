@@ -621,3 +621,110 @@ def get_elixir_advantage(window: str = Query("30d")):
             for r in bins
         ],
     }
+
+
+@router.get("/archetypes")
+def get_archetypes(window: str = Query("30d")):
+    """Classifica decks em Ciclo/Controle/Beatdown pelo elixir médio e retorna distribuição + matchups."""
+    interval = WINDOWS.get(window, "30 days")
+    # Thresholds: Ciclo < 3.0, Controle 3.0-3.8, Beatdown > 3.8
+    with engine.connect() as conn:
+        total_row = conn.execute(text(f"""
+            SELECT COUNT(*) AS n
+            FROM battles
+            WHERE battle_time >= NOW() - INTERVAL '{interval}'
+              AND winner_elixir_avg BETWEEN 2.0 AND 7.0
+              AND loser_elixir_avg  BETWEEN 2.0 AND 7.0
+        """)).mappings().fetchone()
+        total_battles = int(total_row["n"] or 0)
+
+        dist_rows = conn.execute(text(f"""
+            WITH base AS (
+                SELECT winner_elixir_avg AS elixir, 1 AS won
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_elixir_avg BETWEEN 2.0 AND 7.0
+                  AND loser_elixir_avg  BETWEEN 2.0 AND 7.0
+                UNION ALL
+                SELECT loser_elixir_avg, 0
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_elixir_avg BETWEEN 2.0 AND 7.0
+                  AND loser_elixir_avg  BETWEEN 2.0 AND 7.0
+            ),
+            classified AS (
+                SELECT
+                    CASE WHEN elixir < 3.0 THEN 'Ciclo'
+                         WHEN elixir <= 3.8 THEN 'Controle'
+                         ELSE 'Beatdown' END AS archetype,
+                    won
+                FROM base
+            ),
+            agg AS (
+                SELECT archetype, COUNT(*) AS games, SUM(won) AS wins
+                FROM classified GROUP BY archetype
+            ),
+            total AS (SELECT SUM(games) AS t FROM agg)
+            SELECT
+                archetype,
+                games,
+                wins,
+                ROUND(wins::numeric / NULLIF(games,0) * 100, 1) AS win_rate_pct,
+                ROUND(games::numeric / NULLIF(total.t,0) * 100, 1) AS pct
+            FROM agg, total
+            ORDER BY games DESC
+        """)).mappings().fetchall()
+
+        matchup_rows = conn.execute(text(f"""
+            WITH classified AS (
+                SELECT
+                    CASE WHEN winner_elixir_avg < 3.0 THEN 'Ciclo'
+                         WHEN winner_elixir_avg <= 3.8 THEN 'Controle'
+                         ELSE 'Beatdown' END AS winner_arch,
+                    CASE WHEN loser_elixir_avg < 3.0 THEN 'Ciclo'
+                         WHEN loser_elixir_avg <= 3.8 THEN 'Controle'
+                         ELSE 'Beatdown' END AS loser_arch
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_elixir_avg BETWEEN 2.0 AND 7.0
+                  AND loser_elixir_avg  BETWEEN 2.0 AND 7.0
+            )
+            SELECT winner_arch AS attacker, loser_arch AS defender, COUNT(*) AS wins
+            FROM classified
+            GROUP BY winner_arch, loser_arch
+            ORDER BY attacker, defender
+        """)).mappings().fetchall()
+
+    # Build matchup win rates: for (A,B) find wins_A_vs_B and wins_B_vs_A
+    win_map: dict[tuple, int] = {(r["attacker"], r["defender"]): int(r["wins"]) for r in matchup_rows}
+    archetypes = ["Beatdown", "Ciclo", "Controle"]
+    matchups = []
+    for a in archetypes:
+        for b in archetypes:
+            wins_a = win_map.get((a, b), 0)
+            wins_b = win_map.get((b, a), 0)
+            total_ab = wins_a + wins_b
+            matchups.append({
+                "attacker": a,
+                "defender": b,
+                "wins": wins_a,
+                "n": total_ab,
+                "win_rate": round(wins_a / total_ab, 4) if total_ab else None,
+            })
+
+    return {
+        "window": window,
+        "total_battles": total_battles,
+        "thresholds": {"ciclo_max": 3.0, "controle_max": 3.8},
+        "distribution": [
+            {
+                "archetype": r["archetype"],
+                "games": int(r["games"]),
+                "wins": int(r["wins"]),
+                "win_rate": float(r["win_rate_pct"]) / 100,
+                "pct": float(r["pct"]),
+            }
+            for r in dist_rows
+        ],
+        "matchups": matchups,
+    }

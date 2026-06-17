@@ -7,7 +7,7 @@ import {
 } from "recharts";
 import {
   TrendingUp, TrendingDown, Swords, Zap, Trophy, ChevronUp, ChevronDown,
-  FlaskConical, BarChart2, Activity,
+  FlaskConical, BarChart2, Activity, Layers,
 } from "lucide-react";
 import { trendsApi, metaApi, TrendCard } from "@/lib/api";
 import { StatCard } from "@/components/ui/StatCard";
@@ -19,7 +19,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 
 type Window = "1d" | "7d" | "15d" | "30d";
 type SortCol = "win_rate" | "appearances" | "usage_rate" | "elixir";
-type Tab = "stats" | "overview" | "hypotheses" | "cards";
+type Tab = "stats" | "overview" | "hypotheses" | "cards" | "archetypes";
 
 const WINDOWS: { id: Window; label: string }[] = [
   { id: "1d",  label: "1 dia" },
@@ -857,6 +857,184 @@ function CardsTab({ window }: { window: Window }) {
   );
 }
 
+// ─── Archetypes Tab ───────────────────────────────────────────────────────────
+
+const ARCH_COLOR: Record<string, string> = {
+  Beatdown: "#ef4444",
+  Ciclo:    "#3b82f6",
+  Controle: "#10b981",
+};
+const ARCH_EMOJI: Record<string, string> = {
+  Beatdown: "⚔️",
+  Ciclo:    "⚡",
+  Controle: "🛡️",
+};
+const ARCH_DESC: Record<string, string> = {
+  Beatdown: "Elixir alto (>3.8) — tanques e pushes pesados",
+  Ciclo:    "Elixir baixo (<3.0) — ciclo rápido e pressão constante",
+  Controle: "Elixir médio (3.0–3.8) — controle e valor de cartas",
+};
+
+function ArchetypesTab({ window: w }: { window: Window }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["archetypes", w],
+    queryFn:  () => trendsApi.archetypes(w),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const archetypes = ["Beatdown", "Ciclo", "Controle"];
+
+  if (isLoading) return (
+    <div className="space-y-4">
+      {[1, 2, 3].map(i => <div key={i} className="card h-24 animate-pulse" style={{ background: "var(--surface-2)" }} />)}
+    </div>
+  );
+  if (!data) return null;
+
+  const distMap = Object.fromEntries(data.distribution.map(d => [d.archetype, d]));
+  const matchupMap = Object.fromEntries(
+    data.matchups.map(m => [`${m.attacker}__${m.defender}`, m])
+  );
+
+  const barData = data.distribution.map(d => ({
+    archetype: d.archetype,
+    usage: d.pct,
+    winRate: +(d.win_rate * 100).toFixed(1),
+  }));
+
+  return (
+    <div className="space-y-6">
+      {/* Summary cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {archetypes.map(arch => {
+          const d = distMap[arch];
+          if (!d) return null;
+          const wr = d.win_rate * 100;
+          const wrColor = wr >= 51 ? "var(--green)" : wr <= 49 ? "var(--red)" : "var(--text-1)";
+          return (
+            <div key={arch} className="card-sm" style={{ borderLeft: `3px solid ${ARCH_COLOR[arch]}` }}>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[13px] font-semibold" style={{ color: ARCH_COLOR[arch] }}>
+                  {ARCH_EMOJI[arch]} {arch}
+                </span>
+                <span className="text-[11px] font-bold tabular-nums" style={{ color: wrColor }}>
+                  {wr.toFixed(1)}% WR
+                </span>
+              </div>
+              <p className="text-2xl font-bold tabular-nums" style={{ color: "var(--text-1)" }}>
+                {d.pct.toFixed(1)}%
+              </p>
+              <p className="text-[11px] mt-0.5" style={{ color: "var(--text-3)" }}>
+                {ARCH_DESC[arch]}
+              </p>
+              <p className="text-[11px] mt-1 tabular-nums" style={{ color: "var(--text-2)" }}>
+                {d.games.toLocaleString("pt-BR")} jogos analisados
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Distribution bar chart */}
+      <div className="card">
+        <p className="text-[13px] font-semibold mb-4" style={{ color: "var(--text-1)" }}>
+          Distribuição e Win Rate por Arquétipo
+        </p>
+        <ResponsiveContainer width="100%" height={220}>
+          <BarChart data={barData} margin={{ top: 4, right: 16, left: -16, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+            <XAxis dataKey="archetype" tick={{ fontSize: 12, fill: "var(--text-2)" }} />
+            <YAxis tick={{ fontSize: 11, fill: "var(--text-3)" }} unit="%" domain={[0, 'auto']} />
+            <Tooltip
+              contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
+              formatter={(val, name) => [
+                `${Number(val).toFixed(1)}%`,
+                name === "usage" ? "Uso" : "Win Rate",
+              ]}
+            />
+            <Legend formatter={(v) => v === "usage" ? "Uso (%)" : "Win Rate (%)"} wrapperStyle={{ fontSize: 12 }} />
+            <Bar dataKey="usage" name="usage" radius={[4, 4, 0, 0]}>
+              {barData.map(d => (
+                <Cell key={d.archetype} fill={ARCH_COLOR[d.archetype]} opacity={0.8} />
+              ))}
+            </Bar>
+            <Bar dataKey="winRate" name="winRate" radius={[4, 4, 0, 0]}>
+              {barData.map(d => (
+                <Cell key={d.archetype} fill={ARCH_COLOR[d.archetype]} opacity={0.45} />
+              ))}
+            </Bar>
+            <ReferenceLine y={50} stroke="var(--text-3)" strokeDasharray="4 4" />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Matchup matrix */}
+      <div className="card">
+        <p className="text-[13px] font-semibold mb-1" style={{ color: "var(--text-1)" }}>
+          Matchups entre Arquétipos
+        </p>
+        <p className="text-[11px] mb-4" style={{ color: "var(--text-3)" }}>
+          Win rate do arquétipo da linha contra o arquétipo da coluna
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-center">
+            <thead>
+              <tr>
+                <th className="px-3 py-2 text-left text-[12px]" style={{ color: "var(--text-3)" }}>vs</th>
+                {archetypes.map(def => (
+                  <th key={def} className="px-4 py-2 text-[12px] font-semibold" style={{ color: ARCH_COLOR[def] }}>
+                    {ARCH_EMOJI[def]} {def}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {archetypes.map(att => (
+                <tr key={att} style={{ borderTop: "1px solid var(--border)" }}>
+                  <td className="px-3 py-3 text-[12px] font-semibold text-left" style={{ color: ARCH_COLOR[att] }}>
+                    {ARCH_EMOJI[att]} {att}
+                  </td>
+                  {archetypes.map(def => {
+                    if (att === def) {
+                      return (
+                        <td key={def} className="px-4 py-3 text-[13px]" style={{ color: "var(--text-3)" }}>
+                          —
+                        </td>
+                      );
+                    }
+                    const m = matchupMap[`${att}__${def}`];
+                    const wr = m?.win_rate;
+                    const wrPct = wr != null ? wr * 100 : null;
+                    const color = wrPct == null ? "var(--text-3)"
+                      : wrPct >= 53 ? "var(--green)"
+                      : wrPct <= 47 ? "var(--red)"
+                      : "var(--text-1)";
+                    return (
+                      <td key={def} className="px-4 py-3" style={{ color }}>
+                        <span className="text-[14px] font-bold tabular-nums">
+                          {wrPct != null ? `${wrPct.toFixed(1)}%` : "—"}
+                        </span>
+                        {m?.n != null && m.n > 0 && (
+                          <p className="text-[10px]" style={{ color: "var(--text-3)" }}>
+                            n={m.n.toLocaleString("pt-BR")}
+                          </p>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-[11px] mt-3" style={{ color: "var(--text-3)" }}>
+          <strong>Insight:</strong> Classificação baseada em elixir médio do deck. Ciclo &lt; 3.0 elixir, Controle 3.0–3.8, Beatdown &gt; 3.8.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // ─── Página Principal ─────────────────────────────────────────────────────────
 
 export function EstatisticasPage() {
@@ -868,6 +1046,7 @@ export function EstatisticasPage() {
     { id: "overview",   label: "Visão Geral",  icon: BarChart2    },
     { id: "hypotheses", label: "Hipóteses",    icon: FlaskConical },
     { id: "cards",      label: "Cartas",       icon: Activity     },
+    { id: "archetypes", label: "Arquétipos",   icon: Layers       },
   ];
 
   return (
@@ -880,6 +1059,7 @@ export function EstatisticasPage() {
         {tab !== "stats" && tab !== "hypotheses" && (
           <WindowPicker value={window} onChange={setWindow} />
         )}
+
       </div>
 
       {/* Tabs */}
@@ -900,6 +1080,7 @@ export function EstatisticasPage() {
       {tab === "overview"   && <OverviewTab window={window} />}
       {tab === "hypotheses" && <HypothesesTab />}
       {tab === "cards"      && <CardsTab window={window} />}
+      {tab === "archetypes" && <ArchetypesTab window={window} />}
     </div>
   );
 }

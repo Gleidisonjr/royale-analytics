@@ -366,6 +366,8 @@ export const trendsApi = {
     api.get<ThreeCrownProfile[]>("/trends/three-crown-profile").then(r => r.data),
   volatility:     (top_n = 15) =>
     api.get<CardVolatility[]>("/trends/volatility", { params: { top_n } }).then(r => r.data),
+  archetypes:     (window = "30d") =>
+    api.get<ArchetypesData>("/trends/archetypes", { params: { window } }).then(r => r.data),
   legendaryWinRate: (window = "30d") =>
     api.get<LegendaryWinRate>("/trends/legendary-winrate", { params: { window } }).then(r => r.data),
   elixirByTier: (window = "30d") =>
@@ -479,6 +481,30 @@ export type ElixirByTier = Record<string, ElixirByTierBucket[]>;
 export interface ElixirAdvantage {
   scenarios: { label: string; n: number; pct: number }[];
   diff_distribution: { diff: number; n: number; win_rate: number }[];
+}
+
+export interface ArchetypeDistItem {
+  archetype: string;
+  games: number;
+  wins: number;
+  win_rate: number;
+  pct: number;
+}
+
+export interface ArchetypeMatchup {
+  attacker: string;
+  defender: string;
+  wins: number;
+  n: number;
+  win_rate: number | null;
+}
+
+export interface ArchetypesData {
+  window: string;
+  total_battles: number;
+  thresholds: { ciclo_max: number; controle_max: number };
+  distribution: ArchetypeDistItem[];
+  matchups: ArchetypeMatchup[];
 }
 
 export const adminApi = {
