@@ -23,6 +23,7 @@ import { CardLevelsPage } from "./pages/CardLevelsPage";
 import { TierListPage }      from "./pages/TierListPage";
 import { CardCountersPage }  from "./pages/CardCountersPage";
 import { CardDetailPage }    from "./pages/CardDetailPage";
+import { GlobalSearch }      from "./components/GlobalSearch";
 
 const NAV: { path: string; label: string; icon: React.ElementType; description: string }[] = [
   { path: "/",          label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -104,7 +105,9 @@ export default function App() {
             </span>
           </button>
 
-          <div className="flex-1" />
+          <div className="flex-1 flex items-center justify-center">
+            <GlobalSearch />
+          </div>
 
           {/* Dark mode toggle */}
           <button

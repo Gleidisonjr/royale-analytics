@@ -1,4 +1,5 @@
-﻿import { useState, useMemo } from "react";
+﻿import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search, Swords, Trophy, Star, TrendingUp } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -76,8 +77,9 @@ function BattleRow({ battle }: { battle: { result: string; crowns: number; oppon
 }
 
 export function PlayerSearch() {
-  const [tag, setTag]       = useState("");
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [tag, setTag]       = useState(() => searchParams.get("tag") ?? "");
+  const [search, setSearch] = useState(() => searchParams.get("tag") ?? "");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["player", search],
@@ -99,6 +101,11 @@ export function PlayerSearch() {
       trophies: s.trophies,
     }));
   }, [progression]);
+
+  useEffect(() => {
+    const t = searchParams.get("tag");
+    if (t) { setTag(t); setSearch(t.replace("#", "")); }
+  }, [searchParams]);
 
   const handleSearch = () => {
     if (tag.trim()) setSearch(tag.trim().replace("#", ""));
