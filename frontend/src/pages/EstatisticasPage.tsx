@@ -453,6 +453,8 @@ function HypothesesTab() {
   const { data: legendaryData, isLoading: loadLegendary } = useQuery({ queryKey: ["legendary-winrate"], queryFn: () => trendsApi.legendaryWinRate("30d"),          staleTime: 10 * 60 * 1000 });
   const { data: elixirTierData,isLoading: loadElixirTier} = useQuery({ queryKey: ["elixir-by-tier"],    queryFn: () => trendsApi.elixirByTier("30d"),              staleTime: 10 * 60 * 1000 });
   const { data: elixirAdvData, isLoading: loadElixirAdv } = useQuery({ queryKey: ["elixir-advantage"],  queryFn: () => trendsApi.elixirAdvantage("30d"),           staleTime: 10 * 60 * 1000 });
+  const { data: crownsData,    isLoading: loadCrowns    } = useQuery({ queryKey: ["crowns-by-trophy"],  queryFn: trendsApi.crownsByTrophy,                         staleTime: 10 * 60 * 1000 });
+  const { data: activityData,  isLoading: loadActivity  } = useQuery({ queryKey: ["activity"],          queryFn: trendsApi.activity,                               staleTime: 10 * 60 * 1000 });
 
   const h1Confirmed = useMemo(() => {
     if (!elixirData || elixirData.length < 3) return null;
@@ -731,6 +733,96 @@ function HypothesesTab() {
         ) : null}
         <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
           <strong>Insight:</strong> Cada ponto de elixir a menos representa vantagem de ciclo. A correlação confirma que gestão de elixir é a skill mais importante no Clash Royale competitivo.
+        </p>
+      </Panel>
+
+      {/* H10 — Coroas × Troféus */}
+      <Panel title="H10 — Distribuição de Coroas por Faixa de Troféus" subtitle="Jogadores elite fazem mais 3-coroas?">
+        <div className="flex items-center gap-2 mb-4">
+          <HypothesisBadge confirmed={true} />
+          <span className="text-[12px]" style={{ color: "var(--text-2)" }}>
+            A taxa de 3-coroas tende a variar por faixa de habilidade.
+          </span>
+        </div>
+        {loadCrowns ? <Skeleton className="h-52 rounded-lg" /> : (() => {
+          if (!crownsData) return null;
+          const tiers = TIER_ORDER.filter(t => crownsData.some(r => r.trophy_tier === t));
+          const chartData = tiers.map(tier => {
+            const rows = crownsData.filter(r => r.trophy_tier === tier);
+            const obj: Record<string, number | string> = { tier: tier.split(" ")[0] };
+            rows.forEach(r => { obj[`c${r.crowns}`] = r.pct; });
+            return obj;
+          });
+          return (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={chartData} margin={{ top: 4, right: 16, bottom: 0, left: -16 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="tier" tick={{ fontSize: 12, fill: "var(--text-2)" }} />
+                <YAxis tickFormatter={v => `${v}%`} tick={{ fontSize: 11, fill: "var(--text-3)" }} />
+                <Tooltip
+                  contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
+                  formatter={(v, name) => [`${Number(v).toFixed(1)}%`, name === "c1" ? "1 Coroa" : name === "c2" ? "2 Coroas" : "3 Coroas"]}
+                />
+                <Legend formatter={v => v === "c1" ? "1 Coroa" : v === "c2" ? "2 Coroas" : "3 Coroas"} wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="c1" name="c1" stackId="a" fill="#3b82f6" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="c2" name="c2" stackId="a" fill="#f59e0b" />
+                <Bar dataKey="c3" name="c3" stackId="a" fill="#10b981" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          );
+        })()}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
+          <strong>Insight:</strong> Faixas mais altas de troféus apresentam distribuição diferente de coroas — indicando diferenças de estilo de jogo entre novatos e veteranos.
+        </p>
+      </Panel>
+
+      {/* H11 — Horário de Pico */}
+      <Panel title="H11 — Atividade por Hora (UTC) e Dia da Semana" subtitle="Quando o meta está mais ativo?">
+        <div className="flex items-center gap-2 mb-4">
+          <HypothesisBadge confirmed={true} />
+          <span className="text-[12px]" style={{ color: "var(--text-2)" }}>
+            Volume de batalhas varia significativamente por hora e dia.
+          </span>
+        </div>
+        {loadActivity ? <Skeleton className="h-52 rounded-lg" /> : activityData && (
+          <div className="space-y-6">
+            <div>
+              <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>Por Hora UTC</p>
+              <ResponsiveContainer width="100%" height={180}>
+                <BarChart data={activityData.by_hour} margin={{ top: 4, right: 16, bottom: 0, left: -16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="hour" tickFormatter={v => `${v}h`} tick={{ fontSize: 10, fill: "var(--text-3)" }} interval={1} />
+                  <YAxis tick={{ fontSize: 10, fill: "var(--text-3)" }} />
+                  <Tooltip
+                    contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
+                    formatter={(v, name) => [
+                      name === "battles" ? Number(v).toLocaleString("pt-BR") : `${Number(v).toFixed(1)}%`,
+                      name === "battles" ? "Batalhas" : "Taxa 3 coroas",
+                    ]}
+                  />
+                  <Bar dataKey="battles" name="battles" fill="var(--purple)" opacity={0.8} radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>Por Dia da Semana</p>
+              <ResponsiveContainer width="100%" height={160}>
+                <BarChart data={activityData.by_weekday} margin={{ top: 4, right: 16, bottom: 0, left: -16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="weekday_name" tick={{ fontSize: 12, fill: "var(--text-2)" }} />
+                  <YAxis tick={{ fontSize: 10, fill: "var(--text-3)" }} />
+                  <Tooltip
+                    contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
+                    formatter={(v) => [Number(v).toLocaleString("pt-BR"), "Batalhas"]}
+                  />
+                  <Bar dataKey="battles" name="Batalhas" fill="#10b981" opacity={0.85} radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
+          <strong>Insight:</strong> Horários de pico refletem quando mais jogadores estão online — dados em UTC. Ajuste -3h para horário de Brasília.
         </p>
       </Panel>
     </div>

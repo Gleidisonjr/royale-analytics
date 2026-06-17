@@ -623,6 +623,92 @@ def get_elixir_advantage(window: str = Query("30d")):
     }
 
 
+@router.get("/crowns-by-trophy")
+def get_crowns_by_trophy():
+    """H10: Distribuição de coroas por faixa de troféus — jogadores elite fazem mais 3-coroas?"""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            WITH tiers AS (
+                SELECT
+                    CASE
+                        WHEN winner_starting_trophies < 5000 THEN 'Baixo (<5k)'
+                        WHEN winner_starting_trophies < 7000 THEN 'Médio (5-7k)'
+                        WHEN winner_starting_trophies < 9000 THEN 'Alto (7-9k)'
+                        ELSE 'Elite (9k+)'
+                    END AS trophy_tier,
+                    winner_crowns AS crowns
+                FROM battles
+                WHERE winner_starting_trophies IS NOT NULL
+            ),
+            agg AS (
+                SELECT trophy_tier, crowns, COUNT(*) AS cnt
+                FROM tiers
+                GROUP BY trophy_tier, crowns
+            ),
+            totals AS (
+                SELECT trophy_tier, SUM(cnt) AS total FROM agg GROUP BY trophy_tier
+            )
+            SELECT agg.trophy_tier, agg.crowns, agg.cnt,
+                ROUND(agg.cnt * 100.0 / totals.total, 1) AS pct
+            FROM agg JOIN totals USING (trophy_tier)
+            ORDER BY
+                CASE agg.trophy_tier
+                    WHEN 'Baixo (<5k)'   THEN 1
+                    WHEN 'Médio (5-7k)'  THEN 2
+                    WHEN 'Alto (7-9k)'   THEN 3
+                    ELSE 4
+                END,
+                agg.crowns
+        """)).mappings().fetchall()
+
+    return [
+        {"trophy_tier": r["trophy_tier"], "crowns": r["crowns"],
+         "count": r["cnt"], "pct": float(r["pct"])}
+        for r in rows
+    ]
+
+
+@router.get("/activity")
+def get_activity():
+    """H11: Volume de batalhas e taxa de 3-coroas por hora UTC e dia da semana."""
+    with engine.connect() as conn:
+        by_hour = conn.execute(text("""
+            SELECT
+                EXTRACT(HOUR FROM battle_time)::int AS hour,
+                COUNT(*) AS battles,
+                ROUND(SUM(CASE WHEN winner_crowns = 3 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) AS three_crown_pct
+            FROM battles
+            WHERE battle_time IS NOT NULL
+            GROUP BY hour
+            ORDER BY hour
+        """)).mappings().fetchall()
+
+        by_weekday = conn.execute(text("""
+            SELECT
+                EXTRACT(DOW FROM battle_time)::int AS weekday,
+                COUNT(*) AS battles,
+                ROUND(SUM(CASE WHEN winner_crowns = 3 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) AS three_crown_pct
+            FROM battles
+            WHERE battle_time IS NOT NULL
+            GROUP BY weekday
+            ORDER BY weekday
+        """)).mappings().fetchall()
+
+    DOW = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+    return {
+        "by_hour": [
+            {"hour": r["hour"], "battles": r["battles"],
+             "three_crown_pct": float(r["three_crown_pct"])}
+            for r in by_hour
+        ],
+        "by_weekday": [
+            {"weekday": r["weekday"], "weekday_name": DOW[r["weekday"]],
+             "battles": r["battles"], "three_crown_pct": float(r["three_crown_pct"])}
+            for r in by_weekday
+        ],
+    }
+
+
 @router.get("/archetypes")
 def get_archetypes(window: str = Query("30d")):
     """Classifica decks em Ciclo/Controle/Beatdown pelo elixir médio e retorna distribuição + matchups."""

@@ -368,6 +368,10 @@ export const trendsApi = {
     api.get<CardVolatility[]>("/trends/volatility", { params: { top_n } }).then(r => r.data),
   archetypes:     (window = "30d") =>
     api.get<ArchetypesData>("/trends/archetypes", { params: { window } }).then(r => r.data),
+  crownsByTrophy: () =>
+    api.get<CrownsByTrophyRow[]>("/trends/crowns-by-trophy").then(r => r.data),
+  activity:       () =>
+    api.get<ActivityData>("/trends/activity").then(r => r.data),
   legendaryWinRate: (window = "30d") =>
     api.get<LegendaryWinRate>("/trends/legendary-winrate", { params: { window } }).then(r => r.data),
   elixirByTier: (window = "30d") =>
@@ -481,6 +485,31 @@ export type ElixirByTier = Record<string, ElixirByTierBucket[]>;
 export interface ElixirAdvantage {
   scenarios: { label: string; n: number; pct: number }[];
   diff_distribution: { diff: number; n: number; win_rate: number }[];
+}
+
+export interface CrownsByTrophyRow {
+  trophy_tier: string;
+  crowns: number;
+  count: number;
+  pct: number;
+}
+
+export interface ActivityHour {
+  hour: number;
+  battles: number;
+  three_crown_pct: number;
+}
+
+export interface ActivityWeekday {
+  weekday: number;
+  weekday_name: string;
+  battles: number;
+  three_crown_pct: number;
+}
+
+export interface ActivityData {
+  by_hour: ActivityHour[];
+  by_weekday: ActivityWeekday[];
 }
 
 export interface ArchetypeDistItem {
