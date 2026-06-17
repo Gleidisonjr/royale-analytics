@@ -5,7 +5,7 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio,
-  BookOpen, MessageSquare, ChevronLeft, Trophy, Star, Moon, Sun,
+  BookOpen, MessageSquare, ChevronLeft, Trophy, Star, Moon, Sun, Archive,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
@@ -24,6 +24,7 @@ import { TierListPage }      from "./pages/TierListPage";
 import { CardCountersPage }  from "./pages/CardCountersPage";
 import { CardDetailPage }    from "./pages/CardDetailPage";
 import { GlobalSearch }      from "./components/GlobalSearch";
+import { ArchivePage }       from "./pages/ArchivePage";
 
 const NAV: { path: string; label: string; icon: React.ElementType; description: string }[] = [
   { path: "/",          label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -38,6 +39,7 @@ const NAV: { path: string; label: string; icon: React.ElementType; description: 
   { path: "/pol",       label: "Ranqueado",    icon: Trophy,           description: "Ranking competitivo" },
   { path: "/tier",      label: "Tier List",    icon: Star,             description: "S/A/B/C/D por win rate" },
   { path: "/counters",  label: "Counters",     icon: Swords,           description: "Counters por carta" },
+  { path: "/archive",  label: "Archive",      icon: Archive,          description: "Batalhas históricas" },
 ];
 
 const PAGE_VARIANTS = {
@@ -285,6 +287,7 @@ export default function App() {
                     <Route path="/tier"      element={<TierListPage />} />
                     <Route path="/counters"  element={<CardCountersPage />} />
                     <Route path="/card/:id"  element={<CardDetailPage />} />
+                    <Route path="/archive"  element={<ArchivePage />} />
                     <Route path="*"          element={<Navigate to="/" replace />} />
                   </Routes>
                 </motion.div>
