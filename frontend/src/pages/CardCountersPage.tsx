@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Shield, Swords } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Shield, Swords, ExternalLink } from "lucide-react";
 import { matchupApi, MatchupCard } from "../lib/api";
 import { EmptyState } from "../components/ui/EmptyState";
 
@@ -43,6 +44,7 @@ function CounterRow({ card, label }: { card: { id: string; name: string; icon_ur
 export function CardCountersPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const navigate = useNavigate();
 
   const { data: cardsData } = useQuery({
     queryKey: ["matchup-cards"],
@@ -126,6 +128,21 @@ export function CardCountersPage() {
       {selectedId && (isLoading || isFetching) && !counters && (
         <div className="card h-32 flex items-center justify-center text-[14px]" style={{ color: "var(--text-2)" }}>
           Carregando counters...
+        </div>
+      )}
+
+      {counters && selectedId && (
+        <div className="flex justify-end">
+          <button
+            onClick={() => navigate(`/card/${selectedId}`)}
+            className="flex items-center gap-1.5 text-[12px] font-medium transition-colors"
+            style={{ color: "var(--purple)" }}
+            onMouseEnter={e => (e.currentTarget.style.opacity = "0.75")}
+            onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
+          >
+            <ExternalLink size={13} />
+            Ver página completa
+          </button>
         </div>
       )}
 

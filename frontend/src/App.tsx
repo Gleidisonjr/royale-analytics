@@ -22,6 +22,7 @@ import { PolPage }      from "./pages/PolPage";
 import { CardLevelsPage } from "./pages/CardLevelsPage";
 import { TierListPage }      from "./pages/TierListPage";
 import { CardCountersPage }  from "./pages/CardCountersPage";
+import { CardDetailPage }    from "./pages/CardDetailPage";
 
 const NAV: { path: string; label: string; icon: React.ElementType; description: string }[] = [
   { path: "/",          label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -280,6 +281,7 @@ export default function App() {
                     <Route path="/pol"       element={<PolPage />} />
                     <Route path="/tier"      element={<TierListPage />} />
                     <Route path="/counters"  element={<CardCountersPage />} />
+                    <Route path="/card/:id"  element={<CardDetailPage />} />
                     <Route path="*"          element={<Navigate to="/" replace />} />
                   </Routes>
                 </motion.div>
