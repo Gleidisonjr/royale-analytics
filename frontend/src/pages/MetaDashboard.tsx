@@ -35,7 +35,7 @@ export function MetaDashboard() {
     queryFn:  () => trendsApi.summary("7d"),
     staleTime: 10 * 60 * 1000,
   });
-  const { data: cards, isLoading } = useQuery({
+  const { data: cards, isLoading, isError } = useQuery({
     queryKey: ["cards", trophy],
     queryFn:  () => metaApi.cardsByTrophy(trophy === "Todos" ? undefined : trophy),
   });
@@ -46,7 +46,7 @@ export function MetaDashboard() {
 
   const filteredCards = cards
     ? [...cards]
-        .filter(c => c.games_played >= 100)
+        .filter(c => c.games_played >= 30)
         .sort((a, b) => {
           const mult = sortDir === "desc" ? -1 : 1;
           return mult * ((a as unknown as Record<string, number>)[sortBy] - (b as unknown as Record<string, number>)[sortBy]);
@@ -247,20 +247,33 @@ export function MetaDashboard() {
           </div>
         )}
 
-        {!isLoading && tab === "bar" && filteredCards.length === 0 && (
+        {isError && (
+          <div className="h-40 flex flex-col items-center justify-center gap-2" style={{ color: "var(--text-3)" }}>
+            <p className="text-2xl">⚠️</p>
+            <p className="text-sm font-medium">API indisponível — tente em instantes</p>
+          </div>
+        )}
+
+        {!isLoading && !isError && tab === "bar" && filteredCards.length === 0 && (
           <div className="h-40 flex flex-col items-center justify-center gap-2" style={{ color: "var(--text-3)" }}>
             <p className="text-2xl">📊</p>
             <p className="text-sm font-medium">Sem dados para este filtro</p>
           </div>
         )}
 
-        {!isLoading && tab === "bar" && filteredCards.length > 0 && <WinRateBar data={filteredCards} />}
+        {!isLoading && !isError && tab === "bar" && filteredCards.length > 0 && <WinRateBar data={filteredCards} />}
         {tab === "scatter" && scatter && <MetaScatter data={scatter} />}
-        {tab === "scatter" && !scatter && <LoadingSkeleton height={320} rounded="lg" />}
+        {tab === "scatter" && !scatter && !isError && <LoadingSkeleton height={320} rounded="lg" />}
+        {tab === "scatter" && !scatter && isError && (
+          <div className="h-[320px] flex flex-col items-center justify-center gap-2" style={{ color: "var(--text-3)" }}>
+            <p className="text-2xl">⚠️</p>
+            <p className="text-sm font-medium">API indisponível — tente em instantes</p>
+          </div>
+        )}
       </div>
 
       {/* Table */}
-      {!isLoading && tab === "bar" && filteredCards.length > 0 && (
+      {!isLoading && !isError && tab === "bar" && filteredCards.length > 0 && (
         <div className="rounded-xl overflow-hidden" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
           {/* Table header bar */}
           <div
