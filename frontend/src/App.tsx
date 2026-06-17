@@ -75,7 +75,7 @@ export default function App() {
         {/* â"€â"€ Top Bar â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
         <header
           className="sticky top-0 z-50 flex items-center h-14 px-4 gap-4"
-          style={{ background: "#fff", borderBottom: "1px solid var(--border)" }}
+          style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}
         >
           {/* Mobile hamburger */}
           <button

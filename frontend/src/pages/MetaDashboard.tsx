@@ -164,7 +164,7 @@ export function MetaDashboard() {
       {/* Filters */}
       <div
         className="rounded-xl flex flex-wrap items-center gap-4 px-4 py-3"
-        style={{ background: "#fff", border: "1px solid var(--border)" }}
+        style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
       >
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] uppercase tracking-widest font-semibold flex-shrink-0" style={{ color: "var(--text-3)" }}>
@@ -227,7 +227,7 @@ export function MetaDashboard() {
                 className="px-4 py-1.5 text-[12px] font-semibold transition-all"
                 style={tab === t
                   ? { background: "var(--purple)", color: "#fff" }
-                  : { background: "#fff", color: "var(--text-2)" }
+                  : { background: "var(--surface)", color: "var(--text-2)" }
                 }
               >
                 {t === "bar" ? "Barras" : "Scatter"}
@@ -261,7 +261,7 @@ export function MetaDashboard() {
 
       {/* Table */}
       {!isLoading && tab === "bar" && filteredCards.length > 0 && (
-        <div className="rounded-xl overflow-hidden" style={{ background: "#fff", border: "1px solid var(--border)" }}>
+        <div className="rounded-xl overflow-hidden" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
           {/* Table header bar */}
           <div
             className="flex items-center justify-between px-5 py-3.5"
