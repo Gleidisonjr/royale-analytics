@@ -114,8 +114,8 @@ def system_status():
 
     cache_info = {
         "loaded": getattr(cache, "_loaded", False),
-        "total_battles": getattr(cache, "total_battles", 0),
-        "cards_count": len(getattr(cache, "cards", []) or []),
+        "total_battles": cache.summary.get("total_battles", 0),
+        "cards_count": len(getattr(cache, "cards_ref", {}) or {}),
     }
 
     return {

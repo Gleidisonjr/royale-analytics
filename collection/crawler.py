@@ -510,8 +510,13 @@ async def process_player(
         if record is None:
             continue
         battles.append(record)
-        opp = record["loser_tag"] if record["winner_tag"] == tag else record["winner_tag"]
-        if opp:
+        if record["winner_tag"] == tag:
+            opp = record["loser_tag"]
+            opp_trophies = record.get("loser_starting_trophies") or 0
+        else:
+            opp = record["winner_tag"]
+            opp_trophies = record.get("winner_starting_trophies") or 0
+        if opp and opp_trophies >= MIN_PLAYER_TROPHIES:
             opp_tags.append(opp)
 
     player_snap = [normalize_player(profile)]

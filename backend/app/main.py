@@ -1,17 +1,23 @@
 import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.cache import cache
 from app.routes import meta, decks, player, matchup, compare, recommend, live_meta, trends, pol, admin
-from app.scheduler import start_scheduler
+
+log = logging.getLogger(__name__)
 
 CACHE_RELOAD_HOURS = int(os.getenv("CACHE_RELOAD_HOURS", "2"))
+CRAWL_INTERVAL_HOURS = int(os.getenv("CRAWL_INTERVAL_HOURS", "3"))
+FIRST_CRAWL_DELAY_MINUTES = int(os.getenv("FIRST_CRAWL_DELAY_MINUTES", "2"))
 
 _DEFAULT_ORIGINS = "http://localhost:5173,http://localhost:3000,http://localhost:8002"
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", _DEFAULT_ORIGINS).split(",") if o.strip()]
@@ -26,24 +32,63 @@ async def lifespan(app: FastAPI):
     try:
         await asyncio.to_thread(cache.load)
     except Exception as exc:
-        import logging
-        logging.getLogger(__name__).warning("Cache load falhou no startup (disco cheio?): %s", exc)
+        log.warning("Cache load falhou no startup: %s", exc)
 
-    refresh = AsyncIOScheduler(timezone="UTC")
-    refresh.add_job(
+    sched = AsyncIOScheduler(timezone="UTC")
+
+    # Cache refresh a cada 2h
+    sched.add_job(
         _reload_cache,
         IntervalTrigger(hours=CACHE_RELOAD_HOURS),
         id="cache_refresh",
         replace_existing=True,
         max_instances=1,
     )
-    refresh.start()
 
-    if not os.getenv("DISABLE_SCHEDULER", "").lower() in ("true", "1", "yes"):
-        start_scheduler()
+    # Jobs de coleta — desativados se DISABLE_SCHEDULER=true
+    if os.getenv("DISABLE_SCHEDULER", "").lower() not in ("true", "1", "yes"):
+        from app.scheduler import _crawl_job, _rolling_archive_job, _pol_cache_refresh_job
+
+        first_crawl = datetime.utcnow() + timedelta(minutes=FIRST_CRAWL_DELAY_MINUTES)
+
+        sched.add_job(
+            _crawl_job,
+            IntervalTrigger(hours=CRAWL_INTERVAL_HOURS),
+            id="auto_crawl",
+            replace_existing=True,
+            max_instances=1,
+            next_run_time=first_crawl,
+        )
+        sched.add_job(
+            _rolling_archive_job,
+            CronTrigger(hour=3, minute=0, timezone="UTC"),
+            id="rolling_archive",
+            replace_existing=True,
+            max_instances=1,
+        )
+        sched.add_job(
+            _pol_cache_refresh_job,
+            IntervalTrigger(hours=6),
+            id="pol_cache_refresh",
+            replace_existing=True,
+            max_instances=1,
+        )
+        log.info(
+            "Scheduler: crawl a cada %dh (primeiro em %d min) · archive 03h UTC · PoL 6h",
+            CRAWL_INTERVAL_HOURS, FIRST_CRAWL_DELAY_MINUTES,
+        )
+    else:
+        log.warning("Scheduler de coleta DESATIVADO (DISABLE_SCHEDULER=true)")
+
+    sched.start()
+    log.info("Scheduler iniciado — cache reload a cada %dh", CACHE_RELOAD_HOURS)
+
+    # Expõe para o admin endpoint checar status
+    import app.scheduler as _sched_module
+    _sched_module.scheduler = sched
 
     yield
-    refresh.shutdown(wait=False)
+    sched.shutdown(wait=False)
 
 
 app = FastAPI(
