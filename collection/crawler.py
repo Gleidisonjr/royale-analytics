@@ -225,6 +225,18 @@ def db_insert_battles(records: list[dict]) -> int:
     eng = _db_engine()
     if eng is None or not records:
         return 0
+
+    # Partições antigas são dropadas após archive (cutoff = 7 dias).
+    # Ignorar batalhas fora da janela para evitar CheckViolation.
+    from datetime import timedelta
+    cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    records = [
+        r for r in records
+        if _parse_battle_time(r["battle_time"]).replace(tzinfo=timezone.utc) >= cutoff
+    ]
+    if not records:
+        return 0
+
     from db.models import Battle
     from sqlalchemy.dialects.postgresql import insert as pg_insert
 
