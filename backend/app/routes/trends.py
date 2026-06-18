@@ -623,6 +623,70 @@ def get_elixir_advantage(window: str = Query("30d")):
     }
 
 
+@router.get("/meta-diversity")
+def get_meta_diversity(window: str = Query("7d")):
+    """Concentração do meta: diversidade de decks vencedores e domínio dos top-N."""
+    interval = WINDOWS.get(window, "7 days")
+    with engine.connect() as conn:
+        # Normalise deck by sorting card names → comparable string
+        rows = conn.execute(text(f"""
+            WITH deck_counts AS (
+                SELECT
+                    array_to_string(
+                        ARRAY(SELECT x FROM jsonb_array_elements_text(winner_deck_names::jsonb) x ORDER BY x),
+                        ','
+                    ) AS deck_key,
+                    COUNT(*) AS n
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_deck_names IS NOT NULL
+                  AND winner_deck_names::text NOT IN ('null', '[]')
+                GROUP BY 1
+            )
+            SELECT deck_key, n,
+                   SUM(n) OVER () AS total,
+                   ROW_NUMBER() OVER (ORDER BY n DESC) AS rank
+            FROM deck_counts
+            ORDER BY n DESC
+            LIMIT 200
+        """)).mappings().fetchall()
+
+        total_battles = conn.execute(text(f"""
+            SELECT COUNT(*) FROM battles
+            WHERE battle_time >= NOW() - INTERVAL '{interval}'
+        """)).scalar() or 1
+
+    total = int(rows[0]["total"]) if rows else 1
+    top5_pct  = round(sum(int(r["n"]) for r in rows if int(r["rank"]) <= 5)  * 100 / total, 1)
+    top10_pct = round(sum(int(r["n"]) for r in rows if int(r["rank"]) <= 10) * 100 / total, 1)
+    unique_decks = len(rows)  # up to 200 — note approximate
+
+    # Shannon entropy (bits) over the 200 observed
+    import math
+    entropy = 0.0
+    for r in rows:
+        p = int(r["n"]) / total
+        entropy -= p * math.log2(p)
+
+    return {
+        "window":        window,
+        "total_battles": int(total_battles),
+        "unique_decks":  unique_decks,
+        "top5_pct":      top5_pct,
+        "top10_pct":     top10_pct,
+        "entropy_bits":  round(entropy, 2),
+        "top_decks": [
+            {
+                "rank":    int(r["rank"]),
+                "deck":    r["deck_key"],
+                "n":       int(r["n"]),
+                "pct":     round(int(r["n"]) * 100 / total, 2),
+            }
+            for r in rows[:10]
+        ],
+    }
+
+
 @router.get("/activity-heatmap")
 def get_activity_heatmap():
     """Heatmap de batalhas: cruzamento hora UTC × dia da semana (0=Dom … 6=Sáb)."""

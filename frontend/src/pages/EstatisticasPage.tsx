@@ -372,6 +372,9 @@ function OverviewTab({ window }: { window: Window }) {
   const { data: evolution, isLoading: loadEvo } = useQuery({
     queryKey: ["trends-evolution", window], queryFn: () => trendsApi.evolution({ window, top_n: 8 }), staleTime: 3 * 60 * 1000,
   });
+  const { data: diversity, isLoading: loadDiversity } = useQuery({
+    queryKey: ["meta-diversity", window], queryFn: () => trendsApi.metaDiversity(window), staleTime: 5 * 60 * 1000,
+  });
 
   const chartData = useMemo(() => {
     if (!evolution) return [];
@@ -437,6 +440,44 @@ function OverviewTab({ window }: { window: Window }) {
               ))}
             </LineChart>
           </ResponsiveContainer>
+        )}
+      </Panel>
+
+      {/* Meta Diversity */}
+      <Panel title="Diversidade do Meta" subtitle="Concentração dos decks vencedores — meta fechado ou diverso?">
+        {loadDiversity ? <Skeleton className="h-28 rounded-lg" /> : diversity && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: "Decks únicos",        value: diversity.unique_decks.toLocaleString("pt-BR"),  hint: "variações distintas" },
+                { label: "Top-5 dominância",    value: `${diversity.top5_pct}%`,                         hint: "das batalhas" },
+                { label: "Top-10 dominância",   value: `${diversity.top10_pct}%`,                        hint: "das batalhas" },
+                { label: "Entropia (bits)",      value: String(diversity.entropy_bits),                   hint: "maior = mais diverso" },
+              ].map(({ label, value, hint }) => (
+                <div key={label} className="rounded-lg p-3 text-center" style={{ background: "var(--surface-2)" }}>
+                  <p className="text-[20px] font-bold" style={{ color: "var(--purple)" }}>{value}</p>
+                  <p className="text-[11px] mt-0.5 font-medium" style={{ color: "var(--text-2)" }}>{label}</p>
+                  <p className="text-[10px]" style={{ color: "var(--text-3)" }}>{hint}</p>
+                </div>
+              ))}
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>Top 10 decks mais jogados</p>
+              <div className="space-y-1">
+                {diversity.top_decks.map(d => (
+                  <div key={d.rank} className="flex items-center gap-2">
+                    <span className="w-5 text-[10px] text-right shrink-0" style={{ color: "var(--text-3)" }}>{d.rank}</span>
+                    <div className="flex-1 rounded-full overflow-hidden" style={{ background: "var(--surface-2)", height: 14 }}>
+                      <div style={{ width: `${Math.min(d.pct * 4, 100)}%`, background: "var(--purple)", height: "100%", opacity: 0.7, borderRadius: 4 }} />
+                    </div>
+                    <span className="text-[11px] w-12 text-right shrink-0" style={{ color: "var(--text-2)" }}>{d.pct}%</span>
+                    <span className="text-[10px] w-20 truncate shrink-0" style={{ color: "var(--text-3)" }}
+                      title={d.deck}>{d.deck.split(",").slice(0, 3).join(", ")}…</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
       </Panel>
     </div>

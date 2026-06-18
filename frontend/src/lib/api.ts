@@ -372,6 +372,8 @@ export const trendsApi = {
     api.get<HeatmapCell[]>("/trends/activity-heatmap").then(r => r.data),
   levelAdvantage: (window = "30d") =>
     api.get<LevelAdvantage>("/trends/level-advantage", { params: { window } }).then(r => r.data),
+  metaDiversity: (window = "7d") =>
+    api.get<MetaDiversity>("/trends/meta-diversity", { params: { window } }).then(r => r.data),
   crownsByTrophy: () =>
     api.get<CrownsByTrophyRow[]>("/trends/crowns-by-trophy").then(r => r.data),
   activity:       () =>
@@ -501,6 +503,16 @@ export interface HeatmapCell {
 export interface LevelAdvantage {
   scenarios: { scenario: string; n: number; pct: number }[];
   distribution: { diff: number; n: number; pct: number }[];
+}
+
+export interface MetaDiversity {
+  window: string;
+  total_battles: number;
+  unique_decks: number;
+  top5_pct: number;
+  top10_pct: number;
+  entropy_bits: number;
+  top_decks: { rank: number; deck: string; n: number; pct: number }[];
 }
 
 export interface CrownsByTrophyRow {
