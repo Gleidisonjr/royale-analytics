@@ -678,6 +678,28 @@ def reset_visited():
     return {"ok": True, "deleted": deleted, "message": "visited_players limpa — crawler vai reiniciar BFS dos seeds"}
 
 
+@router.get("/test-token", summary="Testa o ROYALE_API_TOKEN contra a API da Supercell")
+async def test_token():
+    """Faz uma chamada real à API da Supercell e retorna o status HTTP + resposta para diagnosticar problemas de token/IP."""
+    import httpx, os
+    token = os.getenv("ROYALE_API_TOKEN", "")
+    base  = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
+    if not token:
+        return {"ok": False, "error": "ROYALE_API_TOKEN não configurado"}
+    url = f"{base}/locations/57000038/rankings/players?limit=1"
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            r = await client.get(url, headers={"Authorization": f"Bearer {token}"})
+        return {
+            "ok": r.status_code == 200,
+            "status_code": r.status_code,
+            "url": url,
+            "response_preview": r.text[:300],
+        }
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
 @router.post("/ensure-partitions", summary="Cria partições diárias para os próximos 30 dias")
 def ensure_partitions_endpoint():
     """Garante que existam partições de ontem até 30 dias no futuro. Idempotente."""
