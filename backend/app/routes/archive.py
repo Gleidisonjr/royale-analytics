@@ -3,7 +3,7 @@ import logging
 from functools import lru_cache
 from time import time
 
-import requests
+import httpx
 from fastapi import APIRouter, HTTPException
 
 router = APIRouter(prefix="/api/archive", tags=["archive"])
@@ -26,12 +26,12 @@ def _fetch_archive_tree() -> list[dict]:
     if not token or not repo:
         return []
 
-    resp = requests.get(
-        f"{_GITHUB_API}/repos/{repo}/git/trees/main",
-        params={"recursive": "1"},
-        headers=_gh_headers(token),
-        timeout=15,
-    )
+    with httpx.Client(timeout=15) as client:
+        resp = client.get(
+            f"{_GITHUB_API}/repos/{repo}/git/trees/main",
+            params={"recursive": "1"},
+            headers=_gh_headers(token),
+        )
     if resp.status_code != 200:
         log.warning("[archive] GitHub tree fetch failed: %s", resp.status_code)
         return []
