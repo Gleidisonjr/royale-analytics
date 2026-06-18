@@ -202,6 +202,23 @@ async def trigger_crawl(background: BackgroundTasks):
     return {"status": "started", "message": "Coleta BFS iniciada em background"}
 
 
+@router.get("/server-ip", summary="Retorna o IP de saída deste servidor (útil para configurar token da Supercell)")
+async def get_server_ip():
+    """Faz uma requisição externa para descobrir o IP público de saída do servidor."""
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get("https://api.ipify.org?format=json")
+            ip = r.json().get("ip", "desconhecido")
+    except Exception as e:
+        ip = f"erro: {e}"
+    return {
+        "outbound_ip": ip,
+        "note": "Adicione este IP no portal developer.clashroyale.com para autorizar a coleta do Railway",
+        "portal": "https://developer.clashroyale.com",
+    }
+
+
 @router.post("/reload-cache", summary="Força recarga do cache de analytics imediatamente")
 async def reload_cache(background: BackgroundTasks):
     """Recarrega o cache de cards, matchups e stats sem esperar o ciclo automático."""
