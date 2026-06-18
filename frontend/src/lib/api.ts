@@ -368,6 +368,8 @@ export const trendsApi = {
     api.get<CardVolatility[]>("/trends/volatility", { params: { top_n } }).then(r => r.data),
   archetypes:     (window = "30d") =>
     api.get<ArchetypesData>("/trends/archetypes", { params: { window } }).then(r => r.data),
+  activityHeatmap: () =>
+    api.get<HeatmapCell[]>("/trends/activity-heatmap").then(r => r.data),
   crownsByTrophy: () =>
     api.get<CrownsByTrophyRow[]>("/trends/crowns-by-trophy").then(r => r.data),
   activity:       () =>
@@ -485,6 +487,13 @@ export type ElixirByTier = Record<string, ElixirByTierBucket[]>;
 export interface ElixirAdvantage {
   scenarios: { label: string; n: number; pct: number }[];
   diff_distribution: { diff: number; n: number; win_rate: number }[];
+}
+
+export interface HeatmapCell {
+  weekday: number;
+  hour: number;
+  battles: number;
+  intensity: number;
 }
 
 export interface CrownsByTrophyRow {

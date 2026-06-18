@@ -623,6 +623,36 @@ def get_elixir_advantage(window: str = Query("30d")):
     }
 
 
+@router.get("/activity-heatmap")
+def get_activity_heatmap():
+    """Heatmap de batalhas: cruzamento hora UTC × dia da semana (0=Dom … 6=Sáb)."""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            SELECT
+                EXTRACT(DOW  FROM battle_time)::int  AS weekday,
+                EXTRACT(HOUR FROM battle_time)::int  AS hour,
+                COUNT(*)                             AS battles
+            FROM battles
+            WHERE battle_time IS NOT NULL
+            GROUP BY weekday, hour
+            ORDER BY weekday, hour
+        """)).mappings().fetchall()
+
+    # Normalise to 0-1 for colour intensity
+    vals = [int(r["battles"]) for r in rows]
+    max_val = max(vals) if vals else 1
+
+    return [
+        {
+            "weekday": r["weekday"],
+            "hour":    r["hour"],
+            "battles": int(r["battles"]),
+            "intensity": round(int(r["battles"]) / max_val, 4),
+        }
+        for r in rows
+    ]
+
+
 @router.get("/crowns-by-trophy")
 def get_crowns_by_trophy():
     """H10: Distribuição de coroas por faixa de troféus — jogadores elite fazem mais 3-coroas?"""

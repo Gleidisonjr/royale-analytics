@@ -231,20 +231,23 @@ export default function App() {
               )}
 
               {[
-                { icon: BookOpen, label: "API Docs" },
-                { icon: MessageSquare, label: "Feedback" },
-              ].map(({ icon: Icon, label }) => (
-                <button
+                { icon: BookOpen,      label: "API Docs",  href: "https://api-production-c53d.up.railway.app/docs" },
+                { icon: MessageSquare, label: "Feedback",  href: "https://github.com/Gleidisonjr/royale-analytics/issues" },
+              ].map(({ icon: Icon, label, href }) => (
+                <a
                   key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   title={collapsed ? label : undefined}
                   className={`w-full flex items-center gap-3 rounded-lg transition-all py-2.5 ${collapsed ? "justify-center px-2" : "px-3"}`}
-                  style={{ color: "var(--text-3)" }}
+                  style={{ color: "var(--text-3)", textDecoration: "none" }}
                   onMouseEnter={e => { e.currentTarget.style.background = "var(--surface-2)"; e.currentTarget.style.color = "var(--text-2)"; }}
                   onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-3)"; }}
                 >
                   <Icon size={16} strokeWidth={1.8} style={{ flexShrink: 0 }} />
                   {!collapsed && <span className="text-[13px]">{label}</span>}
-                </button>
+                </a>
               ))}
             </nav>
 

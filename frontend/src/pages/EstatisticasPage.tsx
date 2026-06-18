@@ -455,6 +455,7 @@ function HypothesesTab() {
   const { data: elixirAdvData, isLoading: loadElixirAdv } = useQuery({ queryKey: ["elixir-advantage"],  queryFn: () => trendsApi.elixirAdvantage("30d"),           staleTime: 10 * 60 * 1000 });
   const { data: crownsData,    isLoading: loadCrowns    } = useQuery({ queryKey: ["crowns-by-trophy"],  queryFn: trendsApi.crownsByTrophy,                         staleTime: 10 * 60 * 1000 });
   const { data: activityData,  isLoading: loadActivity  } = useQuery({ queryKey: ["activity"],          queryFn: trendsApi.activity,                               staleTime: 10 * 60 * 1000 });
+  const { data: heatmapData,   isLoading: loadHeatmap   } = useQuery({ queryKey: ["activity-heatmap"],  queryFn: trendsApi.activityHeatmap,                        staleTime: 10 * 60 * 1000 });
 
   const h1Confirmed = useMemo(() => {
     if (!elixirData || elixirData.length < 3) return null;
@@ -777,52 +778,67 @@ function HypothesesTab() {
       </Panel>
 
       {/* H11 — Horário de Pico */}
-      <Panel title="H11 — Atividade por Hora (UTC) e Dia da Semana" subtitle="Quando o meta está mais ativo?">
+      <Panel title="H11 — Heatmap de Atividade: Hora × Dia da Semana" subtitle="Quando o meta está mais ativo? (UTC — subtraia 3h para Brasília)">
         <div className="flex items-center gap-2 mb-4">
           <HypothesisBadge confirmed={true} />
           <span className="text-[12px]" style={{ color: "var(--text-2)" }}>
-            Volume de batalhas varia significativamente por hora e dia.
+            Volume de batalhas varia significativamente por hora e dia da semana.
           </span>
         </div>
-        {loadActivity ? <Skeleton className="h-52 rounded-lg" /> : activityData && (
-          <div className="space-y-6">
-            <div>
-              <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>Por Hora UTC</p>
-              <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={activityData.by_hour} margin={{ top: 4, right: 16, bottom: 0, left: -16 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="hour" tickFormatter={v => `${v}h`} tick={{ fontSize: 10, fill: "var(--text-3)" }} interval={1} />
-                  <YAxis tick={{ fontSize: 10, fill: "var(--text-3)" }} />
-                  <Tooltip
-                    contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
-                    formatter={(v, name) => [
-                      name === "battles" ? Number(v).toLocaleString("pt-BR") : `${Number(v).toFixed(1)}%`,
-                      name === "battles" ? "Batalhas" : "Taxa 3 coroas",
-                    ]}
-                  />
-                  <Bar dataKey="battles" name="battles" fill="var(--purple)" opacity={0.8} radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+        {loadHeatmap ? <Skeleton className="h-40 rounded-lg" /> : heatmapData && (() => {
+          const DOW = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+          const cm: Record<string, { battles: number; intensity: number }> = {};
+          heatmapData.forEach(c => { cm[`${c.weekday}-${c.hour}`] = c; });
+          return (
+            <div className="overflow-x-auto">
+              {/* Hour labels */}
+              <div className="flex">
+                <div className="w-10 flex-shrink-0" />
+                {Array.from({ length: 24 }, (_, h) => (
+                  <div key={h} className="flex-1 text-center text-[9px] pb-1 min-w-[20px]"
+                    style={{ color: "var(--text-3)" }}>
+                    {h % 3 === 0 ? `${h}h` : ""}
+                  </div>
+                ))}
+              </div>
+              {/* Grid rows */}
+              {[1, 2, 3, 4, 5, 6, 0].map(dow => (
+                <div key={dow} className="flex items-center mb-0.5">
+                  <div className="w-10 flex-shrink-0 text-[10px] font-medium text-right pr-2"
+                    style={{ color: "var(--text-2)" }}>
+                    {DOW[dow]}
+                  </div>
+                  {Array.from({ length: 24 }, (_, h) => {
+                    const cell = cm[`${dow}-${h}`];
+                    const intensity = cell?.intensity ?? 0;
+                    const bg = intensity === 0
+                      ? "var(--surface-2)"
+                      : `rgba(124, 58, 237, ${0.08 + intensity * 0.85})`;
+                    return (
+                      <div
+                        key={h}
+                        className="flex-1 rounded-sm min-w-[20px]"
+                        style={{ height: 22, background: bg, margin: "0 1px", cursor: "default" }}
+                        title={cell ? `${DOW[dow]} ${h}h UTC — ${cell.battles.toLocaleString("pt-BR")} batalhas` : undefined}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+              {/* Legend */}
+              <div className="flex items-center gap-2 mt-3 justify-end">
+                <span className="text-[10px]" style={{ color: "var(--text-3)" }}>Menos</span>
+                {[0.1, 0.3, 0.5, 0.7, 0.9].map(v => (
+                  <div key={v} className="w-4 h-4 rounded-sm"
+                    style={{ background: `rgba(124,58,237,${0.08 + v * 0.85})` }} />
+                ))}
+                <span className="text-[10px]" style={{ color: "var(--text-3)" }}>Mais</span>
+              </div>
             </div>
-            <div>
-              <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>Por Dia da Semana</p>
-              <ResponsiveContainer width="100%" height={160}>
-                <BarChart data={activityData.by_weekday} margin={{ top: 4, right: 16, bottom: 0, left: -16 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="weekday_name" tick={{ fontSize: 12, fill: "var(--text-2)" }} />
-                  <YAxis tick={{ fontSize: 10, fill: "var(--text-3)" }} />
-                  <Tooltip
-                    contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
-                    formatter={(v) => [Number(v).toLocaleString("pt-BR"), "Batalhas"]}
-                  />
-                  <Bar dataKey="battles" name="Batalhas" fill="#10b981" opacity={0.85} radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        )}
+          );
+        })()}
         <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
-          <strong>Insight:</strong> Horários de pico refletem quando mais jogadores estão online — dados em UTC. Ajuste -3h para horário de Brasília.
+          <strong>Insight:</strong> Picos de atividade indicam quando o meta é mais competitivo e os dados mais representativos. UTC-3 = horário de Brasília.
         </p>
       </Panel>
     </div>
