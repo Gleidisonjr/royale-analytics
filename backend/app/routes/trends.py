@@ -653,6 +653,88 @@ def get_activity_heatmap():
     ]
 
 
+@router.get("/level-advantage")
+def get_level_advantage(window: str = Query("30d")):
+    """H12: Vantagem de nível de carta impacta o resultado da batalha?"""
+    interval = WINDOWS.get(window, "30 days")
+    with engine.connect() as conn:
+        # Scenario breakdown: winner had higher/equal/lower avg card level
+        scenarios = conn.execute(text(f"""
+            WITH level_data AS (
+                SELECT
+                    (SELECT ROUND(AVG(v::numeric), 1)
+                     FROM jsonb_array_elements_text(winner_card_levels::jsonb) v
+                     WHERE v ~ '^[0-9]+$') AS w_avg,
+                    (SELECT ROUND(AVG(v::numeric), 1)
+                     FROM jsonb_array_elements_text(loser_card_levels::jsonb) v
+                     WHERE v ~ '^[0-9]+$') AS l_avg
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_card_levels IS NOT NULL
+                  AND loser_card_levels  IS NOT NULL
+                  AND winner_card_levels::text NOT IN ('null', '[]')
+                  AND loser_card_levels::text  NOT IN ('null', '[]')
+            )
+            SELECT
+                CASE
+                    WHEN w_avg > l_avg + 0.5 THEN 'Venceu com cartas superiores'
+                    WHEN w_avg < l_avg - 0.5 THEN 'Venceu com cartas inferiores'
+                    ELSE 'Níveis equivalentes'
+                END AS scenario,
+                COUNT(*) AS n
+            FROM level_data
+            WHERE w_avg IS NOT NULL AND l_avg IS NOT NULL
+            GROUP BY 1
+            ORDER BY n DESC
+        """)).mappings().fetchall()
+
+        # Distribution by level diff bucket (-4 to +4)
+        dist = conn.execute(text(f"""
+            WITH level_data AS (
+                SELECT
+                    (SELECT ROUND(AVG(v::numeric), 0)::int
+                     FROM jsonb_array_elements_text(winner_card_levels::jsonb) v
+                     WHERE v ~ '^[0-9]+$') AS w_avg,
+                    (SELECT ROUND(AVG(v::numeric), 0)::int
+                     FROM jsonb_array_elements_text(loser_card_levels::jsonb) v
+                     WHERE v ~ '^[0-9]+$') AS l_avg
+                FROM battles
+                WHERE battle_time >= NOW() - INTERVAL '{interval}'
+                  AND winner_card_levels IS NOT NULL
+                  AND loser_card_levels  IS NOT NULL
+                  AND winner_card_levels::text NOT IN ('null', '[]')
+                  AND loser_card_levels::text  NOT IN ('null', '[]')
+            )
+            SELECT (w_avg - l_avg) AS diff, COUNT(*) AS n
+            FROM level_data
+            WHERE w_avg IS NOT NULL AND l_avg IS NOT NULL
+              AND (w_avg - l_avg) BETWEEN -5 AND 5
+            GROUP BY 1
+            ORDER BY 1
+        """)).mappings().fetchall()
+
+    total_scenarios = sum(int(r["n"]) for r in scenarios)
+    total_dist = sum(int(r["n"]) for r in dist)
+    return {
+        "scenarios": [
+            {
+                "scenario": r["scenario"],
+                "n":        int(r["n"]),
+                "pct":      round(int(r["n"]) * 100 / total_scenarios, 1) if total_scenarios else 0,
+            }
+            for r in scenarios
+        ],
+        "distribution": [
+            {
+                "diff": int(r["diff"]),
+                "n":    int(r["n"]),
+                "pct":  round(int(r["n"]) * 100 / total_dist, 1) if total_dist else 0,
+            }
+            for r in dist
+        ],
+    }
+
+
 @router.get("/crowns-by-trophy")
 def get_crowns_by_trophy():
     """H10: Distribuição de coroas por faixa de troféus — jogadores elite fazem mais 3-coroas?"""

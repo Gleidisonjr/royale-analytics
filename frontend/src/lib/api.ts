@@ -370,6 +370,8 @@ export const trendsApi = {
     api.get<ArchetypesData>("/trends/archetypes", { params: { window } }).then(r => r.data),
   activityHeatmap: () =>
     api.get<HeatmapCell[]>("/trends/activity-heatmap").then(r => r.data),
+  levelAdvantage: (window = "30d") =>
+    api.get<LevelAdvantage>("/trends/level-advantage", { params: { window } }).then(r => r.data),
   crownsByTrophy: () =>
     api.get<CrownsByTrophyRow[]>("/trends/crowns-by-trophy").then(r => r.data),
   activity:       () =>
@@ -494,6 +496,11 @@ export interface HeatmapCell {
   hour: number;
   battles: number;
   intensity: number;
+}
+
+export interface LevelAdvantage {
+  scenarios: { scenario: string; n: number; pct: number }[];
+  distribution: { diff: number; n: number; pct: number }[];
 }
 
 export interface CrownsByTrophyRow {

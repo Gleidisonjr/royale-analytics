@@ -456,6 +456,7 @@ function HypothesesTab() {
   const { data: crownsData,    isLoading: loadCrowns    } = useQuery({ queryKey: ["crowns-by-trophy"],  queryFn: trendsApi.crownsByTrophy,                         staleTime: 10 * 60 * 1000 });
   const { data: activityData,  isLoading: loadActivity  } = useQuery({ queryKey: ["activity"],          queryFn: trendsApi.activity,                               staleTime: 10 * 60 * 1000 });
   const { data: heatmapData,   isLoading: loadHeatmap   } = useQuery({ queryKey: ["activity-heatmap"],  queryFn: trendsApi.activityHeatmap,                        staleTime: 10 * 60 * 1000 });
+  const { data: levelAdvData,  isLoading: loadLevelAdv  } = useQuery({ queryKey: ["level-advantage"],   queryFn: () => trendsApi.levelAdvantage("30d"),             staleTime: 10 * 60 * 1000 });
 
   const h1Confirmed = useMemo(() => {
     if (!elixirData || elixirData.length < 3) return null;
@@ -839,6 +840,55 @@ function HypothesesTab() {
         })()}
         <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
           <strong>Insight:</strong> Picos de atividade indicam quando o meta é mais competitivo e os dados mais representativos. UTC-3 = horário de Brasília.
+        </p>
+      </Panel>
+
+      {/* H12 — Vantagem de Nível */}
+      <Panel title="H12 — Vantagem de Nível de Carta" subtitle="Quem tem cartas mais evoluídas, vence mais?">
+        <div className="flex items-center gap-2 mb-4">
+          {levelAdvData && (
+            <HypothesisBadge confirmed={
+              (levelAdvData.scenarios.find(s => s.scenario === "Venceu com cartas superiores")?.pct ?? 0) > 40
+            } />
+          )}
+          <span className="text-[12px]" style={{ color: "var(--text-2)" }}>
+            Comparação do nível médio das cartas do vencedor vs perdedor.
+          </span>
+        </div>
+        {loadLevelAdv ? <Skeleton className="h-52 rounded-lg" /> : levelAdvData && (
+          <div className="space-y-6">
+            {/* Cenários */}
+            <div className="grid grid-cols-3 gap-3">
+              {levelAdvData.scenarios.map(s => (
+                <div key={s.scenario} className="rounded-lg p-3 text-center"
+                  style={{ background: "var(--surface-2)" }}>
+                  <p className="text-[20px] font-bold" style={{ color: "var(--purple)" }}>{s.pct}%</p>
+                  <p className="text-[11px] mt-1" style={{ color: "var(--text-2)" }}>{s.scenario}</p>
+                  <p className="text-[10px] mt-0.5" style={{ color: "var(--text-3)" }}>{s.n.toLocaleString("pt-BR")} batalhas</p>
+                </div>
+              ))}
+            </div>
+            {/* Distribuição de diff */}
+            <div>
+              <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>Distribuição: nível médio do vencedor − nível médio do perdedor</p>
+              <ResponsiveContainer width="100%" height={160}>
+                <BarChart data={levelAdvData.distribution} margin={{ top: 4, right: 16, bottom: 0, left: -16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="diff" tickFormatter={v => v > 0 ? `+${v}` : String(v)} tick={{ fontSize: 11, fill: "var(--text-3)" }} />
+                  <YAxis tickFormatter={v => `${v}%`} tick={{ fontSize: 10, fill: "var(--text-3)" }} />
+                  <Tooltip
+                    contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
+                    formatter={(v: unknown, name: unknown) => [name === "pct" ? `${Number(v)}%` : Number(v).toLocaleString("pt-BR"), name === "pct" ? "% das batalhas" : "Batalhas"]}
+                    labelFormatter={v => `Diff ${v > 0 ? "+" : ""}${v} nível`}
+                  />
+                  <Bar dataKey="pct" name="pct" fill="var(--purple)" opacity={0.8} radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
+          <strong>Insight:</strong> Se a distribuição for assimétrica à direita (diff positivo dominante), nível alto é vantagem real — confirma que upar cartas impacta o resultado.
         </p>
       </Panel>
     </div>
