@@ -396,8 +396,30 @@ function OverviewTab({ window }: { window: Window }) {
 
   const rangeLabel = summary ? `${fmtDate(summary.from_date)} — ${fmtDate(summary.to_date)}` : null;
 
+  const metaShiftCards = cardTrendData
+    ? [...(cardTrendData.risers ?? []), ...(cardTrendData.fallers ?? [])].filter(c => Math.abs(c.wr_delta) > 0.05)
+    : [];
+  const metaShifted = metaShiftCards.length >= 2;
+
   return (
     <div className="space-y-5">
+      {metaShifted && (
+        <div className="flex items-start gap-3 rounded-xl px-4 py-3"
+          style={{ background: "rgba(245,158,11,0.1)", border: "1px solid #f59e0b" }}>
+          <span className="text-lg mt-0.5">⚡</span>
+          <div>
+            <p className="text-[13px] font-semibold" style={{ color: "#b45309" }}>
+              Meta mudou hoje
+            </p>
+            <p className="text-[11px] mt-0.5" style={{ color: "#92400e" }}>
+              {metaShiftCards.length} carta{metaShiftCards.length > 1 ? "s" : ""} com variação acima de 5% no win rate:{" "}
+              {metaShiftCards.slice(0, 4).map(c => c.card_name).join(", ")}
+              {metaShiftCards.length > 4 ? ` e mais ${metaShiftCards.length - 4}` : ""}
+            </p>
+          </div>
+        </div>
+      )}
+
       {loadSummary ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
