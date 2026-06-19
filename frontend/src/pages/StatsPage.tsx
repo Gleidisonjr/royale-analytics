@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer,
   BarChart, Bar, Cell, PieChart, Pie,
@@ -101,9 +102,7 @@ export function StatsPage() {
             </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="h-40 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
-            Carregando...
-          </div>
+          <Skeleton className="h-40 rounded-xl w-full" />
         )}
       </div>
 
@@ -230,10 +229,10 @@ export function StatsPage() {
               <Bar dataKey="wr" name="Win Rate" fill="var(--purple)" fillOpacity={0.85} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
+        ) : summary?.levels_available === false ? (
+          <p className="h-32 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>Sem níveis no NDJSON atual</p>
         ) : (
-          <div className="h-32 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
-            {summary?.levels_available === false ? "Sem níveis no NDJSON atual" : "Carregando..."}
-          </div>
+          <Skeleton className="h-32 rounded-xl w-full" />
         )}
       </div>
 

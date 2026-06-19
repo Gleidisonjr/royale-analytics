@@ -1,4 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Zap } from "lucide-react";
 import { metaApi, matchupApi, decksApi } from "../lib/api";
@@ -284,7 +285,7 @@ function CounterPanel({
         {title}
       </h2>
       {loading ? (
-        <p className="text-[13px]" style={{ color: "var(--text-3)" }}>Carregando...</p>
+        <Skeleton className="h-40 rounded-xl w-full" />
       ) : cards.length === 0 ? (
         <p className="text-[13px]" style={{ color: "var(--text-3)" }}>Sem dados suficientes.</p>
       ) : (

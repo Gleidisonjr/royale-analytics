@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, Swords, Trophy, Star, TrendingUp } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { playerApi } from "../lib/api";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "../components/ui/StatCard";
 import { CardImage } from "../components/ui/CardImage";
 import { ElixirGem } from "../components/ui/ElixirGem";
@@ -143,8 +144,10 @@ export function PlayerSearch() {
       </div>
 
       {isLoading && (
-        <div className="card h-32 flex items-center justify-center" style={{ color: "var(--text-3)" }}>
-          Carregando perfil...
+        <div className="space-y-3">
+          <Skeleton className="h-28 rounded-2xl w-full" />
+          <Skeleton className="h-40 rounded-2xl w-full" />
+          <Skeleton className="h-52 rounded-2xl w-full" />
         </div>
       )}
 

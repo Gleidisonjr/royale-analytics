@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Shield, Swords, ExternalLink } from "lucide-react";
 import { matchupApi, MatchupCard } from "../lib/api";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 
 function WinRateBar({ rate }: { rate: number }) {
   const pct = (rate * 100).toFixed(1);
@@ -126,8 +127,12 @@ export function CardCountersPage() {
       )}
 
       {selectedId && (isLoading || isFetching) && !counters && (
-        <div className="card h-32 flex items-center justify-center text-[14px]" style={{ color: "var(--text-2)" }}>
-          Carregando counters...
+        <div className="space-y-3">
+          <Skeleton className="h-14 rounded-xl w-full" />
+          <Skeleton className="h-14 rounded-xl w-full" />
+          <Skeleton className="h-14 rounded-xl w-full" />
+          <Skeleton className="h-14 rounded-xl w-full" />
+          <Skeleton className="h-14 rounded-xl w-full" />
         </div>
       )}
 
