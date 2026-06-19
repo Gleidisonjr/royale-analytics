@@ -1319,6 +1319,11 @@ function ArchetypesTab({ window: w }: { window: Window }) {
     queryFn:  () => trendsApi.archetypes(w),
     staleTime: 5 * 60 * 1000,
   });
+  const { data: compareData } = useQuery({
+    queryKey: ["archetype-compare", w],
+    queryFn:  () => trendsApi.archetypeCompare(w),
+    staleTime: 5 * 60 * 1000,
+  });
 
   const archetypes = ["Beatdown", "Ciclo", "Controle"];
 
@@ -1469,6 +1474,42 @@ function ArchetypesTab({ window: w }: { window: Window }) {
           <strong>Insight:</strong> Classificação baseada em elixir médio do deck. Ciclo &lt; 3.0 elixir, Controle 3.0–3.8, Beatdown &gt; 3.8.
         </p>
       </div>
+
+      {/* Compare por faixa de troféus */}
+      {compareData && compareData.ranges.length > 0 && (() => {
+        const compareBarData = compareData.ranges.map(r => {
+          const obj: Record<string, number | string> = { range: r.range };
+          r.archetypes.forEach(a => { obj[a.archetype] = +(a.win_rate * 100).toFixed(1); });
+          return obj;
+        });
+        const archs = ["Beatdown", "Ciclo", "Controle"] as const;
+        return (
+          <div className="card">
+            <p className="text-[13px] font-semibold mb-1" style={{ color: "var(--text-1)" }}>
+              Win Rate por Arquétipo × Faixa de Troféus
+            </p>
+            <p className="text-[11px] mb-4" style={{ color: "var(--text-3)" }}>
+              Como cada estilo de jogo performa em diferentes faixas de troféus
+            </p>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={compareBarData} margin={{ top: 4, right: 16, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="range" tick={{ fontSize: 11, fill: "var(--text-2)" }} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--text-3)" }} unit="%" domain={[44, 56]} />
+                <Tooltip
+                  contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
+                  formatter={(val) => [`${Number(val).toFixed(1)}%`, ""]}
+                />
+                <Legend formatter={(v) => `${ARCH_EMOJI[v as keyof typeof ARCH_EMOJI] ?? ""} ${v}`} wrapperStyle={{ fontSize: 12 }} />
+                <ReferenceLine y={50} stroke="var(--text-3)" strokeDasharray="4 4" />
+                {archs.map(arch => (
+                  <Bar key={arch} dataKey={arch} fill={ARCH_COLOR[arch]} radius={[3, 3, 0, 0]} opacity={0.85} />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      })()}
     </div>
   );
 }

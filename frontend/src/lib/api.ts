@@ -399,6 +399,8 @@ export const trendsApi = {
     api.get<FastCycle>("/trends/fast-cycle").then(r => r.data),
   metaSnapshot: () =>
     api.get<MetaSnapshot>("/trends/meta-snapshot").then(r => r.data),
+  archetypeCompare: (window = "30d") =>
+    api.get<ArchetypeCompare>("/trends/archetype-compare", { params: { window } }).then(r => r.data),
   elixirByTier: (window = "30d") =>
     api.get<ElixirByTier>("/trends/elixir-by-tier", { params: { window } }).then(r => r.data),
   elixirAdvantage: (window = "30d") =>
@@ -586,6 +588,23 @@ export interface MetaSnapshotDay {
 export interface MetaSnapshot {
   days:       MetaSnapshotDay[];
   total_days: number;
+}
+
+export interface ArchetypeRangeEntry {
+  archetype: string;
+  games:     number;
+  wins:      number;
+  win_rate:  number;
+}
+
+export interface ArchetypeCompareRange {
+  range:      string;
+  archetypes: ArchetypeRangeEntry[];
+}
+
+export interface ArchetypeCompare {
+  window: string;
+  ranges: ArchetypeCompareRange[];
 }
 
 export interface MetaDiversity {

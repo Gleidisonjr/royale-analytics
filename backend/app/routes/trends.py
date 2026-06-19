@@ -1197,3 +1197,90 @@ def get_meta_snapshot():
         "days": [{"date": d, "top_cards": cards} for d, cards in sorted(days.items(), reverse=True)],
         "total_days": len(days),
     }
+
+
+@router.get("/archetype-compare")
+def get_archetype_compare(window: str = Query("30d")):
+    """Win rate por arquétipo (Ciclo/Controle/Beatdown) × faixa de troféus."""
+    interval = WINDOWS.get(window, "30 days")
+    with engine.connect() as conn:
+        rows = conn.execute(text(f"""
+            WITH winners AS (
+                SELECT
+                    CASE WHEN winner_starting_trophies < 5000 THEN 'Baixo (<5k)'
+                         WHEN winner_starting_trophies < 7000 THEN 'Médio (5-7k)'
+                         WHEN winner_starting_trophies < 9000 THEN 'Alto (7-9k)'
+                         ELSE 'Elite (9k+)'
+                    END AS trophy_range,
+                    CASE WHEN winner_elixir_avg < 3.0  THEN 'Ciclo'
+                         WHEN winner_elixir_avg <= 3.8 THEN 'Controle'
+                         ELSE 'Beatdown'
+                    END AS archetype,
+                    1 AS won
+                FROM battles
+                WHERE winner_elixir_avg IS NOT NULL
+                  AND winner_starting_trophies IS NOT NULL
+                  AND battle_time >= NOW() - INTERVAL '{interval}'
+            ),
+            losers AS (
+                SELECT
+                    CASE WHEN loser_starting_trophies < 5000 THEN 'Baixo (<5k)'
+                         WHEN loser_starting_trophies < 7000 THEN 'Médio (5-7k)'
+                         WHEN loser_starting_trophies < 9000 THEN 'Alto (7-9k)'
+                         ELSE 'Elite (9k+)'
+                    END AS trophy_range,
+                    CASE WHEN loser_elixir_avg < 3.0  THEN 'Ciclo'
+                         WHEN loser_elixir_avg <= 3.8 THEN 'Controle'
+                         ELSE 'Beatdown'
+                    END AS archetype,
+                    0 AS won
+                FROM battles
+                WHERE loser_elixir_avg IS NOT NULL
+                  AND loser_starting_trophies IS NOT NULL
+                  AND battle_time >= NOW() - INTERVAL '{interval}'
+            ),
+            combined AS (
+                SELECT trophy_range, archetype, won FROM winners
+                UNION ALL
+                SELECT trophy_range, archetype, won FROM losers
+            )
+            SELECT
+                trophy_range,
+                archetype,
+                COUNT(*)        AS games,
+                SUM(won)        AS wins,
+                ROUND(SUM(won)::numeric / NULLIF(COUNT(*), 0) * 100, 1) AS win_rate_pct
+            FROM combined
+            GROUP BY trophy_range, archetype
+            HAVING COUNT(*) >= 50
+            ORDER BY
+                CASE trophy_range
+                    WHEN 'Baixo (<5k)'   THEN 1
+                    WHEN 'Médio (5-7k)'  THEN 2
+                    WHEN 'Alto (7-9k)'   THEN 3
+                    ELSE 4
+                END,
+                archetype
+        """)).mappings().fetchall()
+
+    ranges_map: dict = {}
+    for r in rows:
+        rng = r["trophy_range"]
+        if rng not in ranges_map:
+            ranges_map[rng] = []
+        ranges_map[rng].append({
+            "archetype": r["archetype"],
+            "games":     int(r["games"]),
+            "wins":      int(r["wins"]),
+            "win_rate":  float(r["win_rate_pct"]) / 100,
+        })
+
+    range_order = ["Baixo (<5k)", "Médio (5-7k)", "Alto (7-9k)", "Elite (9k+)"]
+    return {
+        "window":  window,
+        "ranges": [
+            {"range": rng, "archetypes": ranges_map[rng]}
+            for rng in range_order
+            if rng in ranges_map
+        ],
+    }
