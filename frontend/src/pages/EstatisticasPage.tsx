@@ -555,6 +555,7 @@ function HypothesesTab() {
   const { data: levelAdvData,   isLoading: loadLevelAdv   } = useQuery({ queryKey: ["level-advantage"],   queryFn: () => trendsApi.levelAdvantage("30d"),  staleTime: 10 * 60 * 1000 });
   const { data: elixirEffData,  isLoading: loadElixirEff  } = useQuery({ queryKey: ["elixir-efficiency"], queryFn: trendsApi.elixirEfficiency,             staleTime: 10 * 60 * 1000 });
   const { data: fastCycleData,  isLoading: loadFastCycle  } = useQuery({ queryKey: ["fast-cycle"],        queryFn: trendsApi.fastCycle,                    staleTime: 10 * 60 * 1000 });
+  const { data: metaDivData,    isLoading: loadMetaDiv    } = useQuery({ queryKey: ["meta-diversity", "30d"], queryFn: () => trendsApi.metaDiversity("30d"),   staleTime: 10 * 60 * 1000 });
 
   const h1Confirmed = useMemo(() => {
     if (!elixirData || elixirData.length < 3) return null;
@@ -1086,6 +1087,53 @@ function HypothesesTab() {
         )}
         <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
           <strong>Insight:</strong> {fastCycleData?.insight ?? "Carregando..."} Confirmada se ciclo rápido (&lt;3.5 elixir) lidera.
+        </p>
+      </Panel>
+
+      {/* H13 — Diversidade do Meta */}
+      <Panel title="H13 — Meta Fechado ou Diverso?" subtitle="Poucos decks dominam ou o meta é aberto? (últimos 30 dias)">
+        <div className="flex items-center gap-2 mb-4">
+          {metaDivData && (
+            <HypothesisBadge confirmed={metaDivData.top5_pct < 50} />
+          )}
+          <span className="text-[12px]" style={{ color: "var(--text-2)" }}>
+            Confirmada (meta diverso) se top-5 decks concentram menos de 50% das vitórias.
+          </span>
+        </div>
+        {loadMetaDiv ? <Skeleton className="h-40 rounded-lg" /> : metaDivData && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: "Decks únicos",      value: metaDivData.unique_decks.toLocaleString("pt-BR"), hint: "variações distintas" },
+                { label: "Top-5 dominância",  value: `${metaDivData.top5_pct}%`,                       hint: "das batalhas" },
+                { label: "Top-10 dominância", value: `${metaDivData.top10_pct}%`,                      hint: "das batalhas" },
+                { label: "Entropia (bits)",   value: String(metaDivData.entropy_bits),                  hint: "maior = mais diverso" },
+              ].map(({ label, value, hint }) => (
+                <div key={label} className="rounded-lg p-3 text-center" style={{ background: "var(--surface-2)" }}>
+                  <p className="text-[20px] font-bold" style={{ color: "var(--purple)" }}>{value}</p>
+                  <p className="text-[11px] mt-0.5 font-medium" style={{ color: "var(--text-2)" }}>{label}</p>
+                  <p className="text-[10px]" style={{ color: "var(--text-3)" }}>{hint}</p>
+                </div>
+              ))}
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>Top 10 decks mais jogados</p>
+              <div className="space-y-1">
+                {metaDivData.top_decks.map(d => (
+                  <div key={d.rank} className="flex items-center gap-2">
+                    <span className="w-5 text-[10px] text-right shrink-0" style={{ color: "var(--text-3)" }}>{d.rank}</span>
+                    <div className="flex-1 rounded-full overflow-hidden" style={{ background: "var(--surface-2)", height: 14 }}>
+                      <div style={{ width: `${Math.round(d.pct)}%`, background: "var(--purple)", height: "100%", opacity: 0.7 }} />
+                    </div>
+                    <span className="text-[11px] w-10 text-right shrink-0 font-medium" style={{ color: "var(--text-2)" }}>{d.pct}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
+          <strong>Insight:</strong> Entropia alta ({">"} 8 bits) + top-5 abaixo de 50% = meta saudável e diversificado. Valores baixos indicam meta "fechado" com poucos decks OP.
         </p>
       </Panel>
     </div>
