@@ -276,8 +276,8 @@ export function PlayerSearch() {
                 </span>
               </div>
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-                {data.current_deck.map(card => (
-                  <div key={card.id} className="flex flex-col items-center gap-1">
+                {data.current_deck.map((card, i) => (
+                  <div key={`deck-${card.id}-${i}`} className="flex flex-col items-center gap-1">
                     {card.icon_url
                       ? <img src={card.icon_url} alt={card.name} className="w-12 h-12 object-contain rounded-lg"
                           style={{ border: "2px solid var(--border)" }} />
@@ -381,10 +381,10 @@ export function PlayerSearch() {
                 </span>
               </div>
               <div className="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5">
-                {data.card_collection.slice(0, 48).map(card => {
+                {data.card_collection.slice(0, 48).map((card, i) => {
                   const isMaxed = card.level >= card.max_level;
                   return (
-                    <div key={card.id} className="group relative flex flex-col items-center gap-0.5">
+                    <div key={`col-${card.id}-${i}`} className="group relative flex flex-col items-center gap-0.5">
                       <div className="relative">
                         {card.icon_url
                           ? <img src={card.icon_url} alt={card.name}
