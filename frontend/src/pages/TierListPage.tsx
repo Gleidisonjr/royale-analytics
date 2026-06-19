@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { metaApi, CardStat } from "../lib/api";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const TIERS = [
   { id: "S", color: "#f59e0b", bg: "#fffbeb", border: "#fde68a", min: 0.55 },
@@ -23,10 +24,20 @@ function classify(wr: number): TierId {
 
 export function TierListPage() {
   const [minGames, setMinGames] = useState(100);
+  const [selectedArena, setSelectedArena] = useState<string>("");
+
+  const { data: arenas } = useQuery({
+    queryKey: ["meta-arenas"],
+    queryFn: metaApi.arenas,
+    staleTime: 30 * 60 * 1000,
+  });
 
   const { data: cards, isLoading, error } = useQuery({
-    queryKey: ["meta-cards-tier", minGames],
-    queryFn: () => metaApi.cards({ min_games: minGames, sort_by: "win_rate", limit: 121 }),
+    queryKey: ["meta-cards-tier", minGames, selectedArena],
+    queryFn: () =>
+      selectedArena
+        ? metaApi.cardsByArena(selectedArena)
+        : metaApi.cards({ min_games: minGames, sort_by: "win_rate", limit: 121 }),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -38,8 +49,10 @@ export function TierListPage() {
   }, [cards]);
 
   if (isLoading) return (
-    <div className="p-6 text-center text-[14px]" style={{ color: "var(--text-2)" }}>
-      Carregando tier list...
+    <div className="p-4 md:p-6 space-y-3 max-w-5xl mx-auto">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <Skeleton key={i} className="h-20 rounded-xl w-full" />
+      ))}
     </div>
   );
 
@@ -61,22 +74,45 @@ export function TierListPage() {
         <div>
           <h1 className="text-xl font-bold" style={{ color: "var(--text-1)" }}>Tier List</h1>
           <p className="text-[13px] mt-0.5" style={{ color: "var(--text-2)" }}>
-            {cards.length} cartas com ≥{minGames.toLocaleString("pt-BR")} partidas — classificadas por win rate
+            {cards.length} cartas{selectedArena ? ` em ${selectedArena}` : ` com ≥${minGames.toLocaleString("pt-BR")} partidas`} — classificadas por win rate
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[12px]" style={{ color: "var(--text-2)" }}>Mín. partidas</span>
-          <select
-            className="text-[12px] px-2 py-1.5 rounded-lg border"
-            style={{ background: "var(--surface-2)", color: "var(--text-1)", borderColor: "var(--border)" }}
-            value={minGames}
-            onChange={e => setMinGames(Number(e.target.value))}
-          >
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-            <option value={500}>500</option>
-            <option value={1000}>1.000</option>
-          </select>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Arena filter */}
+          {arenas && arenas.length > 0 && (
+            <>
+              <span className="text-[12px]" style={{ color: "var(--text-2)" }}>Arena</span>
+              <select
+                className="text-[12px] px-2 py-1.5 rounded-lg border"
+                style={{ background: "var(--surface-2)", color: "var(--text-1)", borderColor: "var(--border)" }}
+                value={selectedArena}
+                onChange={e => setSelectedArena(e.target.value)}
+              >
+                <option value="">Todas</option>
+                {arenas.map(a => (
+                  <option key={a.arena_id} value={a.arena_name}>{a.arena_name}</option>
+                ))}
+              </select>
+            </>
+          )}
+
+          {/* Min games (hidden when arena selected) */}
+          {!selectedArena && (
+            <>
+              <span className="text-[12px]" style={{ color: "var(--text-2)" }}>Mín. partidas</span>
+              <select
+                className="text-[12px] px-2 py-1.5 rounded-lg border"
+                style={{ background: "var(--surface-2)", color: "var(--text-1)", borderColor: "var(--border)" }}
+                value={minGames}
+                onChange={e => setMinGames(Number(e.target.value))}
+              >
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value={500}>500</option>
+                <option value={1000}>1.000</option>
+              </select>
+            </>
+          )}
         </div>
       </div>
 
@@ -156,6 +192,7 @@ export function TierListPage() {
       {/* Legend */}
       <p className="text-[11px] text-center pt-1" style={{ color: "var(--text-2)" }}>
         S ≥ 55% · A 52–55% · B 49–52% · C 46–49% · D &lt; 46%
+        {selectedArena && <> · filtrando por <strong>{selectedArena}</strong></>}
       </p>
     </div>
   );
