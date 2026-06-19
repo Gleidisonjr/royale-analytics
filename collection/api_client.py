@@ -9,8 +9,8 @@ load_dotenv(Path(__file__).parent.parent / ".env", override=True)
 
 BASE_URL = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
 
-# Supercell silver tier: 30 req/s — usamos 25 para folga
-_RATE_LIMIT = 25
+# Supercell silver tier: 30 req/s
+_RATE_LIMIT = 30
 _semaphore = asyncio.Semaphore(_RATE_LIMIT)
 
 

@@ -54,8 +54,8 @@ SEED_LOCATION_IDS = [
 
 MIN_PLAYER_TROPHIES = 5000   # filtro ao usar fallback de clãs
 TARGET_BATTLES      = 50_000
-MAX_CONCURRENT      = 15
-BATCH_SIZE          = 50
+MAX_CONCURRENT      = 25
+BATCH_SIZE          = 100
 LADDER_MODES        = {"Ladder", "Ranked", "ladder", "Ranked1v1_NewArena"}
 
 logging.basicConfig(
