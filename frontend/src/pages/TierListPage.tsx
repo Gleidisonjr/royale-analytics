@@ -26,7 +26,7 @@ export function TierListPage() {
 
   const { data: cards, isLoading, error } = useQuery({
     queryKey: ["meta-cards-tier", minGames],
-    queryFn: () => metaApi.cards({ min_games: minGames, sort_by: "win_rate", limit: 200 }),
+    queryFn: () => metaApi.cards({ min_games: minGames, sort_by: "win_rate", limit: 121 }),
     staleTime: 5 * 60 * 1000,
   });
 
