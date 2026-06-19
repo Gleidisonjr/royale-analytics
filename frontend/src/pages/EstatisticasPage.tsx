@@ -375,6 +375,9 @@ function OverviewTab({ window }: { window: Window }) {
   const { data: diversity, isLoading: loadDiversity } = useQuery({
     queryKey: ["meta-diversity", window], queryFn: () => trendsApi.metaDiversity(window), staleTime: 5 * 60 * 1000,
   });
+  const { data: cardTrendData, isLoading: loadCardTrend } = useQuery({
+    queryKey: ["card-trending"], queryFn: trendsApi.cardTrending, staleTime: 5 * 60 * 1000,
+  });
 
   const chartData = useMemo(() => {
     if (!evolution) return [];
@@ -417,6 +420,58 @@ function OverviewTab({ window }: { window: Window }) {
             sub={summary?.best_winrate_card ? `${pct(summary.best_winrate_card.win_rate ?? 0)} de vitória · ${summary.best_winrate_card.appearances?.toLocaleString("pt-BR")} usos` : ""} />
         </div>
       )}
+
+      {/* Card Trending */}
+      <Panel title="Tendências de Cartas" subtitle="Cartas com maior variação de win rate: hoje vs ontem">
+        {loadCardTrend ? <Skeleton className="h-52 rounded-lg" /> : cardTrendData && cardTrendData.total_cards > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <TrendingUp size={13} style={{ color: "#10b981" }} />
+                <span className="text-[12px] font-semibold" style={{ color: "#10b981" }}>Em Alta</span>
+              </div>
+              <div className="space-y-1.5">
+                {cardTrendData.risers.map(c => (
+                  <div key={c.card_id} className="flex items-center justify-between px-3 py-2 rounded-lg"
+                    style={{ background: "rgba(16,185,129,0.07)" }}>
+                    <span className="text-[12px] font-medium" style={{ color: "var(--text-1)" }}>{c.card_name}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px]" style={{ color: "var(--text-3)" }}>
+                        {c.wr_yesterday !== null ? pct(c.wr_yesterday) : "—"} → {c.wr_today !== null ? pct(c.wr_today) : "—"}
+                      </span>
+                      <span className="text-[12px] font-bold" style={{ color: "#10b981" }}>+{pct(c.wr_delta)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <TrendingDown size={13} style={{ color: "#ef4444" }} />
+                <span className="text-[12px] font-semibold" style={{ color: "#ef4444" }}>Em Queda</span>
+              </div>
+              <div className="space-y-1.5">
+                {cardTrendData.fallers.map(c => (
+                  <div key={c.card_id} className="flex items-center justify-between px-3 py-2 rounded-lg"
+                    style={{ background: "rgba(239,68,68,0.07)" }}>
+                    <span className="text-[12px] font-medium" style={{ color: "var(--text-1)" }}>{c.card_name}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px]" style={{ color: "var(--text-3)" }}>
+                        {c.wr_yesterday !== null ? pct(c.wr_yesterday) : "—"} → {c.wr_today !== null ? pct(c.wr_today) : "—"}
+                      </span>
+                      <span className="text-[12px] font-bold" style={{ color: "#ef4444" }}>{pct(c.wr_delta)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : !loadCardTrend ? (
+          <div className="h-24 flex items-center justify-center text-[13px]" style={{ color: "var(--text-3)" }}>
+            Sem dados de dois dias consecutivos ainda
+          </div>
+        ) : null}
+      </Panel>
 
       <Panel title="Evolução do Win Rate"
         subtitle={`Top 8 cartas por uso · por dia`}>
@@ -497,7 +552,9 @@ function HypothesesTab() {
   const { data: crownsData,    isLoading: loadCrowns    } = useQuery({ queryKey: ["crowns-by-trophy"],  queryFn: trendsApi.crownsByTrophy,                         staleTime: 10 * 60 * 1000 });
   const { data: activityData,  isLoading: loadActivity  } = useQuery({ queryKey: ["activity"],          queryFn: trendsApi.activity,                               staleTime: 10 * 60 * 1000 });
   const { data: heatmapData,   isLoading: loadHeatmap   } = useQuery({ queryKey: ["activity-heatmap"],  queryFn: trendsApi.activityHeatmap,                        staleTime: 10 * 60 * 1000 });
-  const { data: levelAdvData,  isLoading: loadLevelAdv  } = useQuery({ queryKey: ["level-advantage"],   queryFn: () => trendsApi.levelAdvantage("30d"),             staleTime: 10 * 60 * 1000 });
+  const { data: levelAdvData,   isLoading: loadLevelAdv   } = useQuery({ queryKey: ["level-advantage"],   queryFn: () => trendsApi.levelAdvantage("30d"),  staleTime: 10 * 60 * 1000 });
+  const { data: elixirEffData,  isLoading: loadElixirEff  } = useQuery({ queryKey: ["elixir-efficiency"], queryFn: trendsApi.elixirEfficiency,             staleTime: 10 * 60 * 1000 });
+  const { data: fastCycleData,  isLoading: loadFastCycle  } = useQuery({ queryKey: ["fast-cycle"],        queryFn: trendsApi.fastCycle,                    staleTime: 10 * 60 * 1000 });
 
   const h1Confirmed = useMemo(() => {
     if (!elixirData || elixirData.length < 3) return null;
@@ -930,6 +987,105 @@ function HypothesesTab() {
         )}
         <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
           <strong>Insight:</strong> Se a distribuição for assimétrica à direita (diff positivo dominante), nível alto é vantagem real — confirma que upar cartas impacta o resultado.
+        </p>
+      </Panel>
+
+      {/* H14 — Eficiência de Elixir */}
+      <Panel title="H14 — Eficiência de Elixir" subtitle="Quem usa menos elixir médio por carta ganha mais?">
+        <div className="flex items-center gap-2 mb-4">
+          {elixirEffData && (
+            <HypothesisBadge confirmed={(elixirEffData.overall.avg_diff ?? 0) < 0} />
+          )}
+          <span className="text-[12px]" style={{ color: "var(--text-2)" }}>
+            Elixir médio do deck vencedor vs perdedor — quem economiza mais vence mais?
+          </span>
+        </div>
+        {loadElixirEff ? <Skeleton className="h-52 rounded-lg" /> : elixirEffData && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-lg p-3 text-center" style={{ background: "var(--green-light)" }}>
+                <p className="text-[20px] font-bold" style={{ color: "var(--green)" }}>
+                  {elixirEffData.overall.avg_winner_elixir?.toFixed(2) ?? "—"}
+                </p>
+                <p className="text-[11px] mt-1" style={{ color: "var(--text-2)" }}>Elixir médio — Vencedor</p>
+              </div>
+              <div className="rounded-lg p-3 text-center" style={{ background: "var(--red-light)" }}>
+                <p className="text-[20px] font-bold" style={{ color: "#ef4444" }}>
+                  {elixirEffData.overall.avg_loser_elixir?.toFixed(2) ?? "—"}
+                </p>
+                <p className="text-[11px] mt-1" style={{ color: "var(--text-2)" }}>Elixir médio — Perdedor</p>
+              </div>
+              <div className="rounded-lg p-3 text-center" style={{ background: "var(--surface-2)" }}>
+                <p className="text-[20px] font-bold" style={{ color: "var(--purple)" }}>
+                  {elixirEffData.overall.avg_diff !== null
+                    ? (elixirEffData.overall.avg_diff > 0 ? "+" : "") + elixirEffData.overall.avg_diff.toFixed(3)
+                    : "—"}
+                </p>
+                <p className="text-[11px] mt-1" style={{ color: "var(--text-2)" }}>Diferença (W − L)</p>
+              </div>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>Por faixa de troféus</p>
+              <ResponsiveContainer width="100%" height={160}>
+                <BarChart data={elixirEffData.by_trophy_range} margin={{ top: 4, right: 16, bottom: 0, left: -16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="trophy_range" tick={{ fontSize: 11, fill: "var(--text-3)" }} />
+                  <YAxis tick={{ fontSize: 10, fill: "var(--text-3)" }} domain={["auto", "auto"]} />
+                  <Tooltip
+                    contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}
+                    formatter={(v: unknown) => [Number(v).toFixed(2), ""]}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="avg_winner_elixir" name="Vencedor" fill="#10b981" opacity={0.85} radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="avg_loser_elixir"  name="Perdedor" fill="#ef4444" opacity={0.85} radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
+          <strong>Insight:</strong> Diff negativo (W−L {"<"} 0) = vencedores usam MENOS elixir — eficiência supera força bruta.
+        </p>
+      </Panel>
+
+      {/* H15 — Ciclo Rápido */}
+      <Panel title="H15 — Ciclo Rápido Domina?" subtitle="Decks de ciclo rápido têm proporção maior de vitórias?">
+        <div className="flex items-center gap-2 mb-4">
+          {fastCycleData && fastCycleData.buckets.length > 0 && (() => {
+            const top = [...fastCycleData.buckets].sort((a, b) => b.win_rate - a.win_rate)[0];
+            return <HypothesisBadge confirmed={(top?.avg_elixir ?? 99) < 3.5} />;
+          })()}
+          <span className="text-[12px]" style={{ color: "var(--text-2)" }}>
+            Proporção de vitórias por arquétipo de elixir. Maior % = arquétipo dominante.
+          </span>
+        </div>
+        {loadFastCycle ? <Skeleton className="h-40 rounded-lg" /> : fastCycleData && (
+          <div className="space-y-3">
+            {(() => {
+              const maxRate = Math.max(...fastCycleData.buckets.map(x => x.win_rate));
+              const colors = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444"];
+              return fastCycleData.buckets.map((b, i) => (
+                <div key={b.elixir_bucket} className="flex items-center gap-3">
+                  <span className="text-[12px] w-44 shrink-0 font-medium" style={{ color: "var(--text-1)" }}>{b.elixir_bucket}</span>
+                  <div className="flex-1 rounded-full overflow-hidden" style={{ background: "var(--surface-2)", height: 16 }}>
+                    <div style={{
+                      height: "100%",
+                      width: `${(b.win_rate / maxRate) * 100}%`,
+                      background: colors[i % colors.length],
+                      transition: "width 0.4s ease",
+                      borderRadius: 999,
+                    }} />
+                  </div>
+                  <span className="text-[12px] font-bold w-12 text-right shrink-0" style={{ color: "var(--text-1)" }}>
+                    {pct(b.win_rate)}
+                  </span>
+                </div>
+              ));
+            })()}
+          </div>
+        )}
+        <p className="text-[11px] mt-3 p-3 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-2)" }}>
+          <strong>Insight:</strong> {fastCycleData?.insight ?? "Carregando..."} Confirmada se ciclo rápido (&lt;3.5 elixir) lidera.
         </p>
       </Panel>
     </div>

@@ -990,3 +990,157 @@ def get_archetypes(window: str = Query("30d")):
         ],
         "matchups": matchups,
     }
+
+
+@router.get("/card-trending")
+def get_card_trending():
+    """Trending de cartas: compara win rate de hoje vs ontem. Retorna top risers e fallers."""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            WITH daily AS (
+                SELECT
+                    card_id,
+                    DATE(battle_time) AS day,
+                    COUNT(*) AS games,
+                    SUM(CASE WHEN side = 'winner' THEN 1 ELSE 0 END) AS wins
+                FROM (
+                    SELECT battle_time, jsonb_array_elements(winner_deck::jsonb)->>'id' AS card_id, 'winner' AS side
+                    FROM battles WHERE battle_time >= NOW() - INTERVAL '2 days'
+                    UNION ALL
+                    SELECT battle_time, jsonb_array_elements(loser_deck::jsonb)->>'id'  AS card_id, 'loser'  AS side
+                    FROM battles WHERE battle_time >= NOW() - INTERVAL '2 days'
+                ) sub
+                GROUP BY card_id, day
+            ),
+            today    AS (SELECT * FROM daily WHERE day = CURRENT_DATE),
+            yesterday AS (SELECT * FROM daily WHERE day = CURRENT_DATE - 1)
+            SELECT
+                t.card_id,
+                t.games                                          AS games_today,
+                ROUND(t.wins::numeric / NULLIF(t.games,0), 4)   AS wr_today,
+                y.games                                          AS games_yesterday,
+                ROUND(y.wins::numeric / NULLIF(y.games,0), 4)   AS wr_yesterday,
+                ROUND(
+                    (t.wins::numeric / NULLIF(t.games,0)) -
+                    (y.wins::numeric / NULLIF(y.games,0)),
+                4) AS wr_delta
+            FROM today t
+            JOIN yesterday y USING (card_id)
+            WHERE t.games >= 50 AND y.games >= 50
+            ORDER BY wr_delta DESC
+        """)).mappings().fetchall()
+
+    cards_ref = cache.cards_ref or {}
+    result = [
+        {
+            "card_id":        r["card_id"],
+            "card_name":      cards_ref.get(str(r["card_id"]), {}).get("name", r["card_id"]),
+            "wr_today":       float(r["wr_today"]) if r["wr_today"] else None,
+            "wr_yesterday":   float(r["wr_yesterday"]) if r["wr_yesterday"] else None,
+            "wr_delta":       float(r["wr_delta"]) if r["wr_delta"] else 0.0,
+            "games_today":    int(r["games_today"]),
+        }
+        for r in rows
+    ]
+    return {
+        "risers": result[:8],
+        "fallers": list(reversed(result[-8:])),
+        "total_cards": len(result),
+    }
+
+
+@router.get("/elixir-efficiency")
+def get_elixir_efficiency():
+    """H14: Quem usa menos elixir médio por carta ganha mais?
+    Compara winner_elixir_avg vs loser_elixir_avg e agrupa por faixa de troféus."""
+    with engine.connect() as conn:
+        overall = conn.execute(text("""
+            SELECT
+                ROUND(AVG(winner_elixir_avg)::numeric, 3) AS avg_winner_elixir,
+                ROUND(AVG(loser_elixir_avg)::numeric,  3) AS avg_loser_elixir,
+                ROUND(AVG(winner_elixir_avg - loser_elixir_avg)::numeric, 3) AS avg_diff,
+                COUNT(*) AS battles
+            FROM battles
+            WHERE winner_elixir_avg IS NOT NULL AND loser_elixir_avg IS NOT NULL
+        """)).mappings().fetchone()
+
+        by_range = conn.execute(text("""
+            SELECT
+                CASE
+                    WHEN (winner_starting_trophies + loser_starting_trophies)/2 < 5000  THEN '<5k'
+                    WHEN (winner_starting_trophies + loser_starting_trophies)/2 < 7000  THEN '5-7k'
+                    WHEN (winner_starting_trophies + loser_starting_trophies)/2 < 9000  THEN '7-9k'
+                    ELSE '9k+'
+                END AS trophy_range,
+                ROUND(AVG(winner_elixir_avg)::numeric, 3) AS avg_winner_elixir,
+                ROUND(AVG(loser_elixir_avg)::numeric,  3) AS avg_loser_elixir,
+                ROUND(AVG(winner_elixir_avg - loser_elixir_avg)::numeric, 3) AS avg_diff,
+                COUNT(*) AS battles
+            FROM battles
+            WHERE winner_elixir_avg IS NOT NULL AND loser_elixir_avg IS NOT NULL
+            GROUP BY 1
+            ORDER BY MIN((winner_starting_trophies + loser_starting_trophies)/2)
+        """)).mappings().fetchall()
+
+    return {
+        "overall": {
+            "avg_winner_elixir": float(overall["avg_winner_elixir"]) if overall["avg_winner_elixir"] else None,
+            "avg_loser_elixir":  float(overall["avg_loser_elixir"])  if overall["avg_loser_elixir"]  else None,
+            "avg_diff":          float(overall["avg_diff"])           if overall["avg_diff"]           else None,
+            "battles":           int(overall["battles"]),
+        },
+        "by_trophy_range": [
+            {
+                "trophy_range":       r["trophy_range"],
+                "avg_winner_elixir":  float(r["avg_winner_elixir"]) if r["avg_winner_elixir"] else None,
+                "avg_loser_elixir":   float(r["avg_loser_elixir"])  if r["avg_loser_elixir"]  else None,
+                "avg_diff":           float(r["avg_diff"])           if r["avg_diff"]           else None,
+                "battles":            int(r["battles"]),
+            }
+            for r in by_range
+        ],
+    }
+
+
+@router.get("/fast-cycle")
+def get_fast_cycle():
+    """H15: Decks de ciclo rápido (<3.5 elixir médio) têm vantagem?
+    Agrupa batalhas por faixa de elixir do deck vencedor e calcula win rate."""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            SELECT
+                CASE
+                    WHEN winner_elixir_avg < 3.0 THEN 'Ultra ciclo (<3.0)'
+                    WHEN winner_elixir_avg < 3.5 THEN 'Ciclo rápido (3.0-3.5)'
+                    WHEN winner_elixir_avg < 4.0 THEN 'Médio (3.5-4.0)'
+                    ELSE 'Pesado (4.0+)'
+                END AS elixir_bucket,
+                MIN(winner_elixir_avg)   AS elixir_min,
+                COUNT(*)                 AS wins,
+                ROUND(AVG(winner_elixir_avg)::numeric, 2) AS avg_elixir
+            FROM battles
+            WHERE winner_elixir_avg IS NOT NULL
+            GROUP BY 1
+            ORDER BY MIN(winner_elixir_avg)
+        """)).mappings().fetchall()
+
+        total_battles = conn.execute(text(
+            "SELECT COUNT(*) AS n FROM battles WHERE winner_elixir_avg IS NOT NULL"
+        )).scalar()
+
+    result = []
+    for r in rows:
+        wins = int(r["wins"])
+        win_rate = round(wins / total_battles, 4) if total_battles else 0
+        result.append({
+            "elixir_bucket": r["elixir_bucket"],
+            "wins":          wins,
+            "win_rate":      win_rate,
+            "avg_elixir":    float(r["avg_elixir"]) if r["avg_elixir"] else None,
+        })
+
+    return {
+        "total_battles": int(total_battles) if total_battles else 0,
+        "buckets": result,
+        "insight": "win_rate representa proporção de vitórias — maior % = arquétipo domina o meta",
+    }

@@ -380,6 +380,12 @@ export const trendsApi = {
     api.get<ActivityData>("/trends/activity").then(r => r.data),
   legendaryWinRate: (window = "30d") =>
     api.get<LegendaryWinRate>("/trends/legendary-winrate", { params: { window } }).then(r => r.data),
+  cardTrending: () =>
+    api.get<CardTrending>("/trends/card-trending").then(r => r.data),
+  elixirEfficiency: () =>
+    api.get<ElixirEfficiency>("/trends/elixir-efficiency").then(r => r.data),
+  fastCycle: () =>
+    api.get<FastCycle>("/trends/fast-cycle").then(r => r.data),
   elixirByTier: (window = "30d") =>
     api.get<ElixirByTier>("/trends/elixir-by-tier", { params: { window } }).then(r => r.data),
   elixirAdvantage: (window = "30d") =>
@@ -503,6 +509,52 @@ export interface HeatmapCell {
 export interface LevelAdvantage {
   scenarios: { scenario: string; n: number; pct: number }[];
   distribution: { diff: number; n: number; pct: number }[];
+}
+
+export interface CardTrendingItem {
+  card_id:      string;
+  card_name:    string;
+  wr_today:     number | null;
+  wr_yesterday: number | null;
+  wr_delta:     number;
+  games_today:  number;
+}
+
+export interface CardTrending {
+  risers:      CardTrendingItem[];
+  fallers:     CardTrendingItem[];
+  total_cards: number;
+}
+
+export interface ElixirEfficiencyRange {
+  trophy_range:      string;
+  avg_winner_elixir: number | null;
+  avg_loser_elixir:  number | null;
+  avg_diff:          number | null;
+  battles:           number;
+}
+
+export interface ElixirEfficiency {
+  overall: {
+    avg_winner_elixir: number | null;
+    avg_loser_elixir:  number | null;
+    avg_diff:          number | null;
+    battles:           number;
+  };
+  by_trophy_range: ElixirEfficiencyRange[];
+}
+
+export interface FastCycleBucket {
+  elixir_bucket: string;
+  wins:          number;
+  win_rate:      number;
+  avg_elixir:    number | null;
+}
+
+export interface FastCycle {
+  total_battles: number;
+  buckets:       FastCycleBucket[];
+  insight:       string;
 }
 
 export interface MetaDiversity {
