@@ -94,15 +94,39 @@ export interface Synergy {
   games: number; win_rate: number; lift: number;
 }
 
+export interface PlayerCard {
+  id: string; name: string; elixir: number; rarity: string;
+  icon_url: string; level: number; max_level: number;
+  star_level: number; count: number;
+}
+
+export interface PlayerBadge {
+  name: string; level: number | null; max_level: number | null;
+  progress: number | null; target: number | null; icon_url: string;
+}
+
 export interface PlayerProfile {
   tag: string; name: string; level: number;
-  trophies: number; best_trophies: number;
+  exp_points: number; star_points: number;
+  profile_icon_url: string;
+  trophies: number; best_trophies: number; legendary_trophies: number;
+  arena: { id: number; name: string };
   wins: number; losses: number; win_rate: number;
-  battle_count: number; three_crown_wins: number;
-  three_crown_rate?: number;
-  avg_card_level?: number;
-  cards_maxed?: number;
-  clan: { name: string; tag: string } | null;
+  battle_count: number; three_crown_wins: number; three_crown_rate: number;
+  challenge_cards_won: number; challenge_max_wins: number;
+  tournament_cards_won: number; tournament_battle_count: number;
+  donations: number; donations_received: number; total_donations: number;
+  avg_card_level: number; cards_maxed: number; cards_owned: number;
+  clan: { name: string; tag: string; badge_id: number; role: string } | null;
+  current_deck: PlayerCard[];
+  favourite_card: PlayerCard | null;
+  card_collection: PlayerCard[];
+  badges: PlayerBadge[];
+  league_stats: {
+    current_season:  { trophies?: number; best_trophies?: number; rank?: number } | null;
+    previous_season: { trophies?: number; best_trophies?: number; rank?: number } | null;
+    best_season:     { trophies?: number; best_trophies?: number; rank?: number } | null;
+  } | null;
   recent_battles: Battle[];
   ladder_summary: { total: number; wins: number; losses: number; win_rate: number };
   top_cards_used: { id: string; name: string; uses: number; global_wr: number; icon_url: string }[];

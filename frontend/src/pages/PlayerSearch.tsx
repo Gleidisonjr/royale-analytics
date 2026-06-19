@@ -182,12 +182,27 @@ export function PlayerSearch() {
                         </span>
                       </>
                     )}
+                    {data.arena?.name && (
+                      <>
+                        <span style={{ color: "var(--border-hi)" }}>·</span>
+                        <span className="text-[12px]" style={{ color: "var(--text-2)" }}>{data.arena.name}</span>
+                      </>
+                    )}
                     {data.clan && (
                       <>
                         <span style={{ color: "var(--border-hi)" }}>·</span>
                         <span className="text-[12px] font-semibold" style={{ color: "var(--purple)" }}>
-                          âš"ï¸ {data.clan.name}
+                          {data.clan.name}
                         </span>
+                        {data.clan.role && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full"
+                            style={{ background: "var(--purple-light)", color: "var(--purple)" }}>
+                            {data.clan.role === "coLeader" ? "Co-líder"
+                              : data.clan.role === "leader" ? "Líder"
+                              : data.clan.role === "elder" ? "Ancião"
+                              : "Membro"}
+                          </span>
+                        )}
                       </>
                     )}
                   </div>
@@ -241,6 +256,172 @@ export function PlayerSearch() {
             <StatCard label="Derrotas"         value={data.losses.toLocaleString()}             accent="red" />
             <StatCard label="3-Coroas"         value={data.three_crown_wins.toLocaleString()}  accent="gold" />
           </div>
+
+          {/* Extended stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <StatCard label="Melhor challenge"  value={`${data.challenge_max_wins ?? 0} wins`}           accent="purple" />
+            <StatCard label="Cards de challenge" value={(data.challenge_cards_won ?? 0).toLocaleString()} accent="green" />
+            <StatCard label="Doações totais"     value={(data.total_donations ?? 0).toLocaleString()}     accent="gold" />
+            <StatCard label="Cards no máx"       value={`${data.cards_maxed ?? 0} / ${data.cards_owned ?? 0}`} accent="green" />
+          </div>
+
+          {/* Current deck */}
+          {data.current_deck && data.current_deck.length > 0 && (
+            <div className="card">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-bold text-[14px]" style={{ color: "var(--text-1)" }}>Deck atual</h2>
+                <span className="text-[12px] font-semibold tabular-nums px-2 py-0.5 rounded-lg"
+                  style={{ background: "rgba(139,92,246,0.1)", color: "var(--purple)" }}>
+                  {(data.current_deck.reduce((s, c) => s + (c.elixir || 0), 0) / 8).toFixed(1)} elixir
+                </span>
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                {data.current_deck.map(card => (
+                  <div key={card.id} className="flex flex-col items-center gap-1">
+                    {card.icon_url
+                      ? <img src={card.icon_url} alt={card.name} className="w-12 h-12 object-contain rounded-lg"
+                          style={{ border: "2px solid var(--border)" }} />
+                      : <div className="w-12 h-12 rounded-lg" style={{ background: "var(--surface-3)" }} />
+                    }
+                    <span className="text-[9px] text-center leading-tight font-medium w-full"
+                      style={{ color: "var(--text-2)" }}>{card.name}</span>
+                    <span className="text-[10px] font-bold tabular-nums"
+                      style={{ color: card.level >= card.max_level ? "#f59e0b" : "var(--text-3)" }}>
+                      Nv {card.level}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {data.favourite_card && (
+                <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: "1px solid var(--border)" }}>
+                  <span className="text-[11px]" style={{ color: "var(--text-3)" }}>Carta favorita:</span>
+                  {data.favourite_card.icon_url && (
+                    <img src={data.favourite_card.icon_url} alt={data.favourite_card.name}
+                      className="w-7 h-7 object-contain rounded" />
+                  )}
+                  <span className="text-[12px] font-semibold" style={{ color: "var(--text-1)" }}>
+                    {data.favourite_card.name}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* League stats */}
+          {data.league_stats && (data.league_stats.current_season || data.league_stats.best_season) && (
+            <div className="card">
+              <h2 className="font-bold text-[14px] mb-3" style={{ color: "var(--text-1)" }}>Temporadas</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { label: "Temporada atual", s: data.league_stats.current_season },
+                  { label: "Temporada anterior", s: data.league_stats.previous_season },
+                  { label: "Melhor temporada", s: data.league_stats.best_season },
+                ].filter(x => x.s).map(({ label, s }) => (
+                  <div key={label} className="rounded-xl p-3 text-center"
+                    style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+                    <p className="text-[11px] mb-1" style={{ color: "var(--text-3)" }}>{label}</p>
+                    <p className="text-2xl font-bold tabular-nums" style={{ color: "var(--gold)" }}>
+                      {s!.trophies?.toLocaleString() ?? s!.best_trophies?.toLocaleString() ?? "—"}
+                    </p>
+                    {s!.rank && (
+                      <p className="text-[11px] mt-0.5" style={{ color: "var(--text-3)" }}>
+                        Rank #{s!.rank.toLocaleString()}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Badges */}
+          {data.badges && data.badges.length > 0 && (
+            <div className="card">
+              <h2 className="font-bold text-[14px] mb-3" style={{ color: "var(--text-1)" }}>
+                Badges ({data.badges.length})
+              </h2>
+              <div className="flex flex-wrap gap-3">
+                {data.badges.map((badge, i) => (
+                  <div key={i} className="group relative flex flex-col items-center gap-1 w-14">
+                    {badge.icon_url
+                      ? <img src={badge.icon_url} alt={badge.name} className="w-12 h-12 object-contain" />
+                      : <div className="w-12 h-12 rounded-lg" style={{ background: "var(--surface-3)" }} />
+                    }
+                    {badge.level != null && (
+                      <span className="text-[9px] font-bold tabular-nums"
+                        style={{ color: badge.level >= (badge.max_level ?? 99) ? "#f59e0b" : "var(--text-3)" }}>
+                        {badge.level}{badge.max_level ? `/${badge.max_level}` : ""}
+                      </span>
+                    )}
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-10 pointer-events-none
+                      opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                      <div className="rounded-lg px-2 py-1 text-[10px] shadow-lg"
+                        style={{ background: "var(--surface-1)", border: "1px solid var(--border)", color: "var(--text-1)" }}>
+                        {badge.name.replace(/([A-Z])/g, " $1").trim()}
+                        {badge.progress != null && badge.target != null && (
+                          <span style={{ color: "var(--text-3)" }}> {badge.progress}/{badge.target}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Card collection */}
+          {data.card_collection && data.card_collection.length > 0 && (
+            <div className="card">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-bold text-[14px]" style={{ color: "var(--text-1)" }}>
+                  Coleção de cartas
+                </h2>
+                <span className="text-[11px]" style={{ color: "var(--text-3)" }}>
+                  {data.cards_maxed} no máx · {data.cards_owned} cartas
+                </span>
+              </div>
+              <div className="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5">
+                {data.card_collection.slice(0, 48).map(card => {
+                  const isMaxed = card.level >= card.max_level;
+                  return (
+                    <div key={card.id} className="group relative flex flex-col items-center gap-0.5">
+                      <div className="relative">
+                        {card.icon_url
+                          ? <img src={card.icon_url} alt={card.name}
+                              className="w-10 h-10 object-contain rounded-md"
+                              style={{ border: `2px solid ${isMaxed ? "#f59e0b" : "var(--border)"}`,
+                                       opacity: card.count === 0 ? 0.35 : 1 }} />
+                          : <div className="w-10 h-10 rounded-md" style={{ background: "var(--surface-3)" }} />
+                        }
+                        <span className="absolute -bottom-1 -right-1 text-[8px] font-bold px-1 rounded"
+                          style={{ background: isMaxed ? "#f59e0b" : "var(--surface-1)",
+                                   color: isMaxed ? "#fff" : "var(--text-2)",
+                                   border: "1px solid var(--border)" }}>
+                          {card.level}
+                        </span>
+                      </div>
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-10 pointer-events-none
+                        opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                        <div className="rounded-lg px-2 py-1.5 text-[10px] shadow-lg space-y-0.5"
+                          style={{ background: "var(--surface-1)", border: "1px solid var(--border)", color: "var(--text-1)" }}>
+                          <div className="font-semibold">{card.name}</div>
+                          <div style={{ color: "var(--text-3)" }}>
+                            Nv {card.level}/{card.max_level} · {card.count.toLocaleString()} cópias
+                          </div>
+                          {card.rarity && <div style={{ color: "var(--text-3)" }}>{card.rarity}</div>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {data.card_collection.length > 48 && (
+                <p className="text-[11px] mt-3 text-center" style={{ color: "var(--text-3)" }}>
+                  +{data.card_collection.length - 48} cartas não exibidas
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Trophy progression */}
           {progressionData.length >= 2 && (
