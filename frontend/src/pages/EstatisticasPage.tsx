@@ -378,6 +378,9 @@ function OverviewTab({ window }: { window: Window }) {
   const { data: cardTrendData, isLoading: loadCardTrend } = useQuery({
     queryKey: ["card-trending"], queryFn: trendsApi.cardTrending, staleTime: 5 * 60 * 1000,
   });
+  const { data: snapshotData, isLoading: loadSnapshot } = useQuery({
+    queryKey: ["meta-snapshot"], queryFn: trendsApi.metaSnapshot, staleTime: 5 * 60 * 1000,
+  });
 
   const chartData = useMemo(() => {
     if (!evolution) return [];
@@ -469,6 +472,38 @@ function OverviewTab({ window }: { window: Window }) {
         ) : !loadCardTrend ? (
           <div className="h-24 flex items-center justify-center text-[13px]" style={{ color: "var(--text-3)" }}>
             Sem dados de dois dias consecutivos ainda
+          </div>
+        ) : null}
+      </Panel>
+
+      {/* Meta Snapshot */}
+      <Panel title="Snapshot do Meta" subtitle="Top 5 cartas por win rate — como o meta mudou nos últimos dias">
+        {loadSnapshot ? <Skeleton className="h-40 rounded-lg" /> : snapshotData && snapshotData.days.length > 0 ? (
+          <div className="space-y-4">
+            {snapshotData.days.map(day => (
+              <div key={day.date}>
+                <p className="text-[11px] font-semibold mb-2" style={{ color: "var(--text-3)" }}>
+                  {new Date(day.date + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {day.top_cards.map((c, i) => (
+                    <div key={c.card_id} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px]"
+                      style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+                      <span className="font-bold w-4 text-right shrink-0"
+                        style={{ color: i === 0 ? "var(--gold)" : "var(--text-3)" }}>#{c.rank}</span>
+                      <span className="font-medium" style={{ color: "var(--text-1)" }}>{c.card_name}</span>
+                      <span className="font-semibold" style={{ color: "var(--purple)" }}>
+                        {c.win_rate !== null ? pct(c.win_rate) : "—"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : !loadSnapshot ? (
+          <div className="h-20 flex items-center justify-center text-[13px]" style={{ color: "var(--text-3)" }}>
+            Sem dados suficientes ainda (requer 2+ dias de coleta)
           </div>
         ) : null}
       </Panel>

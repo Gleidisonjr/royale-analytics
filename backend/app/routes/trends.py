@@ -1144,3 +1144,56 @@ def get_fast_cycle():
         "buckets": result,
         "insight": "win_rate representa proporção de vitórias — maior % = arquétipo domina o meta",
     }
+
+
+@router.get("/meta-snapshot")
+def get_meta_snapshot():
+    """Top 5 cartas por win rate a cada dia nos últimos 3 dias.
+    Mostra como o meta mudou dia a dia."""
+    with engine.connect() as conn:
+        rows = conn.execute(text("""
+            WITH daily AS (
+                SELECT
+                    DATE(battle_time AT TIME ZONE 'UTC')            AS day,
+                    jsonb_array_elements(deck::jsonb)->>'id'         AS card_id,
+                    COUNT(*)                                         AS games,
+                    SUM(1)                                           AS wins
+                FROM (
+                    SELECT battle_time, winner_deck AS deck FROM battles
+                    WHERE battle_time >= CURRENT_DATE - INTERVAL '3 days'
+                ) w
+                GROUP BY 1, 2
+                HAVING COUNT(*) >= 30
+            )
+            SELECT
+                day::text,
+                card_id,
+                games,
+                wins,
+                ROUND(wins::numeric / NULLIF(games, 0), 4) AS win_rate,
+                ROW_NUMBER() OVER (PARTITION BY day ORDER BY wins::numeric / NULLIF(games,0) DESC) AS rn
+            FROM daily
+            ORDER BY day DESC, rn
+        """)).mappings().fetchall()
+
+    ref = cache.cards_ref or {}
+    days: dict = {}
+    for r in rows:
+        if int(r["rn"]) > 5:
+            continue
+        day = str(r["day"])
+        if day not in days:
+            days[day] = []
+        cid = str(r["card_id"])
+        days[day].append({
+            "card_id":   cid,
+            "card_name": ref.get(cid, {}).get("name", cid),
+            "win_rate":  float(r["win_rate"]) if r["win_rate"] else None,
+            "games":     int(r["games"]),
+            "rank":      int(r["rn"]),
+        })
+
+    return {
+        "days": [{"date": d, "top_cards": cards} for d, cards in sorted(days.items(), reverse=True)],
+        "total_days": len(days),
+    }

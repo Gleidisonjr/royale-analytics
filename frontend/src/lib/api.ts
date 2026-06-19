@@ -397,6 +397,8 @@ export const trendsApi = {
     api.get<ElixirEfficiency>("/trends/elixir-efficiency").then(r => r.data),
   fastCycle: () =>
     api.get<FastCycle>("/trends/fast-cycle").then(r => r.data),
+  metaSnapshot: () =>
+    api.get<MetaSnapshot>("/trends/meta-snapshot").then(r => r.data),
   elixirByTier: (window = "30d") =>
     api.get<ElixirByTier>("/trends/elixir-by-tier", { params: { window } }).then(r => r.data),
   elixirAdvantage: (window = "30d") =>
@@ -566,6 +568,24 @@ export interface FastCycle {
   total_battles: number;
   buckets:       FastCycleBucket[];
   insight:       string;
+}
+
+export interface MetaSnapshotCard {
+  card_id:   string;
+  card_name: string;
+  win_rate:  number | null;
+  games:     number;
+  rank:      number;
+}
+
+export interface MetaSnapshotDay {
+  date:      string;
+  top_cards: MetaSnapshotCard[];
+}
+
+export interface MetaSnapshot {
+  days:       MetaSnapshotDay[];
+  total_days: number;
 }
 
 export interface MetaDiversity {
