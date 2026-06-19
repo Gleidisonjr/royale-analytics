@@ -31,6 +31,7 @@ scheduler: object | None = None  # set by start_scheduler(), importable by admin
 
 CRAWL_DELTA      = 10_000   # batalhas extras por execução
 DB_PAUSE_PCT     = 55       # pausa coleta se DB acima deste % (Railway volume real ~8.5GB, limit_mb=10240 → 55% = 5.6GB = ~66% físico)
+KEEP_DAYS        = int(os.getenv("KEEP_DAYS", "3"))  # dias de batalhas mantidos no banco
 
 
 # ─── Jobs ─────────────────────────────────────────────────────────────────────
@@ -70,8 +71,8 @@ async def _rolling_archive_job() -> None:
     if not is_db_available():
         return
 
-    cutoff = date.today() - timedelta(days=7)
-    log.info("[Archive] Iniciando archive de batalhas anteriores a %s", cutoff)
+    cutoff = date.today() - timedelta(days=KEEP_DAYS)
+    log.info("[Archive] Iniciando archive de batalhas anteriores a %s (keep_days=%d)", cutoff, KEEP_DAYS)
 
     # ── 0. Garante partições para os próximos 30 dias ─────────────────────────
     from app.partition_manager import is_partitioned, ensure_partitions

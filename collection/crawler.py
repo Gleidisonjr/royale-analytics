@@ -226,10 +226,12 @@ def db_insert_battles(records: list[dict]) -> int:
     if eng is None or not records:
         return 0
 
-    # Partições antigas são dropadas após archive (cutoff = 7 dias).
+    # Partições antigas são dropadas após archive (cutoff = KEEP_DAYS).
     # Ignorar batalhas fora da janela para evitar CheckViolation.
+    import os
     from datetime import timedelta
-    cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    keep_days = int(os.getenv("KEEP_DAYS", "3"))
+    cutoff = datetime.now(timezone.utc) - timedelta(days=keep_days)
     records = [
         r for r in records
         if _parse_battle_time(r["battle_time"]).replace(tzinfo=timezone.utc) >= cutoff
