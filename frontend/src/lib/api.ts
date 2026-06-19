@@ -169,11 +169,22 @@ export interface PlayerProgression {
   available: boolean;
   snapshots: ProgressionSnapshot[];
 }
+export interface PlayerArchetype {
+  tag:        string;
+  archetype:  string;
+  color:      string;
+  avg_elixir: number | null;
+  win_rate:   number | null;
+  battles:    number;
+}
+
 export const playerApi = {
   get: (tag: string) =>
     api.get<PlayerProfile>(`/player/${encodeURIComponent(tag.replace("#", ""))}`).then(r => r.data),
   progression: (tag: string) =>
     api.get<PlayerProgression>(`/player/${encodeURIComponent(tag.replace("#", ""))}/progression`).then(r => r.data),
+  archetype: (tag: string) =>
+    api.get<PlayerArchetype>(`/player/${encodeURIComponent(tag.replace("#", ""))}/archetype`).then(r => r.data),
 };
 
 export const compareApi = {

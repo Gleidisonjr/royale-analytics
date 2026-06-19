@@ -53,3 +53,54 @@ async def get_player_progression(tag: str):
         import logging
         logging.getLogger(__name__).error("progression query failed for %s: %s", clean_tag, e)
         return {"available": False, "snapshots": []}
+
+
+@router.get("/{tag}/archetype")
+def get_player_archetype(tag: str):
+    """Classifica o arquétipo de deck do jogador com base nas batalhas recentes."""
+    clean_tag = f"#{tag.lstrip('#').upper()}"
+    _empty = {"tag": clean_tag, "archetype": "Indefinido", "color": "#94a3b8",
+               "avg_elixir": None, "win_rate": None, "battles": 0}
+    try:
+        from db.database import engine
+        from sqlalchemy import text
+        if engine is None:
+            return _empty
+
+        with engine.connect() as conn:
+            row = conn.execute(text("""
+                SELECT
+                    COUNT(*) AS battles,
+                    AVG(CASE WHEN winner_tag = :tag THEN winner_elixir_avg
+                             ELSE loser_elixir_avg END)             AS avg_elixir,
+                    SUM(CASE WHEN winner_tag = :tag THEN 1 ELSE 0 END)::float
+                        / NULLIF(COUNT(*), 0)                       AS win_rate
+                FROM battles
+                WHERE (winner_tag = :tag OR loser_tag = :tag)
+                  AND battle_time >= NOW() - INTERVAL '3 days'
+            """), {"tag": clean_tag}).mappings().fetchone()
+
+        if not row or int(row["battles"] or 0) < 5:
+            return _empty
+
+        avg_elixir = float(row["avg_elixir"]) if row["avg_elixir"] else None
+        win_rate   = float(row["win_rate"])   if row["win_rate"]   else None
+
+        if   avg_elixir is None:  archetype, color = "Indefinido",  "#94a3b8"
+        elif avg_elixir < 3.0:    archetype, color = "Ultra Ciclo", "#3b82f6"
+        elif avg_elixir < 3.5:    archetype, color = "Ciclo",       "#10b981"
+        elif avg_elixir < 4.2:    archetype, color = "Controle",    "#f59e0b"
+        else:                     archetype, color = "Beatdown",     "#ef4444"
+
+        return {
+            "tag":        clean_tag,
+            "archetype":  archetype,
+            "color":      color,
+            "avg_elixir": round(avg_elixir, 2) if avg_elixir else None,
+            "win_rate":   round(win_rate, 4)   if win_rate   else None,
+            "battles":    int(row["battles"]),
+        }
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error("archetype query failed for %s: %s", clean_tag, e)
+        return _empty

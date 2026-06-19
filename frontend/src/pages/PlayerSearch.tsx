@@ -87,6 +87,13 @@ export function PlayerSearch() {
     enabled:  search.length > 3,
   });
 
+  const { data: archetypeData } = useQuery({
+    queryKey:  ["player-archetype", search],
+    queryFn:   () => playerApi.archetype(search),
+    enabled:   !!search,
+    staleTime: 5 * 60 * 1000,
+    retry:     false,
+  });
   const { data: progression } = useQuery({
     queryKey: ["player-progression", search],
     queryFn:  () => playerApi.progression(search),
@@ -160,6 +167,18 @@ export function PlayerSearch() {
                     <span className="text-[12px] font-mono" style={{ color: "var(--text-3)" }}>{data.tag}</span>
                     <span style={{ color: "var(--border-hi)" }}>·</span>
                     <span className="text-[12px]" style={{ color: "var(--text-2)" }}>Nível {data.level}</span>
+                    {archetypeData && archetypeData.archetype !== "Indefinido" && (
+                      <>
+                        <span style={{ color: "var(--border-hi)" }}>·</span>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold text-white"
+                          style={{ background: archetypeData.color }}>
+                          {archetypeData.archetype}
+                        </span>
+                        <span className="text-[10px]" style={{ color: "var(--text-3)" }}>
+                          {archetypeData.avg_elixir?.toFixed(1)} elixir · {archetypeData.battles} batalhas
+                        </span>
+                      </>
+                    )}
                     {data.clan && (
                       <>
                         <span style={{ color: "var(--border-hi)" }}>·</span>
