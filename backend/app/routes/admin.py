@@ -679,38 +679,6 @@ def reset_visited():
     return {"ok": True, "deleted": deleted, "message": "visited_players limpa — crawler vai reiniciar BFS dos seeds"}
 
 
-@router.get("/test-crawl", summary="Testa o pipeline completo do crawler (import + token + DB) de forma síncrona")
-async def test_crawl():
-    """Diagnostica erros no crawler que seriam engolidos pelo BackgroundTasks."""
-    import traceback
-    results: dict = {}
-
-    # 1. Testa import
-    try:
-        from collection.crawler import run_crawler, db_battle_count
-        results["import"] = "ok"
-    except Exception:
-        results["import"] = traceback.format_exc()
-        return {"ok": False, "step": "import", **results}
-
-    # 2. Conta batalhas atuais
-    try:
-        results["battle_count"] = db_battle_count()
-    except Exception:
-        results["battle_count_error"] = traceback.format_exc()
-
-    # 3. Executa crawl mínimo (alvo = atual + 5)
-    try:
-        current = results.get("battle_count", 0)
-        await run_crawler(target=current + 5)
-        results["crawl"] = "ok"
-        results["new_battle_count"] = db_battle_count()
-    except Exception:
-        results["crawl"] = traceback.format_exc()
-        return {"ok": False, "step": "crawl", **results}
-
-    return {"ok": True, **results}
-
 
 @router.get("/test-token", summary="Testa o ROYALE_API_TOKEN contra a API da Supercell")
 async def test_token():
