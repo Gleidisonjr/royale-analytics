@@ -44,3 +44,12 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Dumps de banco de dados
+*.dump
+*.sql
+backup_railway_*.dump
+
+# Arquivos de erro locais
+*.err
+
