@@ -1,0 +1,36 @@
+# Override para desenvolvimento local
+# Uso: docker compose -f docker-compose.yml -f docker-compose.local.yml up
+#
+# Adiciona o frontend como container (opcional — preferir `npm run dev` para hot-reload)
+# e ajusta configs de dev (reload, logs verbosos, etc.)
+
+services:
+  api:
+    environment:
+      DISABLE_SCHEDULER: "true"   # collector roda separado em dev
+      LOG_LEVEL: "debug"
+    # Hot-reload: monta o código-fonte diretamente
+    volumes:
+      - ./backend:/app/backend
+      - ./analytics:/app/analytics
+      - ./collection:/app/collection
+      - ./db:/app/db
+      - ./data:/app/data
+    command: >
+      sh -c "uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+             --reload-dir /app/backend --reload-dir /app/analytics"
+
+  collector:
+    environment:
+      CRAWL_DELTA: "500"          # conservador em dev local
+      CRAWL_INTERVAL_HOURS: "6"   # coleta menos frequente localmente
+      RUN_ONCE: "false"
+    volumes:
+      - ./collection:/app/collection
+      - ./collector:/app/collector
+      - ./db:/app/db
+      - ./data:/app/data
+
+  postgres:
+    ports:
+      - "5432:5432"               # expõe para ferramentas externas (DBeaver, etc.)
