@@ -12,16 +12,16 @@ import { WinRateCell } from "../components/ui/WinRateCell";
 
 // ─── Clash Royale palette (in-game vivid colors) ──────────────────────────────
 const CR = {
-  bg:     "#0d47a1",   // azul real CR — fundo dos painéis
-  bgDark: "#0a2d6e",   // azul mais escuro — seções internas
-  bgDeep: "#071e50",   // mais escuro — stat boxes, etc.
-  border: "#ffd700",   // ouro brilhante — bordas principais
-  borderSub: "#e0a800",// ouro escuro — bordas secundárias
-  gold:   "#ff8f00",   // laranja-ouro — troféus
-  goldTxt:"#ffd740",   // ouro brilhante — texto dourado
+  bg:     "#0c1a2e",   // azul marinho CR — fundo dos painéis
+  bgDark: "#081420",   // mais escuro — seções internas
+  bgDeep: "#050d17",   // mais escuro — stat boxes, etc.
+  border: "#f2b705",   // ouro CR — bordas principais
+  borderSub: "#c99204",// ouro escuro — bordas secundárias
+  gold:   "#f09010",   // âmbar — troféus
+  goldTxt:"#f5cc3a",   // ouro — texto
   text:   "#ffffff",
-  text2:  "#bbdefb",   // azul claro
-  text3:  "#64b5f6",   // azul médio
+  text2:  "#a8c4e0",   // azul acinzentado claro
+  text3:  "#5a85a8",   // azul médio
   win:    "#4caf50",
   loss:   "#f44336",
   elixir: "#ce93d8",
@@ -48,38 +48,39 @@ function dispLv(level: number, maxLevel: number)  { return maxLevel >= 15 ? leve
 function dispMax(maxLevel: number)                 { return maxLevel >= 15 ? 14 : maxLevel; }
 
 // ─── CRCard ───────────────────────────────────────────────────────────────────
-// Usa background-image CSS para garantir preenchimento total do quadrado
+// A imagem do Supercell já contém o frame da carta (moldura de madeira + raridade).
+// Exibimos ela diretamente sem caixa extra — igual ao RoyaleAPI.
+// drop-shadow segue o contorno real do PNG (inclui áreas transparentes).
 
 function CRCard({ card, size = "md" }: { card: PlayerCard; size?: "sm" | "md" | "lg" }) {
   const rs    = rStyle(card.rarity);
   const lv    = dispLv(card.level, card.max_level);
   const mlv   = dispMax(card.max_level);
   const maxed = lv >= mlv;
-  const dim   = size === "lg" ? 72 : size === "md" ? 56 : 44;
-  const lvSz  = size === "sm" ? 9 : 10;
-  const border = maxed ? CR.border : rs.border;
-  const glow   = maxed
-    ? `0 0 14px ${CR.border}cc, 0 0 28px ${CR.border}66`
-    : `0 0 8px ${rs.border}88`;
+  // Largura do card — altura é automática (proporção natural da imagem)
+  const w = size === "lg" ? 72 : size === "md" ? 56 : 42;
+
+  const shadow = maxed
+    ? "drop-shadow(0 3px 10px rgba(0,0,0,0.9)) drop-shadow(0 0 12px rgba(255,215,0,0.8))"
+    : "drop-shadow(0 3px 8px rgba(0,0,0,0.85))";
 
   return (
     <div className="group relative flex flex-col items-center">
-      <div
-        className="relative flex-shrink-0"
-        style={{
-          width: dim, height: dim,
-          borderRadius: 8,
-          border: `2.5px solid ${border}`,
-          boxShadow: glow,
-          background: rs.bg,
-          backgroundImage: card.icon_url ? `url(${card.icon_url})` : undefined,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-          opacity: card.count === 0 && card.level === 0 ? 0.45 : 1,
-          overflow: "hidden",
-        }}
-      >
+      <div className="relative" style={{ width: w }}>
+        {/* Imagem direta — sem borda extra, o PNG já tem o frame da carta */}
+        {card.icon_url
+          ? <img
+              src={card.icon_url}
+              alt={card.name}
+              className="w-full h-auto block"
+              style={{
+                filter: shadow,
+                opacity: card.count === 0 && card.level === 0 ? 0.4 : 1,
+              }}
+            />
+          : <div className="w-full rounded-lg" style={{ height: w, background: "#1a2a40" }} />
+        }
+
         {/* Star level — canto superior direito */}
         {card.star_level > 0 && (
           <span
@@ -87,25 +88,25 @@ function CRCard({ card, size = "md" }: { card: PlayerCard; size?: "sm" | "md" | 
             style={{
               fontSize: 8,
               letterSpacing: -1,
-              color: card.star_level === 3 ? CR.border : card.star_level === 2 ? "#e0e0e0" : "#bf8040",
-              textShadow: "0 0 5px rgba(0,0,0,0.9)",
+              color: card.star_level === 3 ? "#ffd700" : card.star_level === 2 ? "#e8e8e8" : "#c07030",
+              textShadow: "0 0 5px rgba(0,0,0,1)",
             }}
           >
             {"★".repeat(card.star_level)}
           </span>
         )}
 
-        {/* Nível — faixa no fundo da carta */}
+        {/* Nível — badge no canto inferior direito (fora da imagem) */}
         <div
-          className="absolute bottom-0 left-0 right-0 text-center font-black leading-none"
+          className="absolute -bottom-2 -right-1.5 rounded px-1.5 py-0.5 font-black leading-none"
           style={{
-            fontSize: lvSz,
-            paddingTop: 2,
-            paddingBottom: 2,
-            background: maxed
-              ? `linear-gradient(180deg, ${CR.border}ee, ${CR.borderSub}ee)`
-              : "rgba(0,0,0,0.78)",
-            color: maxed ? "#0a2d6e" : "#ffffff",
+            fontSize: size === "sm" ? 9 : 10,
+            background: maxed ? "#ffd700" : "rgba(0,0,0,0.88)",
+            color: maxed ? "#071e50" : "#ffffff",
+            border: `1.5px solid ${maxed ? "#e0a800" : "rgba(255,255,255,0.2)"}`,
+            minWidth: 18,
+            textAlign: "center",
+            boxShadow: "0 1px 4px rgba(0,0,0,0.6)",
           }}
         >
           {lv}
@@ -113,7 +114,7 @@ function CRCard({ card, size = "md" }: { card: PlayerCard; size?: "sm" | "md" | 
       </div>
 
       {/* Tooltip hover */}
-      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 pointer-events-none
+      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-30 pointer-events-none
         opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
         <div
           className="rounded-xl px-3 py-2 text-[11px] shadow-2xl space-y-0.5"
@@ -126,7 +127,7 @@ function CRCard({ card, size = "md" }: { card: PlayerCard; size?: "sm" | "md" | 
           </div>
           <div style={{ color: CR.text3 }}>
             Nv {lv}/{mlv}
-            {card.star_level > 0 && <span style={{ color: CR.goldTxt }}> · {"★".repeat(card.star_level)}</span>}
+            {card.star_level > 0 && <span style={{ color: "#ffd700" }}> · {"★".repeat(card.star_level)}</span>}
           </div>
           {card.count > 0 && (
             <div style={{ color: CR.text3 }}>{card.count.toLocaleString("pt-BR")} cópias</div>
@@ -142,16 +143,15 @@ function CRCard({ card, size = "md" }: { card: PlayerCard; size?: "sm" | "md" | 
 function SmallCard({ card }: { card: { id: string; icon_url: string; name: string; elixir: number } }) {
   return (
     <div className="group relative">
-      <div
-        className="w-9 h-9 rounded flex-shrink-0"
-        style={{
-          background: "#1a2a40",
-          border: `1.5px solid ${CR.borderSub}`,
-          backgroundImage: card.icon_url ? `url(${card.icon_url})` : undefined,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      />
+      {card.icon_url
+        ? <img
+            src={card.icon_url}
+            alt={card.name}
+            className="h-9 w-auto block"
+            style={{ filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.8))" }}
+          />
+        : <div className="w-9 h-9 rounded" style={{ background: "#1a2a40" }} />
+      }
       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-10 pointer-events-none
         opacity-0 group-hover:opacity-100 whitespace-nowrap">
         <div className="rounded px-2 py-1 text-[9px]"
@@ -501,12 +501,12 @@ export function PlayerSearch() {
                 </div>
               )}
             >
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-3">
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-x-2 gap-y-4">
                 {data.current_deck.map((card, i) => (
-                  <div key={`deck-${card.id}-${i}`} className="flex flex-col items-center gap-1">
+                  <div key={`deck-${card.id}-${i}`} className="flex flex-col items-center gap-2 pt-1">
                     <CRCard card={card} size="lg" />
-                    <p className="text-[8px] text-center leading-tight font-semibold w-full"
-                      style={{ color: CR.text3 }}>
+                    <p className="text-[8px] text-center leading-tight font-semibold w-full line-clamp-2"
+                      style={{ color: CR.text2 }}>
                       {card.name}
                     </p>
                   </div>
@@ -517,15 +517,11 @@ export function PlayerSearch() {
                   style={{ borderTop: `1px solid ${CR.border}44` }}>
                   <span className="text-[11px]" style={{ color: CR.text3 }}>Carta favorita:</span>
                   {data.favourite_card.icon_url && (
-                    <div
-                      className="w-7 h-7 rounded flex-shrink-0"
-                      style={{
-                        border: `1.5px solid ${rStyle(data.favourite_card.rarity).border}`,
-                        background: rStyle(data.favourite_card.rarity).bg,
-                        backgroundImage: `url(${data.favourite_card.icon_url})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                      }}
+                    <img
+                      src={data.favourite_card.icon_url}
+                      alt={data.favourite_card.name}
+                      className="h-8 w-auto block flex-shrink-0"
+                      style={{ filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.8))" }}
                     />
                   )}
                   <span className="text-[12px] font-bold"
@@ -580,20 +576,20 @@ export function PlayerSearch() {
                     && badge.level >= badge.max_level;
                   return (
                     <div key={i} className="group relative flex flex-col items-center gap-1">
-                      {/* Badge frame — background-image para preenchimento total */}
-                      <div
-                        className="rounded-lg flex-shrink-0"
-                        style={{
-                          width: 46, height: 46,
-                          background: CR.bgDeep,
-                          backgroundImage: badge.icon_url ? `url(${badge.icon_url})` : undefined,
-                          backgroundSize: "contain",
-                          backgroundPosition: "center",
-                          backgroundRepeat: "no-repeat",
-                          border: `1.5px solid ${isMax ? CR.border : CR.border + "44"}`,
-                          boxShadow: isMax ? `0 0 10px ${CR.border}88` : undefined,
-                        }}
-                      />
+                      {badge.icon_url
+                        ? <img
+                            src={badge.icon_url}
+                            alt={badge.name}
+                            style={{
+                              width: 46, height: 46,
+                              objectFit: "contain",
+                              filter: isMax
+                                ? `drop-shadow(0 0 8px ${CR.border}cc)`
+                                : "drop-shadow(0 1px 4px rgba(0,0,0,0.7))",
+                            }}
+                          />
+                        : <div style={{ width: 46, height: 46, borderRadius: 8, background: CR.bgDeep }} />
+                      }
                       {badge.level != null && (
                         <span className="text-[8px] font-black tabular-nums leading-none"
                           style={{ color: isMax ? CR.goldTxt : CR.text3 }}>
@@ -639,7 +635,7 @@ export function PlayerSearch() {
                 </div>
               }
             >
-              <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-x-2 gap-y-4 pt-1">
                 {visibleCards.map((card, i) => (
                   <CRCard key={`col-${card.id}-${i}`} card={card} size="sm" />
                 ))}
@@ -668,16 +664,15 @@ export function PlayerSearch() {
                     style={{ background: CR.bgDeep, border: `1.5px solid ${CR.border}44` }}
                     onMouseEnter={e => (e.currentTarget.style.borderColor = CR.border)}
                     onMouseLeave={e => (e.currentTarget.style.borderColor = CR.border + "44")}>
-                    <div
-                      className="w-10 h-10 rounded-lg flex-shrink-0"
-                      style={{
-                        background: "#1a2a40",
-                        border: `1.5px solid ${CR.border}55`,
-                        backgroundImage: card.icon_url ? `url(${card.icon_url})` : undefined,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                      }}
-                    />
+                    {card.icon_url
+                      ? <img
+                          src={card.icon_url}
+                          alt={card.name}
+                          className="h-10 w-auto block"
+                          style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.85))" }}
+                        />
+                      : <div className="w-10 h-10 rounded-lg" style={{ background: "#1a2a40" }} />
+                    }
                     <p className="text-[8px] text-center leading-tight font-semibold line-clamp-2"
                       style={{ color: CR.text3 }}>{card.name}</p>
                     <span className="text-[9px] font-bold" style={{ color: CR.text3 }}>{card.uses}×</span>
