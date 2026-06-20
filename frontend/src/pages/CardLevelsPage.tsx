@@ -190,8 +190,10 @@ export function CardLevelsPage() {
                 % de jogadores que possuem a carta em cada nível.
               </p>
               {loadingColl ? (
-                <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
-                  Carregando...
+                <div className="h-52 flex flex-col justify-end gap-1 px-2 pb-2">
+                  {[65,80,55,90,70,45,85,60].map((h,i) => (
+                    <div key={i} className="animate-pulse rounded-sm" style={{ height: `${h}%`, background: "var(--border-subtle, #ffffff18)" }} />
+                  ))}
                 </div>
               ) : !collection?.available ? (
                 <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
@@ -242,8 +244,10 @@ export function CardLevelsPage() {
                 Win rate médio quando a carta é jogada em cada nível.
               </p>
               {loadingWR ? (
-                <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
-                  Carregando...
+                <div className="h-52 flex items-end gap-1 px-2 pb-2">
+                  {[50,75,90,60,85,40,70,55].map((h,i) => (
+                    <div key={i} className="flex-1 animate-pulse rounded-sm" style={{ height: `${h}%`, background: "var(--border-subtle, #ffffff18)" }} />
+                  ))}
                 </div>
               ) : !winRates?.available ? (
                 <div className="h-52 flex items-center justify-center text-sm" style={{ color: "var(--text-3)" }}>
