@@ -1,73 +1,129 @@
-# Railway — Otimização de Custo
+# Arquitetura $5/mês — Royale Analytics
 
-## Situação atual (~$9/mês)
+## Visão Geral
 
-| Serviço | RAM | Custo estimado |
-|---|---|---|
-| API (FastAPI) | 512 MB | ~$5/mês |
-| PostgreSQL | 400 MB | ~$4/mês |
-| Collector (redundante) | 256 MB | ~$2-3/mês |
-| Frontend (nginx estático) | 256 MB | ~$1/mês |
-| **Total** | | **~$12/mês** |
+```
+RAILWAY HOBBY ($5/mês) — Portfolio público
+  └── API FastAPI (256 MB)        ~$2-3/mês
+  └── PostgreSQL (3 dias, ~200MB) ~$1-2/mês
+  [sem Collector] [sem Frontend]
 
-## Por que o Collector é redundante
+VERCEL (gratuito) — Frontend React
+  └── VITE_API_URL → URL da API no Railway
 
-O serviço `collector` roda `collector/main.py` a cada 3 horas.  
-O serviço `api` **já tem o mesmo crawler interno** via APScheduler (`DISABLE_SCHEDULER=false`).  
-Os dois estão coletando dados ao mesmo tempo — é desperdício.
+LOCAL (gratuito) — Dataset completo
+  └── PostgreSQL: 2.4M+ batalhas (arquivo)
+  └── Collector: CRAWL_CONTINUOUS=true
+  └── API: http://localhost:8002 (dev)
+```
 
-## Ação: Remover o Collector do Railway (economiza ~$2-3/mês)
+**Total Railway: ~$2-4/mês → dentro do crédito de $5 do Hobby**
 
-### Passo 1 — No Railway Dashboard
+---
 
-1. Vá em **railway.app** → projeto `royale-analytics`
+## Passo a Passo
+
+### 1. Railway Dashboard — Deletar Collector
+
+1. Acesse **railway.app** → projeto `royale-analytics`
 2. Clique no serviço **Collector**
-3. Vá em **Settings** → **Danger Zone** → **Delete Service**
-4. Confirme a exclusão
+3. **Settings → Danger Zone → Delete Service**
 
-### Passo 2 — Garantir variáveis no serviço API
+Economia: ~$2/mês
 
-No serviço **API**, verifique/adicione as variáveis:
+---
 
+### 2. Railway Dashboard — Mover Frontend para Vercel
+
+**No Railway:** delete o serviço **Frontend** (nginx estático)
+
+**No Vercel (vercel.com):**
+1. "New Project" → importar o repo do GitHub (pasta `frontend`)
+2. **Root Directory**: `frontend`
+3. **Build Command**: `npm run build`
+4. **Output Directory**: `dist`
+5. **Environment Variables** (obrigatório):
+   ```
+   VITE_API_URL=https://<sua-url-api>.up.railway.app
+   ```
+6. Deploy
+
+Economia Railway: ~$1/mês
+
+---
+
+### 3. Railway Dashboard — Atualizar variáveis da API
+
+No serviço **API**, confirmar/atualizar:
+
+```env
+DISABLE_SCHEDULER=false
+CRAWL_DELTA=500
+CRAWL_INTERVAL_HOURS=6
+FIRST_CRAWL_DELAY_MINUTES=5
+KEEP_DAYS=3
+DB_SIZE_LIMIT_MB=500
 ```
-DISABLE_SCHEDULER=false          ← garante que o crawler roda no API
-CRAWL_DELTA=2000                 ← batalhas por ciclo (conservador)
-CRAWL_INTERVAL_HOURS=3           ← coleta a cada 3 horas
-FIRST_CRAWL_DELAY_MINUTES=5      ← aguarda 5 min após startup
-KEEP_DAYS=3                      ← mantém 3 dias de batalhas
-ROYALE_API_TOKEN=<seu token>     ← token da API Supercell
-GITHUB_TOKEN=<seu token>         ← para arquivar batalhas antigas
-GITHUB_ARCHIVE_REPO=Gleidisonjr/royale-analytics-data
-DB_SIZE_LIMIT_MB=7500            ← volume real ~8.5GB; 7.5GB = 88% seguro
-ARCHIVE_THRESHOLD_PCT=80
+
+> Com essas configurações o Railway coleta ~500 batalhas a cada 6h de forma autônoma.
+> O banco nunca passa de ~200MB (3 dias × ~50k batalhas/dia).
+
+---
+
+### 4. Railway Dashboard — Reduzir RAM da API
+
+No serviço **API**:
+1. **Settings → Resources**
+2. RAM: `512 MB` → `256 MB`
+
+Economia: ~$1-2/mês
+
+---
+
+### 5. Railway — Trocar para Hobby Plan
+
+1. **Settings → General → Plan**
+2. Cancelar Pro ($20)
+3. Ativar Hobby ($5 base + $5 crédito incluso)
+
+> O uso real após as otimizações (~$2-4/mês) fica dentro do crédito de $5.
+
+---
+
+### 6. Local — Rodar Collector Contínuo
+
+Para crescer o dataset local enquanto o computador estiver ligado:
+
+```bat
+scripts\start-collector-win.bat
 ```
 
-### Resultado esperado
+Ou direto no terminal:
+```bash
+cd "Royale Analytics"
+CRAWL_CONTINUOUS=true CRAWL_DELTA=100000 PYTHONIOENCODING=utf-8 python collector/main.py
+```
 
-| Serviço | RAM | Custo estimado |
-|---|---|---|
-| API (FastAPI + scheduler) | 512 MB | ~$5/mês |
-| PostgreSQL | 400 MB | ~$4/mês |
-| Frontend (nginx) | 256 MB | ~$1/mês |
-| **Total** | | **~$10/mês** |
+---
 
-Economia: **~$2-3/mês** (~$24-36/ano).
+## Resultado Esperado
 
-## Redução adicional: PostgreSQL RAM
+| Serviço         | Onde       | Custo       |
+|-----------------|------------|-------------|
+| API FastAPI     | Railway    | ~$2-3/mês   |
+| PostgreSQL      | Railway    | ~$1-2/mês   |
+| Frontend React  | Vercel     | **Grátis**  |
+| Collector       | Local      | **Grátis**  |
+| Dataset arquivo | Local      | **Grátis**  |
+| **Total**       |            | **~$3-5/mês** |
 
-Se o banco não estiver acima de 80% de uso:
+---
 
-1. No Railway → serviço **PostgreSQL** → **Settings** → **Resources**
-2. Reduza RAM de 400 MB → 256 MB
-3. Economiza mais ~$1-2/mês
+## Diferença: Portfolio vs Dataset Local
 
-**Atenção**: Só faça isso se o banco estiver estável. RAM baixa pode causar OOM kills.
-
-## Opção extrema: frontend gratuito (Vercel/Netlify)
-
-Se quiser economizar ainda mais:
-1. Deploy do frontend no **Vercel** (gratuito)
-2. Remova o serviço Frontend do Railway
-3. Economia: ~$1/mês extra
-
-O Vercel suporta React/Vite nativamente e é grátis para projetos de portfólio.
+| | Railway (público) | Local (arquivo) |
+|--|--|--|
+| Batalhas | ~100k (3 dias) | 2.4M+ (crescendo) |
+| Atualização | Autônoma (6h/ciclo) | Contínua |
+| Objetivo | Portfolio ao vivo | Dataset ML/análise |
+| Custo | ~$3-5/mês | $0 |
