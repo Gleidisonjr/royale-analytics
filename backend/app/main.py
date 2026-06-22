@@ -19,7 +19,7 @@ CACHE_RELOAD_HOURS = int(os.getenv("CACHE_RELOAD_HOURS", "2"))
 CRAWL_INTERVAL_HOURS = int(os.getenv("CRAWL_INTERVAL_HOURS", "3"))
 FIRST_CRAWL_DELAY_MINUTES = int(os.getenv("FIRST_CRAWL_DELAY_MINUTES", "2"))
 
-_DEFAULT_ORIGINS = "http://localhost:5173,http://localhost:3000,http://localhost:8002"
+_DEFAULT_ORIGINS = "http://localhost:5173,http://localhost:3000,http://localhost:8002,https://royale-analytics.vercel.app"
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", _DEFAULT_ORIGINS).split(",") if o.strip()]
 
 
