@@ -6,10 +6,12 @@ import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
   GitCompareArrows, Wand2, Swords, Menu, X, Radio, Compass,
   BookOpen, MessageSquare, ChevronLeft, Trophy, Star, Moon, Sun, Archive,
+  Home,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
 import { formatBattleCount } from "./lib/format";
+import { LandingPage } from "./pages/LandingPage";
 import { MetaDashboard } from "./pages/MetaDashboard";
 import { DecksPage }     from "./pages/DecksPage";
 import { PlayerSearch }  from "./pages/PlayerSearch";
@@ -28,7 +30,7 @@ import { ArchivePage }       from "./pages/ArchivePage";
 import { ExplorePage }       from "./pages/ExplorePage";
 
 const NAV: { path: string; label: string; icon: React.ElementType; description: string }[] = [
-  { path: "/",          label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
+  { path: "/dashboard",  label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
   { path: "/decks",     label: "Decks",        icon: Layers,           description: "Top decks & sinergias" },
   { path: "/matchup",   label: "Matchup",      icon: Grid2x2,          description: "Carta vs carta" },
   { path: "/stats",     label: "Estatísticas", icon: TrendingUp,  description: "Gráficos, trends e hipóteses" },
@@ -70,6 +72,8 @@ export default function App() {
   });
   const battleCount = formatBattleCount(summary?.total_battles);
 
+  if (location.pathname === "/") return <LandingPage />;
+
   function navigate(path: string) {
     navTo(path);
     setSidebar(false);
@@ -95,7 +99,7 @@ export default function App() {
 
           {/* Logo */}
           <button
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/dashboard")}
             className="flex items-center gap-2.5 flex-shrink-0 group"
           >
             <div
@@ -232,6 +236,18 @@ export default function App() {
                 </p>
               )}
 
+              <button
+                onClick={() => navigate("/")}
+                title={collapsed ? "Sobre o Projeto" : undefined}
+                className={`w-full flex items-center gap-3 rounded-lg transition-all py-2.5 ${collapsed ? "justify-center px-2" : "px-3"}`}
+                style={{ color: "var(--text-3)", background: "transparent" }}
+                onMouseEnter={e => { e.currentTarget.style.background = "var(--surface-2)"; e.currentTarget.style.color = "var(--text-2)"; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-3)"; }}
+              >
+                <Home size={16} strokeWidth={1.8} style={{ flexShrink: 0 }} />
+                {!collapsed && <span className="text-[13px]">Sobre o Projeto</span>}
+              </button>
+
               {[
                 { icon: BookOpen,      label: "API Docs",  href: "https://api-production-c53d.up.railway.app/docs" },
                 { icon: MessageSquare, label: "Feedback",  href: "https://github.com/Gleidisonjr/royale-analytics/issues" },
@@ -279,7 +295,7 @@ export default function App() {
                   exit="exit"
                 >
                   <Routes>
-                    <Route path="/"          element={<MetaDashboard />} />
+                    <Route path="/dashboard"  element={<MetaDashboard />} />
                     <Route path="/decks"     element={<DecksPage />} />
                     <Route path="/matchup"   element={<MatchupPage />} />
                     <Route path="/stats"     element={<EstatisticasPage />} />
@@ -294,7 +310,7 @@ export default function App() {
                     <Route path="/card/:id"  element={<CardDetailPage />} />
                     <Route path="/archive"  element={<ArchivePage />} />
                     <Route path="/explore"  element={<ExplorePage />} />
-                    <Route path="*"          element={<Navigate to="/" replace />} />
+                    <Route path="*"          element={<Navigate to="/dashboard" replace />} />
                   </Routes>
                 </motion.div>
               </AnimatePresence>

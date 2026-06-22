@@ -1,194 +1,139 @@
 # Royale Analytics
 
-Data analytics platform for Clash Royale — tracks meta trends, deck performance, player stats, and card matchups using a continuously updated battle database.
+**Plataforma de Data Science aplicada ao Clash Royale** — análise de 3.26M+ batalhas reais coletadas via API oficial da Supercell.
 
-Built as a full-stack portfolio project: autonomous data collection, a Python analytics backend, and a React dashboard.
-
----
-
-## Features
-
-| Page | Description |
-|------|-------------|
-| **Meta Dashboard** | Win rates by card, trophy filter, full card table |
-| **Decks** | Top decks ranked by win rate, archetype filter |
-| **Matchup** | NxN heatmap showing card-vs-card win rates |
-| **Stats** | Elixir × win rate curve, crown distribution, deck level analysis |
-| **Path of Legends** | PoL-specific meta, leaderboard, top cards and decks |
-| **Player Lookup** | Live player profile, recent battle history |
-| **Player Compare** | Side-by-side stats for two players with radar chart |
-| **Deck Recommender** | Suggest decks based on a player's card collection |
+🔗 **[royale-analytics.vercel.app](https://royale-analytics.vercel.app)** · [API Docs](https://api-production-c53d.up.railway.app/docs) · [LinkedIn](https://www.linkedin.com/in/gleidisonjr/) · [GitHub](https://github.com/Gleidisonjr)
 
 ---
 
-## Architecture
+## O que é este projeto?
+
+Clash Royale é um jogo mobile competitivo com 100M+ jogadores. Cada partida envolve dois jogadores escolhendo um deck de 8 cartas (de 168 disponíveis) e tentando destruir a torre do adversário.
+
+Royale Analytics coleta batalhas do ladder competitivo, armazena em PostgreSQL e calcula métricas de meta-game com rigor estatístico — o mesmo tipo de análise aplicado em esportes profissionais.
+
+## Funcionalidades
+
+| Módulo | Descrição |
+|---|---|
+| **Card Meta** | Win rate e popularidade por faixa de troféus, com Wilson CI |
+| **Matchup Matrix** | Confrontos diretos carta vs carta calculados sobre milhões de batalhas |
+| **Tier List** | Classificação S/A/B/C/D por win rate estatístico |
+| **Card Counters** | Melhores counters para cada carta do meta |
+| **Top Decks** | Decks mais vitoriosos por faixa de troféus |
+| **Card Trending** | Risers e fallers — cartas que subiram/caíram no meta hoje |
+| **Perfil de Jogador** | Deck atual, histórico, coleção e arquétipo de jogo (#TAG) |
+| **Deck Recommender** | Sugestão de deck otimizada para o nível de carta do jogador |
+| **Análises / Hipóteses** | 15+ hipóteses: elixir, arquétipos, vantagem de nível, diversidade do meta |
+| **Live Meta** | Snapshots ao vivo do meta competitivo |
+| **Card Levels** | Impacto do nível da carta no win rate |
+| **Compare** | Comparação de dois jogadores lado a lado |
+
+## Stack técnica
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                     Railway (Pro)                        │
-│                                                          │
-│  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐  │
-│  │  Frontend   │    │     API     │    │  Collector  │  │
-│  │  (nginx)    │───▶│  (FastAPI)  │    │ (APScheduler│  │
-│  │  React/Vite │/api│  port 8000  │    │  continuous)│  │
-│  └─────────────┘    └──────┬──────┘    └──────┬──────┘  │
-│                             │                  │         │
-│                      ┌──────▼──────────────────▼──────┐  │
-│                      │        PostgreSQL (Railway)     │  │
-│                      └────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────┘
-
-External: Clash Royale API (developer.clashroyale.com)
-          ← Collector polls continuously, respecting rate limits
+Backend:    Python 3.12 · FastAPI · SQLAlchemy · APScheduler · psycopg2
+Database:   PostgreSQL (Railway) · 3.26M+ batalhas indexadas
+Frontend:   React 18 · TypeScript · Vite · TanStack Query · Recharts · shadcn/ui
+Infra:      Railway (API + DB) · Vercel (Frontend) · ~$5/mês total
+Dados:      Supercell API oficial · Crawler BFS próprio
 ```
 
----
+## Arquitetura
 
-## Tech Stack
+```
+Supercell API
+     │
+     ▼
+Crawler BFS (Python)          ← coleta partidas de jogadores via busca em largura
+     │
+     ▼
+PostgreSQL (Railway)          ← 3.26M+ batalhas, indexadas por tempo e troféus
+     │
+     ▼
+FastAPI + SQLAlchemy          ← 30+ endpoints REST, analytics via SQL puro
+     │
+     ▼
+React + TanStack Query        ← SPA com cache inteligente, dark/light mode
+     │
+     ▼
+Vercel CDN                    ← deploy automático via GitHub
+```
 
-**Frontend**
-- React 19 + TypeScript + Vite 8
-- Tailwind CSS v4, Shadcn/ui (new-york), Framer Motion
-- Recharts, TanStack Query, TanStack Table, Axios
+### Decisões técnicas relevantes
 
-**Backend**
-- FastAPI + Uvicorn
-- SQLAlchemy 2.0 + PostgreSQL (psycopg2)
-- Pandas, NumPy, SciPy, scikit-learn
-- APScheduler
+- **Analytics via SQL puro** — sem carregar dados em pandas em produção; queries otimizadas com window functions e CTEs
+- **Wilson Confidence Interval** — ranking de cartas com CI ao invés de win rate bruto (mais robusto para amostras pequenas)
+- **Cache em memória no startup** — FastAPI pré-computa e cacheia os resultados das queries mais pesadas; refresh a cada 2h
+- **BFS Crawler** — explora o grafo social de jogadores via lista de adversários de cada batalha; maximiza cobertura sem repetição
+- **Custo ~$5/mês** — Railway Hobby (API + PostgreSQL) + Vercel free tier; sem overhead de infraestrutura desnecessária
 
-**Collector**
-- Standalone Python asyncio service (no FastAPI)
-- httpx + tenacity (retry with backoff)
-- BFS crawler seeded from PoL leaderboards and top clan rankings
+## Rodando localmente
 
-**Infrastructure**
-- Railway Pro (3 services: frontend, api, collector)
-- Docker multi-stage builds
-- Static outbound IPs for Clash Royale API whitelisting
-
----
-
-## Local Development
-
-### Prerequisites
-
+### Pré-requisitos
 - Python 3.11+
-- Node.js 20+
-- PostgreSQL 15+
+- Node.js 18+
+- Docker (para PostgreSQL local)
 
 ### Backend
 
 ```bash
-pip install -r requirements-api.txt
-cp .env.example .env
-# Edit .env: set DATABASE_URL and ROYALE_API_TOKEN
+# Sobe o banco de dados local
+docker compose -f docker-compose.local.yml up -d
 
+# Instala dependências
 cd backend
+pip install -r requirements.txt
+
+# Roda a API
 uvicorn app.main:app --reload --port 8002
-```
-
-### Collector
-
-```bash
-pip install -r requirements-collector.txt
-
-# Single cycle
-RUN_ONCE=true python -m collector.main
-
-# Continuous
-python -m collector.main
 ```
 
 ### Frontend
 
 ```bash
 cd frontend
+
+# Instala dependências
 npm install
+
+# Cria o arquivo de ambiente
+echo "VITE_API_URL=http://localhost:8002/api" > .env.local
+
+# Roda o servidor de desenvolvimento
 npm run dev
-# http://localhost:5173 — proxies /api → localhost:8002
 ```
 
----
+Acesse: `http://localhost:5173`
 
-## Environment Variables
+## Estrutura do repositório
 
-### API service
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
-| `ROYALE_API_TOKEN` | Yes | — | Clash Royale API key |
-| `DISABLE_SCHEDULER` | No | `false` | Disable built-in scheduler (set `true` when collector runs separately) |
-| `ALLOWED_ORIGINS` | No | `http://localhost:5173,...` | Comma-separated CORS origins |
-| `CACHE_RELOAD_HOURS` | No | `2` | How often the API reloads analytics from DB |
-| `PORT` | No | `8000` | Uvicorn port |
-
-### Collector service
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
-| `ROYALE_API_TOKEN` | Yes | — | Clash Royale API key |
-| `CRAWL_DELTA` | No | `10000` | Battles to collect per cycle |
-| `CRAWL_INTERVAL_HOURS` | No | `3` | Hours between cycles (ignored when `CRAWL_CONTINUOUS=true`) |
-| `CRAWL_CONTINUOUS` | No | `false` | Restart immediately after each cycle for maximum collection speed |
-| `RUN_ONCE` | No | `false` | Exit after one cycle (useful for CI) |
-
-### Frontend service
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `API_URL` | Yes | — | Internal URL of the API service, e.g. `http://api.railway.internal:8000` |
-
----
-
-## Deploy on Railway
-
-### 1. Fork the repo
-
-```bash
-git clone https://github.com/Gleidisonjr/royale-analytics.git
+```
+├── backend/
+│   ├── app/
+│   │   ├── main.py          # FastAPI app, CORS, lifespan, scheduler
+│   │   ├── cache.py         # Cache em memória com SQL analytics
+│   │   └── routes/          # meta, decks, player, matchup, trends, ...
+│   ├── analytics/
+│   │   └── sql_analytics.py # Queries SQL para win rate, matchup, sinergias
+│   ├── collection/          # Crawler BFS + integração Supercell API
+│   └── db/                  # SQLAlchemy models + migrations
+├── frontend/
+│   ├── src/
+│   │   ├── pages/           # 16 páginas (MetaDashboard, PlayerSearch, ...)
+│   │   ├── components/      # Charts, UI primitives, skeletons
+│   │   └── lib/api.ts       # Client axios com todos os endpoints tipados
+│   └── vite.config.ts
+└── docker-compose.local.yml
 ```
 
-### 2. Create a Railway project
+## Autor
 
-Add a **PostgreSQL** plugin from the Railway dashboard.
+**Gleidison Jr** — desenvolvedor focado em Data Science e engenharia de software.
 
-### 3. Add three services pointing to this repo
-
-| Service | Dockerfile path |
-|---------|----------------|
-| `api` | `Dockerfile.api` |
-| `collector` | `Dockerfile.collector` |
-| `frontend` | `Dockerfile.frontend` |
-
-### 4. Set environment variables
-
-**api:** `DATABASE_URL`, `ROYALE_API_TOKEN`, `DISABLE_SCHEDULER=true`, `ALLOWED_ORIGINS=https://your-frontend.up.railway.app`
-
-**collector:** `DATABASE_URL`, `ROYALE_API_TOKEN`, `CRAWL_CONTINUOUS=true`, `CRAWL_DELTA=25000`
-
-**frontend:** `API_URL=http://api.railway.internal:8000`
-
-### 5. Enable Static Outbound IPs (Pro plan required)
-
-In each service: **Settings → Networking → Enable Static IPs**.
-
-Add the displayed IPs to your API key at [developer.clashroyale.com](https://developer.clashroyale.com).
-
-### 6. Deploy
-
-Railway auto-deploys on every push to `main`.
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-gleidisonjr-0a66c2?style=flat&logo=linkedin)](https://www.linkedin.com/in/gleidisonjr/)
+[![GitHub](https://img.shields.io/badge/GitHub-Gleidisonjr-181717?style=flat&logo=github)](https://github.com/Gleidisonjr)
 
 ---
 
-## Data Collection
-
-The collector uses a BFS strategy seeded from Path of Legends global/regional leaderboards and top clan rankings across multiple regions. It respects the Clash Royale API rate limit (10 req/s) via tenacity backoff on 429 responses. With `CRAWL_CONTINUOUS=true` it runs around the clock.
-
----
-
-## License
-
-MIT
+*Not affiliated with Supercell. Clash Royale is a trademark of Supercell Oy.*
