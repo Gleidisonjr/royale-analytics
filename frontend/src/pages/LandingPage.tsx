@@ -3,14 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useInView, animate } from "framer-motion";
 import {
-  Swords, ExternalLink, Database, TrendingUp, Users,
-  Zap, Shield, Star, ArrowRight, Moon, Sun, ChevronDown,
-  Trophy, BarChart2, CircleDollarSign,
+  ArrowRight, ExternalLink, Moon, Sun,
+  Swords, Database, TrendingUp, Users, Zap, Shield,
+  Star, Trophy, BarChart2, CircleDollarSign,
 } from "lucide-react";
 import { metaApi } from "../lib/api";
 import type { CardStat } from "../lib/api";
 
-/* ─── SVG icons ───────────────────────────────────────────────── */
+/* ─── SVG ──────────────────────────────────────────────────────── */
 function IconGithub({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -26,71 +26,14 @@ function IconLinkedin({ size = 16 }: { size?: number }) {
   );
 }
 
-/* ─── Particles ───────────────────────────────────────────────── */
-function ParticlesCanvas() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current; if (!canvas) return;
-    const ctx = canvas.getContext("2d"); if (!ctx) return;
-    const resize = () => { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; };
-    resize(); window.addEventListener("resize", resize);
-    type P = { x: number; y: number; r: number; o: number; vx: number; vy: number };
-    const pts: P[] = Array.from({ length: 65 }, () => ({
-      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
-      r: Math.random() * 1.2 + 0.3, o: Math.random() * 0.25 + 0.04,
-      vx: (Math.random() - .5) * .2, vy: (Math.random() - .5) * .2,
-    }));
-    let id: number;
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      pts.forEach(p => {
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(167,139,250,${p.o})`; ctx.fill();
-        p.x += p.vx; p.y += p.vy;
-        if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
-        if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
-      });
-      id = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => { cancelAnimationFrame(id); window.removeEventListener("resize", resize); };
-  }, []);
-  return <canvas ref={ref} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: .45 }} />;
-}
-
-/* ─── Marquee ─────────────────────────────────────────────────── */
-function Marquee({ cards, reverse = false, speed = 42 }: { cards: CardStat[]; reverse?: boolean; speed?: number }) {
-  const items = [...cards, ...cards, ...cards];
-  return (
-    <div className="marquee-row" style={{ overflow: "hidden", WebkitMaskImage: "linear-gradient(to right,transparent,black 8%,black 92%,transparent)" }}>
-      <div className="marquee-inner" style={{
-        display: "flex", gap: 8, width: "max-content",
-        animation: `${reverse ? "mq-r" : "mq-l"} ${speed}s linear infinite`,
-      }}>
-        {items.map((c, i) => (
-          <div key={i} className="mq-card" style={{
-            width: 54, height: 66, borderRadius: 10, flexShrink: 0,
-            background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            transition: "border-color .2s, transform .2s",
-          }}>
-            <img src={c.icon_url} alt="" width={42} height={42}
-              style={{ filter: "drop-shadow(0 2px 8px rgba(0,0,0,0.55))" }} draggable={false} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ─── NumberTicker ────────────────────────────────────────────── */
 function NumberTicker({ to, suffix = "", decimals = 0 }: { to: number; suffix?: string; decimals?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
+  const inView = useInView(ref, { once: true, margin: "-40px" });
   useEffect(() => {
     if (!inView) return;
     const ctrl = animate(0, to, {
-      duration: 2.4, ease: [0, 0, .2, 1],
+      duration: 1.8, ease: [0, 0, .2, 1],
       onUpdate(v) { if (ref.current) ref.current.textContent = v.toFixed(decimals).replace(".", ",") + suffix; },
     });
     return () => ctrl.stop();
@@ -98,149 +41,91 @@ function NumberTicker({ to, suffix = "", decimals = 0 }: { to: number; suffix?: 
   return <span ref={ref} style={{ fontVariantNumeric: "tabular-nums" }}>0{suffix}</span>;
 }
 
-/* ─── SpotlightCard ───────────────────────────────────────────── */
-function SpotlightCard({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  const [pos, setPos] = useState({ x: 0, y: 0, on: false });
-  return (
-    <div className="scard"
-      style={{ position: "relative", transition: "transform .2s ease, border-color .2s", ...style }}
-      onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); setPos({ x: e.clientX - r.left, y: e.clientY - r.top, on: true }); }}
-      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = "translateY(-3px)"; (e.currentTarget as HTMLElement).style.borderColor = "rgba(124,58,237,0.35)"; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = ""; (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.07)"; setPos(p => ({ ...p, on: false })); }}>
-      <div style={{
-        position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none", zIndex: 0,
-        background: pos.on ? `radial-gradient(340px circle at ${pos.x}px ${pos.y}px,rgba(124,58,237,0.13),transparent 70%)` : "none",
-        transition: "background .08s",
-      }} />
-      <div style={{ position: "relative", zIndex: 1 }}>{children}</div>
-    </div>
-  );
-}
-
-/* ─── Reveal on scroll ────────────────────────────────────────── */
-function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+/* ─── Reveal ──────────────────────────────────────────────────── */
+function Reveal({ children, delay = 0, y = 20 }: { children: React.ReactNode; delay?: number; y?: number }) {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
+  const inView = useInView(ref, { once: true, margin: "-50px" });
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: 26 }} animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: .5, ease: "easeOut", delay }}>
+    <motion.div ref={ref}
+      initial={{ opacity: 0, y }}
+      animate={inView ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: .45, ease: "easeOut", delay }}>
       {children}
     </motion.div>
   );
 }
 
-/* ─── DashboardMockup ─────────────────────────────────────────── */
-function DashboardMockup({ cards, totalBattles }: { cards: CardStat[]; totalBattles: number }) {
-  const top5 = cards.slice(0, 5);
+/* ─── CardMosaic — grade de cartas reais ──────────────────────── */
+function CardMosaic({ cards }: { cards: CardStat[] }) {
+  const shown = cards.slice(0, 6);
+  const rots = [-1.8, 1.2, -1.0, 1.5, -0.8, 1.8];
+  const [hovered, setHovered] = useState<number | null>(null);
+
   return (
-    <motion.div
-      initial={{ opacity: 0, x: 28, y: 12 }}
-      animate={{ opacity: 1, x: 0, y: 0 }}
-      transition={{ duration: .7, delay: .3, ease: [0, 0, .2, 1] }}
-      style={{ position: "relative" }}>
-
-      {/* Glow behind the card */}
-      <div style={{
-        position: "absolute", inset: -40, borderRadius: "50%",
-        background: "radial-gradient(ellipse,rgba(124,58,237,0.22) 0%,transparent 70%)",
-        pointerEvents: "none",
-      }} />
-
-      {/* Main card */}
-      <div style={{
-        position: "relative",
-        background: "linear-gradient(145deg,#16202a,#0d1117)",
-        border: "1px solid rgba(255,255,255,0.1)",
-        borderRadius: 20,
-        padding: "20px 20px 16px",
-        boxShadow: "0 24px 64px rgba(0,0,0,0.6), 0 0 0 1px rgba(124,58,237,0.12)",
-        minWidth: 310,
-      }}>
-        {/* Card header */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-          <div>
-            <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "rgba(255,255,255,0.3)", margin: 0 }}>
-              Card Meta
-            </p>
-            <p style={{ fontSize: 14, fontWeight: 700, color: "#fff", margin: "3px 0 0" }}>Top 5 Win Rate</p>
-          </div>
-          <div style={{
-            display: "flex", alignItems: "center", gap: 5, padding: "4px 10px",
-            borderRadius: 8, background: "rgba(240,180,41,0.12)", border: "1px solid rgba(240,180,41,0.25)",
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+      {shown.map((card, i) => (
+        <motion.div
+          key={card.card_id}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: .5, delay: .15 + i * .07 }}
+          onMouseEnter={() => setHovered(i)}
+          onMouseLeave={() => setHovered(null)}
+          style={{
+            background: "var(--surface)",
+            border: "1px solid var(--border)",
+            borderRadius: 14,
+            padding: "16px 12px 12px",
+            display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+            transform: hovered === i ? "rotate(0deg) translateY(-4px) scale(1.04)" : `rotate(${rots[i]}deg)`,
+            transition: "transform .25s ease, box-shadow .25s ease, border-color .2s",
+            boxShadow: hovered === i
+              ? "0 12px 32px rgba(0,0,0,0.12), 0 0 0 2px var(--purple)"
+              : "0 2px 8px rgba(0,0,0,0.06)",
+            cursor: "default",
           }}>
-            <Trophy size={11} style={{ color: "#f0b429" }} />
-            <span style={{ fontSize: 11, fontWeight: 700, color: "#f0b429" }}>7000+</span>
+          <img src={card.icon_url} alt={card.card_name} width={52} height={52}
+            style={{ filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.18))", flexShrink: 0 }} />
+          <div style={{ textAlign: "center" }}>
+            <p style={{ fontSize: 11, fontWeight: 600, color: "var(--text-1)", margin: 0, lineHeight: 1.2 }}>
+              {card.card_name}
+            </p>
+            <p style={{ fontSize: 12, fontWeight: 700, color: "#059669", margin: "4px 0 0", fontVariantNumeric: "tabular-nums" }}>
+              {(card.win_rate * 100).toFixed(1)}%
+            </p>
           </div>
-        </div>
-
-        {/* Card rows */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {top5.map((card, i) => {
-            const wr = (card.win_rate * 100).toFixed(1);
-            const barPct = Math.max(0, Math.min(100, (card.win_rate - .45) / .15 * 100));
-            const isTop = i < 3;
-            return (
-              <div key={card.card_id} style={{
-                display: "flex", alignItems: "center", gap: 10,
-                padding: "8px 11px", borderRadius: 11,
-                background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)",
-              }}>
-                <span style={{ fontSize: 10, fontFamily: "monospace", color: "rgba(255,255,255,0.22)", width: 12, textAlign: "right", flexShrink: 0 }}>{i + 1}</span>
-                <img src={card.icon_url} alt={card.card_name} width={30} height={30}
-                  style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,.5))", flexShrink: 0 }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "#f0f6fc", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {card.card_name}
-                    </span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: isTop ? "#4ade80" : "#8b9499", marginLeft: 8, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
-                      {wr}%
-                    </span>
-                  </div>
-                  <div style={{ marginTop: 4, height: 2, borderRadius: 99, background: "rgba(255,255,255,0.07)" }}>
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${barPct}%` }}
-                      transition={{ duration: .9, delay: .4 + i * .08, ease: "easeOut" }}
-                      style={{ height: "100%", borderRadius: 99, background: isTop ? "linear-gradient(90deg,#4ade80,#22c55e)" : "rgba(139,148,153,0.5)" }} />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Footer */}
-        <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#4ade80", display: "inline-block", animation: "pulse-dot 2s ease-in-out infinite", flexShrink: 0 }} />
-          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.25)" }}>
-            {(totalBattles / 1_000_000).toFixed(2)}M batalhas · Wilson CI
-          </span>
-        </div>
-      </div>
-
-      {/* Floating badge */}
-      <motion.div
-        initial={{ opacity: 0, scale: .8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: .5, delay: .7 }}
-        style={{
-          position: "absolute", top: -12, right: -12,
-          background: "linear-gradient(135deg,#7c3aed,#6d28d9)",
-          border: "1px solid rgba(167,139,250,0.35)",
-          borderRadius: 12, padding: "5px 11px",
-          fontSize: 11, fontWeight: 700, color: "#fff",
-          boxShadow: "0 4px 16px rgba(124,58,237,0.45)",
-        }}>
-        Ao vivo
-      </motion.div>
-    </motion.div>
+        </motion.div>
+      ))}
+    </div>
   );
 }
 
-const ELIXIR_COLOR: Record<number, string> = {
-  1: "#a855f7", 2: "#9333ea", 3: "#7c3aed", 4: "#6d28d9", 5: "#5b21b6", 6: "#4c1d95", 7: "#3b0764", 8: "#2e1065",
-};
+/* ─── Marquee cards ───────────────────────────────────────────── */
+function MarqueeStrip({ cards, reverse = false }: { cards: CardStat[]; reverse?: boolean }) {
+  const items = [...cards, ...cards, ...cards];
+  return (
+    <div className="mq-row" style={{ overflow: "hidden", WebkitMaskImage: "linear-gradient(to right,transparent,black 10%,black 90%,transparent)" }}>
+      <div style={{
+        display: "flex", gap: 6, width: "max-content",
+        animation: `${reverse ? "mq-r" : "mq-l"} 40s linear infinite`,
+      }}>
+        {items.map((c, i) => (
+          <div key={i} style={{
+            display: "flex", alignItems: "center", gap: 7,
+            padding: "6px 12px 6px 8px",
+            borderRadius: 10, border: "1px solid var(--border)",
+            background: "var(--surface)", flexShrink: 0,
+            fontSize: 12, fontWeight: 500, color: "var(--text-2)",
+          }}>
+            <img src={c.icon_url} alt="" width={24} height={24}
+              style={{ filter: "drop-shadow(0 1px 4px rgba(0,0,0,0.15))" }} draggable={false} />
+            {c.card_name}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /* ─── LandingPage ─────────────────────────────────────────────── */
 export function LandingPage() {
@@ -248,288 +133,326 @@ export function LandingPage() {
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
   const [scrolled, setScrolled] = useState(false);
 
-  useEffect(() => { document.documentElement.classList.toggle("dark", dark); localStorage.setItem("theme", dark ? "dark" : "light"); }, [dark]);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 30);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    document.documentElement.classList.toggle("dark", dark);
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
+
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", fn, { passive: true });
+    return () => window.removeEventListener("scroll", fn);
   }, []);
 
   const { data: summary } = useQuery({ queryKey: ["summary"], queryFn: metaApi.summary, staleTime: 5 * 60 * 1000 });
   const { data: allCards } = useQuery({ queryKey: ["cards-mq"], queryFn: () => metaApi.cards({ limit: 50, sort_by: "games_played" }), staleTime: 10 * 60 * 1000 });
   const { data: topCards } = useQuery({ queryKey: ["cards-top"], queryFn: () => metaApi.cards({ limit: 7, sort_by: "win_rate" }), staleTime: 10 * 60 * 1000 });
 
+  const total = summary?.total_battles ?? 3_261_000;
   const row1 = allCards?.slice(0, 25) ?? [];
   const row2 = allCards?.slice(25, 50) ?? [];
-  const total = summary?.total_battles ?? 3261000;
+
+  const ELIXIR_COLOR: Record<number, string> = {
+    1: "#a855f7", 2: "#9333ea", 3: "#7c3aed", 4: "#6d28d9",
+    5: "#5b21b6", 6: "#4c1d95", 7: "#3b0764", 8: "#2e1065",
+  };
 
   return (
     <>
       <style>{`
-        @keyframes mq-l   { from{transform:translateX(0)} to{transform:translateX(-33.333%)} }
-        @keyframes mq-r   { from{transform:translateX(-33.333%)} to{transform:translateX(0)} }
-        @keyframes pulse-dot { 0%,100%{opacity:.5;transform:scale(1)} 50%{opacity:1;transform:scale(1.25)} }
-        @keyframes beam-rot  { from{--beam-angle:0deg} to{--beam-angle:360deg} }
-        @keyframes float-1   { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(18px,-22px) scale(1.04)} }
-        @keyframes float-2   { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-14px,18px) scale(.97)} }
-        @keyframes float-3   { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(10px,14px) scale(1.03)} }
+        @keyframes mq-l { from{transform:translateX(0)} to{transform:translateX(-33.333%)} }
+        @keyframes mq-r { from{transform:translateX(-33.333%)} to{transform:translateX(0)} }
+        @keyframes pulse-g { 0%,100%{opacity:.4;transform:scale(1)} 50%{opacity:1;transform:scale(1.3)} }
+        .mq-row:hover div { animation-play-state:paused }
 
-        .marquee-row:hover .marquee-inner { animation-play-state:paused }
-        .mq-card:hover { border-color:rgba(167,139,250,0.4)!important; transform:scale(1.08) }
+        .lp-section-alt { background:var(--surface-2) }
+        .lp-section-white { background:var(--bg) }
 
-        .hero-grid {
-          background-image:
-            linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),
-            linear-gradient(90deg,rgba(255,255,255,0.025) 1px,transparent 1px);
-          background-size:44px 44px;
+        .feat-card {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 14px;
+          padding: 20px;
+          transition: border-color .2s, box-shadow .2s, transform .2s;
+          height: 100%;
+        }
+        .feat-card:hover {
+          border-color: var(--purple);
+          box-shadow: 0 4px 20px rgba(124,58,237,0.08);
+          transform: translateY(-2px);
         }
 
-        .cta-btn { position:relative; overflow:hidden; }
-        .cta-btn::before {
-          content:""; position:absolute; inset:-1px; border-radius:inherit;
-          background:conic-gradient(from 0deg,transparent 0%,rgba(167,139,250,.6) 20%,transparent 40%);
-          animation:beam-rot 3s linear infinite; opacity:0; transition:opacity .3s;
+        .lp-btn-primary {
+          display: inline-flex; align-items: center; gap: 8px;
+          padding: 11px 24px; border-radius: 10px;
+          background: var(--purple); color: #fff;
+          font-size: 14px; font-weight: 600;
+          border: none; cursor: pointer;
+          transition: opacity .15s;
         }
-        .cta-btn:hover::before { opacity:1 }
+        .lp-btn-primary:hover { opacity: .88 }
 
-        @media(max-width:900px){
-          .hero-split { grid-template-columns:1fr!important }
-          .hero-mockup { display:none!important }
-          .hero-content { text-align:center!important }
-          .hero-ctas { justify-content:center!important }
-          .hero-stats { justify-content:center!important }
+        .lp-btn-ghost {
+          display: inline-flex; align-items: center; gap: 8px;
+          padding: 11px 24px; border-radius: 10px;
+          background: transparent; color: var(--text-1);
+          font-size: 14px; font-weight: 600;
+          border: 1px solid var(--border); cursor: pointer;
+          text-decoration: none;
+          transition: border-color .15s, background .15s;
         }
-        @media(max-width:768px){
-          .cr-split  { grid-template-columns:1fr!important }
-          .tech-grid { grid-template-columns:1fr 1fr!important }
-          .feat-grid { grid-template-columns:1fr!important }
-          .hero-stats { gap:20px 28px!important }
-          .nav-links  { display:none }
+        .lp-btn-ghost:hover { border-color: var(--purple); background: var(--purple-light) }
+
+        .tech-row {
+          display: flex; align-items: flex-start; gap: 14px;
+          padding: 14px 0;
+          border-bottom: 1px solid var(--border);
         }
-        @media(max-width:480px){
-          .tech-grid { grid-template-columns:1fr!important }
+        .tech-row:last-child { border-bottom: none }
+
+        @media(max-width:860px){
+          .hero-grid-cols { grid-template-columns: 1fr !important }
+          .hero-mosaic { display:none !important }
+          .hero-text { text-align: center !important }
+          .hero-ctas { justify-content: center !important }
+          .stats-grid { grid-template-columns: repeat(2,1fr) !important }
+          .feat-grid  { grid-template-columns: 1fr !important }
+          .cr-cols    { grid-template-columns: 1fr !important }
+          .tech-cols  { grid-template-columns: 1fr !important }
+        }
+        @media(max-width:560px){
+          .stats-grid { grid-template-columns: 1fr 1fr !important }
+          .tech-pills { flex-wrap: wrap !important }
+        }
+        @media(max-width:640px){
+          .nav-links-secondary { display:none !important }
         }
       `}</style>
 
-      <div style={{ fontFamily: "'Geist Variable',system-ui,sans-serif", color: "#fff" }}>
+      <div style={{ fontFamily: "'Geist Variable', system-ui, sans-serif", color: "var(--text-1)", background: "var(--bg)" }}>
 
-        {/* ── NAV ── */}
+        {/* ── NAV ─────────────────────────────────────────────────── */}
         <nav style={{
           position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
+          height: 56, padding: "0 24px",
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          padding: "0 28px", height: 56,
-          background: scrolled ? "rgba(6,11,22,.93)" : "rgba(6,11,22,.55)",
-          backdropFilter: "blur(16px)",
-          borderBottom: scrolled ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(255,255,255,0.04)",
-          transition: "background .3s, border-color .3s",
+          background: scrolled ? "var(--bg)" : "transparent",
+          borderBottom: scrolled ? "1px solid var(--border)" : "1px solid transparent",
+          backdropFilter: scrolled ? "blur(12px)" : "none",
+          transition: "background .25s, border-color .25s, backdrop-filter .25s",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 28, height: 28, borderRadius: 8, background: "linear-gradient(135deg,#7c3aed,#6d28d9)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ width: 28, height: 28, borderRadius: 8, background: "var(--purple)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Swords size={13} color="#fff" strokeWidth={2.5} />
             </div>
-            <span style={{ fontWeight: 700, fontSize: 15 }}>
-              Royale<span style={{ color: "#a78bfa" }}>Analytics</span>
+            <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: "-.01em" }}>
+              Royale<span style={{ color: "var(--purple)" }}>Analytics</span>
             </span>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <div className="nav-links" style={{ display: "flex", alignItems: "center", gap: 14 }}>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div className="nav-links-secondary" style={{ display: "flex", alignItems: "center", gap: 16 }}>
               {[
-                { href: "https://github.com/Gleidisonjr", icon: <IconGithub size={15} />, label: "GitHub" },
-                { href: "https://www.linkedin.com/in/gleidisonjr/", icon: <IconLinkedin size={15} />, label: "LinkedIn" },
+                { href: "https://github.com/Gleidisonjr", icon: <IconGithub size={14} />, label: "GitHub" },
+                { href: "https://www.linkedin.com/in/gleidisonjr/", icon: <IconLinkedin size={14} />, label: "LinkedIn" },
               ].map(({ href, icon, label }) => (
                 <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                  style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 500, color: "rgba(255,255,255,0.5)", textDecoration: "none", transition: "color .15s" }}
-                  onMouseEnter={e => (e.currentTarget.style.color = "#fff")}
-                  onMouseLeave={e => (e.currentTarget.style.color = "rgba(255,255,255,0.5)")}>
-                  {icon} <span>{label}</span>
+                  style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 500, color: "var(--text-2)", textDecoration: "none", transition: "color .15s" }}
+                  onMouseEnter={e => (e.currentTarget.style.color = "var(--text-1)")}
+                  onMouseLeave={e => (e.currentTarget.style.color = "var(--text-2)")}>
+                  {icon} {label}
                 </a>
               ))}
             </div>
-            <button onClick={() => setDark(d => !d)} style={{ width: 32, height: 32, borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.65)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background .15s" }}>
+            <button onClick={() => setDark(d => !d)}
+              style={{ width: 32, height: 32, borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text-2)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "border-color .15s" }}>
               {dark ? <Sun size={13} /> : <Moon size={13} />}
             </button>
-            <button onClick={() => nav("/dashboard")} className="cta-btn" style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 16px", borderRadius: 8, background: "#7c3aed", color: "#fff", fontSize: 13, fontWeight: 600, border: "1px solid rgba(167,139,250,.3)", cursor: "pointer" }}>
+            <button onClick={() => nav("/dashboard")} className="lp-btn-primary" style={{ padding: "6px 16px", fontSize: 13 }}>
               Abrir App <ArrowRight size={13} />
             </button>
           </div>
         </nav>
 
-        {/* ── HERO ── */}
-        <section className="hero-grid" style={{
-          minHeight: "100dvh", background: "#060b16",
-          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-          position: "relative", overflow: "hidden", paddingTop: 56,
-        }}>
-          <ParticlesCanvas />
+        {/* ── HERO ─────────────────────────────────────────────────── */}
+        <section style={{ background: "var(--bg)", paddingTop: 56, minHeight: "100dvh", display: "flex", alignItems: "center" }}>
+          <div style={{ maxWidth: 1100, margin: "0 auto", padding: "80px 28px" }}>
 
-          {/* Aurora blobs */}
-          <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-            <div style={{ position: "absolute", top: "8%", left: "5%", width: 520, height: 520, borderRadius: "50%", background: "rgba(124,58,237,0.14)", filter: "blur(100px)", animation: "float-1 9s ease-in-out infinite" }} />
-            <div style={{ position: "absolute", top: "50%", right: "5%", width: 380, height: 380, borderRadius: "50%", background: "rgba(37,99,235,0.11)", filter: "blur(85px)", animation: "float-2 11s ease-in-out infinite" }} />
-            <div style={{ position: "absolute", bottom: "10%", left: "40%", width: 320, height: 320, borderRadius: "50%", background: "rgba(167,139,250,0.09)", filter: "blur(75px)", animation: "float-3 13s ease-in-out infinite" }} />
-          </div>
+            {/* eyebrow */}
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}
+              style={{ marginBottom: 24 }}>
+              <span style={{
+                display: "inline-flex", alignItems: "center", gap: 8,
+                fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase",
+                color: "var(--purple)", padding: "5px 12px",
+                borderRadius: 999, border: "1px solid var(--border)",
+                background: "var(--purple-light)",
+              }}>
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", display: "inline-block", animation: "pulse-g 2s ease-in-out infinite" }} />
+                Ao vivo · {(total / 1_000_000).toFixed(2)}M batalhas analisadas
+              </span>
+            </motion.div>
 
-          {/* Split layout */}
-          <div className="hero-split" style={{
-            position: "relative", zIndex: 1, width: "100%", maxWidth: 1100,
-            padding: "0 28px", display: "grid", gridTemplateColumns: "1fr 1fr",
-            gap: 56, alignItems: "center",
-          }}>
-            {/* Left: content */}
-            <div className="hero-content">
-              <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .55 }}>
-                <div style={{
-                  display: "inline-flex", alignItems: "center", gap: 8, padding: "5px 14px", borderRadius: 999,
-                  background: "rgba(124,58,237,0.16)", border: "1px solid rgba(124,58,237,0.3)",
-                  fontSize: 12, fontWeight: 600, color: "#a78bfa", marginBottom: 22,
-                }}>
-                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#a78bfa", display: "inline-block", animation: "pulse-dot 2s ease-in-out infinite" }} />
-                  Dados reais · Atualizado automaticamente
-                </div>
-              </motion.div>
+            {/* Split layout */}
+            <div className="hero-grid-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 64, alignItems: "center" }}>
 
-              <motion.h1 initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6, delay: .08 }}
-                style={{ fontSize: "clamp(2rem,4.2vw,3.4rem)", fontWeight: 800, lineHeight: 1.1, margin: "0 0 18px", letterSpacing: "-.03em" }}>
-                Data Science aplicada ao{" "}
-                <span style={{ background: "linear-gradient(135deg,#c4b5fd,#7c3aed,#6d28d9)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-                  Clash Royale
-                </span>
-              </motion.h1>
+              {/* Text side */}
+              <div className="hero-text">
+                <motion.h1
+                  initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, delay: .06 }}
+                  style={{
+                    fontSize: "clamp(2.2rem,4.5vw,3.6rem)", fontWeight: 800,
+                    lineHeight: 1.08, letterSpacing: "-.03em",
+                    margin: "0 0 20px", color: "var(--text-1)",
+                  }}>
+                  Meta intelligence<br />
+                  para{" "}
+                  <span style={{ color: "var(--purple)", display: "inline-block" }}>
+                    Clash Royale
+                  </span>
+                </motion.h1>
 
-              <motion.p initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .55, delay: .15 }}
-                style={{ fontSize: 15, color: "rgba(255,255,255,0.48)", lineHeight: 1.8, marginBottom: 34 }}>
-                Quais cartas dominam o meta hoje? Qual a melhor resposta para o Hog Rider?
-                Esse projeto responde com dados reais — não opiniões.
-              </motion.p>
+                <motion.p
+                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .45, delay: .14 }}
+                  style={{ fontSize: 16, lineHeight: 1.75, color: "var(--text-2)", margin: "0 0 32px", maxWidth: 460 }}>
+                  Quais cartas dominam o meta hoje? Qual a melhor resposta para o Hog Rider?
+                  Esse projeto responde com dados reais — não opiniões.
+                </motion.p>
 
-              {/* Stats */}
-              <motion.div className="hero-stats" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, delay: .22 }}
-                style={{ display: "flex", flexWrap: "wrap", gap: "16px 36px", marginBottom: 34 }}>
-                {[
-                  { label: "Batalhas analisadas", node: <><NumberTicker to={total / 1_000_000} suffix="M" decimals={2} /></> },
-                  { label: "Cartas rastreadas", node: <NumberTicker to={summary?.total_cards ?? 168} /> },
-                  { label: "Janela de dados", node: <span style={{ fontVariantNumeric: "tabular-nums" }}>30 dias</span> },
-                ].map(({ label, node }) => (
-                  <div key={label} style={{ textAlign: "left" }}>
-                    <p style={{ fontSize: "clamp(1.4rem,2.5vw,2.2rem)", fontWeight: 800, margin: 0, color: "#fff", letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums" }}>
-                      {node}
-                    </p>
-                    <p style={{ fontSize: 11, color: "rgba(255,255,255,0.32)", marginTop: 4, letterSpacing: ".03em" }}>{label}</p>
-                  </div>
-                ))}
-              </motion.div>
+                <motion.div className="hero-ctas"
+                  initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4, delay: .22 }}
+                  style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  <button onClick={() => nav("/dashboard")} className="lp-btn-primary">
+                    Explorar o Dashboard <ArrowRight size={15} />
+                  </button>
+                  <a href="https://api-production-c53d.up.railway.app/docs" target="_blank" rel="noopener noreferrer" className="lp-btn-ghost">
+                    <ExternalLink size={14} /> API Docs
+                  </a>
+                </motion.div>
+              </div>
 
-              {/* CTAs */}
-              <motion.div className="hero-ctas" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, delay: .3 }}
-                style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                <button onClick={() => nav("/dashboard")} className="cta-btn"
-                  style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 26px", borderRadius: 12, background: "linear-gradient(135deg,#7c3aed,#6d28d9)", color: "#fff", fontSize: 14, fontWeight: 700, border: "1px solid rgba(167,139,250,.25)", cursor: "pointer" }}>
-                  Explorar o Dashboard <ArrowRight size={15} />
-                </button>
-                <a href="https://api-production-c53d.up.railway.app/docs" target="_blank" rel="noopener noreferrer"
-                  style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 26px", borderRadius: 12, background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,.85)", fontSize: 14, fontWeight: 600, border: "1px solid rgba(255,255,255,0.1)", textDecoration: "none", transition: "background .15s" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.1)")}
-                  onMouseLeave={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}>
-                  <ExternalLink size={14} /> API Docs
-                </a>
-              </motion.div>
-            </div>
-
-            {/* Right: dashboard mockup */}
-            <div className="hero-mockup" style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
-              {topCards && topCards.length > 0 ? (
-                <DashboardMockup cards={topCards} totalBattles={total} />
-              ) : (
-                /* Skeleton while loading */
-                <div style={{ width: 320, height: 280, borderRadius: 20, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", animation: "pulse-dot 2s ease-in-out infinite" }} />
-              )}
+              {/* Mosaic side */}
+              <div className="hero-mosaic">
+                {topCards && topCards.length > 0
+                  ? <CardMosaic cards={topCards} />
+                  : (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <div key={i} style={{ height: 110, borderRadius: 14, background: "var(--surface-2)", border: "1px solid var(--border)", animation: "pulse-g 2s ease-in-out infinite", animationDelay: `${i * .1}s` }} />
+                      ))}
+                    </div>
+                  )
+                }
+              </div>
             </div>
           </div>
-
-          {/* Scroll cue */}
-          <motion.div style={{ position: "absolute", bottom: 28, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, color: "rgba(255,255,255,0.2)" }}
-            animate={{ y: [0, 7, 0] }} transition={{ repeat: Infinity, duration: 2.4, ease: "easeInOut" }}>
-            <span style={{ fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase" }}>scroll</span>
-            <ChevronDown size={14} />
-          </motion.div>
         </section>
 
-        {/* ── MARQUEE ── */}
+        {/* ── STATS STRIP ──────────────────────────────────────────── */}
+        <section style={{ background: "var(--text-1)", padding: "40px 28px" }}>
+          <div className="stats-grid" style={{ maxWidth: 900, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "24px 16px" }}>
+            {[
+              { label: "Batalhas analisadas", value: <NumberTicker to={total / 1_000_000} suffix="M" decimals={2} /> },
+              { label: "Cartas rastreadas", value: <NumberTicker to={summary?.total_cards ?? 168} /> },
+              { label: "Elixir médio (vitória)", value: <NumberTicker to={summary?.avg_elixir_winner ?? 3.74} decimals={2} /> },
+              { label: "Janela de dados", value: <span style={{ fontVariantNumeric: "tabular-nums" }}>30 dias</span> },
+            ].map(({ label, value }) => (
+              <div key={label} style={{ textAlign: "center" }}>
+                <p style={{ fontSize: "clamp(1.6rem,2.8vw,2.4rem)", fontWeight: 800, margin: 0, color: "#fff", letterSpacing: "-.025em" }}>
+                  {value}
+                </p>
+                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", marginTop: 6, letterSpacing: ".04em", textTransform: "uppercase" }}>
+                  {label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── MARQUEE ──────────────────────────────────────────────── */}
         {allCards && allCards.length > 0 && (
-          <section style={{ background: "#0b1221", padding: "22px 0 16px", borderTop: "1px solid rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <Marquee cards={row1} />
-              <Marquee cards={row2.length > 0 ? row2 : row1} reverse />
+          <section className="lp-section-alt" style={{ padding: "20px 0 14px", borderBottom: "1px solid var(--border)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <MarqueeStrip cards={row1} />
+              <MarqueeStrip cards={row2.length > 0 ? row2 : row1} reverse />
             </div>
-            <p style={{ textAlign: "center", fontSize: 11, color: "rgba(255,255,255,0.18)", marginTop: 12, letterSpacing: ".1em", textTransform: "uppercase" }}>
-              {summary?.total_cards ?? 168} cartas rastreadas em tempo real · passe o mouse para pausar
-            </p>
           </section>
         )}
 
-        {/* ── O QUE É CR ── */}
-        <section style={{ background: "#080f1c", padding: "88px 24px" }}>
+        {/* ── O QUE É CR ───────────────────────────────────────────── */}
+        <section className="lp-section-white" style={{ padding: "96px 28px" }}>
           <div style={{ maxWidth: 1020, margin: "0 auto" }}>
             <Reveal>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                <Shield size={14} style={{ color: "#a78bfa" }} />
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "#a78bfa" }}>Contexto do jogo</span>
+                <Shield size={13} style={{ color: "var(--purple)" }} />
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--purple)" }}>
+                  Contexto do jogo
+                </span>
               </div>
-              <h2 style={{ fontSize: "clamp(1.6rem,3vw,2.6rem)", fontWeight: 800, marginBottom: 44, letterSpacing: "-.025em" }}>
+              <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.025em", margin: "0 0 48px", color: "var(--text-1)" }}>
                 O que é Clash Royale?
               </h2>
             </Reveal>
 
-            <div className="cr-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 52, alignItems: "start" }}>
+            <div className="cr-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "start" }}>
               <Reveal delay={.05}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 16, fontSize: 15, color: "rgba(255,255,255,0.55)", lineHeight: 1.82 }}>
-                  <p><strong style={{ color: "#fff" }}>Clash Royale</strong> é um jogo mobile de estratégia em tempo real da Supercell com mais de <strong style={{ color: "#fff" }}>100 milhões de jogadores</strong>. É um dos games mobile mais competitivos do mundo.</p>
-                  <p>Cada partida dura <strong style={{ color: "#fff" }}>3 minutos</strong>. Dois jogadores montam um deck com <strong style={{ color: "#fff" }}>8 cartas</strong> de 168 disponíveis e tentam destruir a torre do adversário.</p>
-                  <p>Cada carta custa <strong style={{ color: "#a78bfa" }}>elixir</strong> — um recurso que regenera automaticamente. Gastar na hora certa e antecipar o deck do adversário é o que define um bom jogador.</p>
-                  <p>Com 168 cartas e combinações quase infinitas, analisar o "meta" é um problema genuíno de <strong style={{ color: "#fff" }}>Data Science</strong>. É isso que esse projeto resolve.</p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 16, fontSize: 15, color: "var(--text-2)", lineHeight: 1.82 }}>
+                  <p><strong style={{ color: "var(--text-1)", fontWeight: 700 }}>Clash Royale</strong> é um jogo mobile de estratégia em tempo real da Supercell com mais de <strong style={{ color: "var(--text-1)" }}>100 milhões de jogadores</strong>. É um dos games mobile mais competitivos do mundo.</p>
+                  <p>Cada partida dura <strong style={{ color: "var(--text-1)" }}>3 minutos</strong>. Dois jogadores montam um deck com <strong style={{ color: "var(--text-1)" }}>8 cartas</strong> de 168 disponíveis e tentam destruir a torre do adversário.</p>
+                  <p>Cada carta custa <strong style={{ color: "var(--purple)", fontWeight: 600 }}>elixir</strong> — um recurso que regenera automaticamente. Gastar na hora certa e antecipar o deck adversário é o que define o jogo.</p>
+                  <p>Com 168 cartas e combinações quase infinitas, analisar o "meta" é um problema genuíno de <strong style={{ color: "var(--text-1)" }}>Data Science</strong>. É isso que esse projeto resolve.</p>
                 </div>
               </Reveal>
 
-              {/* Live leaderboard */}
+              {/* Live top cards table */}
               <Reveal delay={.12}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#4ade80", display: "inline-block", animation: "pulse-dot 2s ease-in-out infinite" }} />
-                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "rgba(255,255,255,0.3)" }}>Top cartas por win rate — ao vivo</span>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", display: "inline-block", animation: "pulse-g 2s ease-in-out infinite" }} />
+                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--text-3)" }}>
+                      Top cartas por win rate — ao vivo
+                    </span>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     {(topCards ?? []).map((card, i) => (
-                      <div key={card.card_id} style={{
-                        display: "flex", alignItems: "center", gap: 11, padding: "9px 13px", borderRadius: 11,
-                        background: "rgba(255,255,255,0.035)", border: "1px solid rgba(255,255,255,0.06)", transition: "background .15s",
-                      }}
-                        onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
-                        onMouseLeave={e => (e.currentTarget.style.background = "rgba(255,255,255,0.035)")}>
-                        <span style={{ fontSize: 11, fontFamily: "monospace", color: "rgba(255,255,255,0.2)", width: 14, textAlign: "right", flexShrink: 0 }}>{i + 1}</span>
+                      <div key={card.card_id}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 12, padding: "10px 14px",
+                          borderRadius: 11, border: "1px solid var(--border)", background: "var(--surface)",
+                          transition: "border-color .15s, background .15s",
+                        }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-hi)"; (e.currentTarget as HTMLElement).style.background = "var(--surface-hover)"; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; (e.currentTarget as HTMLElement).style.background = "var(--surface)"; }}>
+                        <span style={{ fontSize: 11, fontFamily: "monospace", color: "var(--text-3)", width: 14, textAlign: "right", flexShrink: 0 }}>{i + 1}</span>
                         <img src={card.icon_url} alt={card.card_name} width={34} height={34}
-                          style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,.5))", flexShrink: 0 }} />
+                          style={{ filter: "drop-shadow(0 2px 5px rgba(0,0,0,.18))", flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: "#fff" }}>{card.card_name}</span>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: "#4ade80", marginLeft: 8, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-1)" }}>{card.card_name}</span>
+                            <span style={{ fontSize: 13, fontWeight: 700, color: "#059669", marginLeft: 8, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
                               {(card.win_rate * 100).toFixed(1)}%
                             </span>
                           </div>
-                          <div style={{ marginTop: 4, height: 3, borderRadius: 99, background: "rgba(255,255,255,0.06)" }}>
+                          <div style={{ marginTop: 5, height: 3, borderRadius: 99, background: "var(--border)" }}>
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${Math.max(0, Math.min(100, (card.win_rate - .45) / .15 * 100))}%` }}
-                              transition={{ duration: .9, delay: i * .07, ease: "easeOut" }}
-                              style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#4ade80,#22c55e)" }} />
+                              transition={{ duration: .8, delay: i * .06, ease: "easeOut" }}
+                              style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#059669,#10b981)" }} />
                           </div>
                         </div>
-                        <div style={{ width: 24, height: 24, borderRadius: 7, flexShrink: 0, background: ELIXIR_COLOR[card.elixir] ?? "#7c3aed", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: "#fff" }}>
+                        <div style={{
+                          width: 22, height: 22, borderRadius: 6, flexShrink: 0,
+                          background: ELIXIR_COLOR[card.elixir] ?? "var(--purple)",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          fontSize: 10, fontWeight: 800, color: "#fff",
+                        }}>
                           {card.elixir}
                         </div>
                       </div>
                     ))}
                   </div>
-                  <p style={{ fontSize: 11, marginTop: 9, color: "rgba(255,255,255,0.18)" }}>
+                  <p style={{ fontSize: 11, marginTop: 10, color: "var(--text-3)" }}>
                     {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas · Wilson CI aplicado` : "carregando..."}
                   </p>
                 </div>
@@ -538,163 +461,195 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── FEATURES ── */}
-        <section style={{ background: "#060b16", padding: "88px 24px" }}>
+        {/* ── FEATURES ─────────────────────────────────────────────── */}
+        <section className="lp-section-alt" style={{ padding: "96px 28px" }}>
           <div style={{ maxWidth: 1020, margin: "0 auto" }}>
             <Reveal>
-              <div style={{ textAlign: "center", marginBottom: 52 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 10 }}>
-                  <Database size={14} style={{ color: "#a78bfa" }} />
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "#a78bfa" }}>Funcionalidades</span>
+              <div style={{ marginBottom: 52 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                  <Database size={13} style={{ color: "var(--purple)" }} />
+                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--purple)" }}>Funcionalidades</span>
                 </div>
-                <h2 style={{ fontSize: "clamp(1.6rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.025em" }}>O que você encontra aqui</h2>
-                <p style={{ fontSize: 15, color: "rgba(255,255,255,0.38)", marginTop: 8 }}>14 páginas de análise com dados reais</p>
+                <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.025em", margin: "0 0 8px", color: "var(--text-1)" }}>
+                  O que você encontra aqui
+                </h2>
+                <p style={{ fontSize: 15, color: "var(--text-2)", margin: 0 }}>14 páginas de análise com dados reais</p>
               </div>
             </Reveal>
 
-            <div className="feat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(290px,1fr))", gap: 10 }}>
+            <div className="feat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
               {[
-                { icon: BarChart2, c: "#7c3aed", t: "Card Meta", d: "Win rate e popularidade das 168 cartas com Wilson Confidence Interval — ranking estatisticamente robusto por faixa de troféus." },
-                { icon: Swords, c: "#2563eb", t: "Matchup Matrix", d: "Confrontos diretos: carta A vence carta B em X% das vezes. Calculado sobre milhões de batalhas reais." },
-                { icon: Star, c: "#d97706", t: "Tier List", d: "Classificação S/A/B/C/D por win rate estatístico. Filtre por arena ou faixa de troféus." },
-                { icon: TrendingUp, c: "#059669", t: "Card Trending", d: "Risers e fallers — cartas que subiram ou caíram no meta nas últimas 24h com delta de win rate." },
-                { icon: Users, c: "#dc2626", t: "Perfil de Jogador", d: "Busca qualquer jogador pelo #TAG: deck atual, coleção completa, histórico e arquétipo (Ciclo/Beatdown/Controle)." },
-                { icon: Zap, c: "#8b5cf6", t: "Deck Recommender", d: "Dado o nível das suas cartas, qual deck você pode jogar no meta atual? Recomendação baseada em dados." },
-                { icon: Trophy, c: "#d97706", t: "Path of Legends", d: "Dados do ladder competitivo de alto nível — análise do meta dos melhores jogadores do mundo." },
-                { icon: Shield, c: "#2563eb", t: "Card Counters", d: "Qual é a melhor resposta para cada carta? Counters calculados por win rate em confronto direto." },
-                { icon: Database, c: "#059669", t: "15+ Hipóteses", d: "Elixir vs vitória, arquétipos por faixa, vantagem de nível, diversidade do meta, ciclo rápido e mais." },
-              ].map(({ icon: Icon, c, t, d }, i) => (
+                { icon: BarChart2, c: "var(--purple)", bg: "var(--purple-light)", t: "Card Meta", d: "Win rate e popularidade das 168 cartas com Wilson CI — ranking robusto por faixa de troféus." },
+                { icon: Swords, c: "var(--blue)", bg: "var(--blue-light)", t: "Matchup Matrix", d: "Carta A vence carta B em X% das vezes. Calculado sobre milhões de batalhas reais." },
+                { icon: Star, c: "var(--gold)", bg: "var(--gold-light)", t: "Tier List", d: "Classificação S/A/B/C/D por win rate. Filtre por arena ou faixa de troféus." },
+                { icon: TrendingUp, c: "var(--green)", bg: "var(--green-light)", t: "Card Trending", d: "Risers e fallers — cartas que subiram ou caíram no meta nas últimas 24h." },
+                { icon: Users, c: "var(--red)", bg: "var(--red-light)", t: "Perfil de Jogador", d: "Busca por #TAG: deck atual, coleção completa e arquétipo (Ciclo/Beatdown/Controle)." },
+                { icon: Zap, c: "var(--purple)", bg: "var(--purple-light)", t: "Deck Recommender", d: "Dado o nível das suas cartas, qual deck jogar no meta atual? Baseado em dados." },
+                { icon: Trophy, c: "var(--gold)", bg: "var(--gold-light)", t: "Path of Legends", d: "Análise do ladder competitivo — meta dos melhores jogadores do mundo." },
+                { icon: Shield, c: "var(--blue)", bg: "var(--blue-light)", t: "Card Counters", d: "Melhor resposta para cada carta, calculada por win rate em confronto direto." },
+                { icon: Database, c: "var(--green)", bg: "var(--green-light)", t: "15+ Hipóteses", d: "Elixir vs vitória, arquétipos, vantagem de nível, diversidade e ciclo rápido." },
+              ].map(({ icon: Icon, c, bg, t, d }, i) => (
                 <Reveal key={t} delay={i * .04}>
-                  <SpotlightCard style={{ padding: 20, borderRadius: 14, background: "rgba(255,255,255,0.028)", border: "1px solid rgba(255,255,255,0.07)", height: "100%" }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 10, background: `${c}18`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
+                  <div className="feat-card">
+                    <div style={{ width: 36, height: 36, borderRadius: 10, background: bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
                       <Icon size={16} style={{ color: c }} />
                     </div>
-                    <h3 style={{ fontSize: 14, fontWeight: 700, color: "#fff", marginBottom: 6 }}>{t}</h3>
-                    <p style={{ fontSize: 13, color: "rgba(255,255,255,0.42)", lineHeight: 1.68 }}>{d}</p>
-                  </SpotlightCard>
+                    <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text-1)", margin: "0 0 6px" }}>{t}</h3>
+                    <p style={{ fontSize: 13, color: "var(--text-2)", lineHeight: 1.65, margin: 0 }}>{d}</p>
+                  </div>
                 </Reveal>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ── TECH ── */}
-        <section style={{ background: "#080f1c", padding: "88px 24px" }}>
+        {/* ── TECH ─────────────────────────────────────────────────── */}
+        <section className="lp-section-white" style={{ padding: "96px 28px" }}>
           <div style={{ maxWidth: 900, margin: "0 auto" }}>
             <Reveal>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                <Zap size={14} style={{ color: "#a78bfa" }} />
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "#a78bfa" }}>Engenharia</span>
+                <Zap size={13} style={{ color: "var(--purple)" }} />
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--purple)" }}>Engenharia</span>
               </div>
-              <h2 style={{ fontSize: "clamp(1.6rem,3vw,2.6rem)", fontWeight: 800, marginBottom: 6, letterSpacing: "-.025em" }}>
+              <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.025em", margin: "0 0 8px", color: "var(--text-1)" }}>
                 Construído de ponta a ponta
               </h2>
-              <p style={{ fontSize: 15, color: "rgba(255,255,255,0.38)", marginBottom: 40 }}>
+              <p style={{ fontSize: 15, color: "var(--text-2)", margin: "0 0 48px" }}>
                 Backend, frontend, pipeline e infra — por uma pessoa só.
               </p>
             </Reveal>
 
-            <Reveal delay={.08}>
-              <div style={{ fontFamily: "monospace", fontSize: 13, lineHeight: 2.3, background: "rgba(0,0,0,0.38)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "24px 28px", marginBottom: 24 }}>
-                {[
-                  { dot: "#f59e0b", label: "Supercell API", detail: "→  dados oficiais de batalhas (IP fixo no Railway)" },
-                  { dot: "#a78bfa", label: "Crawler BFS (Python)", detail: "→  busca em largura pelo grafo social de jogadores" },
-                  { dot: "#38bdf8", label: "PostgreSQL (Railway)", detail: "→  3.26M+ batalhas indexadas por tempo e troféus" },
-                  { dot: "#34d399", label: "FastAPI + SQLAlchemy", detail: "→  30+ endpoints REST, analytics via SQL puro" },
-                  { dot: "#fb923c", label: "React + TanStack Query", detail: "→  SPA com cache inteligente e dark/light mode" },
-                  { dot: "#a78bfa", label: "Vercel CDN", detail: "→  deploy automático via push no GitHub" },
-                ].map(({ dot, label, detail }, i, arr) => (
-                  <div key={label} style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 10, flexShrink: 0 }}>
-                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: dot }} />
-                      {i < arr.length - 1 && <div style={{ width: 1, height: 28, background: "rgba(255,255,255,0.08)", marginTop: 2 }} />}
-                    </div>
-                    <div>
-                      <span style={{ color: "#fff", fontWeight: 600 }}>{label}</span>
-                      <span style={{ color: "rgba(255,255,255,0.32)" }}> {detail}</span>
-                    </div>
+            <div className="tech-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40 }}>
+              {/* Pipeline */}
+              <Reveal delay={.05}>
+                <div style={{ border: "1px solid var(--border)", borderRadius: 16, overflow: "hidden" }}>
+                  <div style={{ padding: "14px 20px", borderBottom: "1px solid var(--border)", background: "var(--surface-2)" }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-2)", fontFamily: "monospace" }}>pipeline.py</span>
                   </div>
-                ))}
-              </div>
-            </Reveal>
+                  <div style={{ padding: "8px 0" }}>
+                    {[
+                      { dot: "#f59e0b", label: "Supercell API", detail: "dados oficiais de batalhas" },
+                      { dot: "var(--purple)", label: "Crawler BFS", detail: "grafo social de jogadores" },
+                      { dot: "#38bdf8", label: "PostgreSQL", detail: "3.26M+ batalhas indexadas" },
+                      { dot: "#34d399", label: "FastAPI", detail: "30+ endpoints REST" },
+                      { dot: "#fb923c", label: "React + TanStack", detail: "SPA com cache inteligente" },
+                      { dot: "var(--purple)", label: "Vercel", detail: "deploy via push no GitHub" },
+                    ].map(({ dot, label, detail }, i, arr) => (
+                      <div key={label} className="tech-row" style={{ padding: "12px 20px", margin: 0 }}>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 3, flexShrink: 0 }}>
+                          <div style={{ width: 8, height: 8, borderRadius: "50%", background: dot, flexShrink: 0 }} />
+                          {i < arr.length - 1 && <div style={{ width: 1, height: 18, background: "var(--border)", marginTop: 3 }} />}
+                        </div>
+                        <div>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-1)" }}>{label}</span>
+                          <span style={{ fontSize: 13, color: "var(--text-3)", marginLeft: 6 }}>→ {detail}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </Reveal>
 
-            <div className="tech-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 10 }}>
-              {[
-                { icon: BarChart2, c: "#7c3aed", t: "Wilson CI", d: "Ranking estatístico robusto para amostras pequenas" },
-                { icon: Database, c: "#2563eb", t: "SQL puro", d: "Window functions e CTEs — sem pandas em produção" },
-                { icon: Zap, c: "#d97706", t: "Cache no startup", d: "Queries pré-computadas, refresh automático a cada 2h" },
-                { icon: CircleDollarSign, c: "#059669", t: "~$5/mês de infra", d: "Railway Hobby + Vercel free — sem overhead" },
-              ].map(({ icon: Icon, c, t, d }, i) => (
-                <Reveal key={t} delay={i * .06}>
-                  <SpotlightCard style={{ padding: 18, borderRadius: 14, background: "rgba(255,255,255,0.028)", border: "1px solid rgba(255,255,255,0.07)", height: "100%" }}>
-                    <div style={{ width: 32, height: 32, borderRadius: 9, background: `${c}18`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10 }}>
-                      <Icon size={14} style={{ color: c }} />
+              {/* Tech highlights */}
+              <Reveal delay={.1}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {[
+                    { icon: BarChart2, c: "var(--purple)", t: "Wilson CI", d: "Ranking estatístico robusto — corrige viés de amostras pequenas e grandes." },
+                    { icon: Database, c: "var(--blue)", t: "SQL puro", d: "Window functions, CTEs e particionamento — sem pandas em produção." },
+                    { icon: Zap, c: "var(--gold)", t: "Cache no startup", d: "Queries pré-computadas, refresh automático a cada 2h para latência < 50ms." },
+                    { icon: CircleDollarSign, c: "var(--green)", t: "~$5/mês de infra", d: "Railway Pro + Vercel Free. Infra completa dentro dos limites do plano gratuito." },
+                  ].map(({ icon: Icon, c, t, d }) => (
+                    <div key={t} className="feat-card" style={{ padding: "16px 18px" }}>
+                      <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+                        <div style={{ width: 32, height: 32, borderRadius: 9, background: "var(--surface-2)", border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                          <Icon size={15} style={{ color: c }} />
+                        </div>
+                        <div>
+                          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)", margin: "0 0 3px" }}>{t}</p>
+                          <p style={{ fontSize: 12, color: "var(--text-2)", margin: 0, lineHeight: 1.55 }}>{d}</p>
+                        </div>
+                      </div>
                     </div>
-                    <p style={{ fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 4 }}>{t}</p>
-                    <p style={{ fontSize: 12, color: "rgba(255,255,255,0.38)", lineHeight: 1.6 }}>{d}</p>
-                  </SpotlightCard>
-                </Reveal>
-              ))}
+                  ))}
+                </div>
+              </Reveal>
             </div>
           </div>
         </section>
 
-        {/* ── AUTHOR ── */}
-        <section style={{ background: "#060b16", padding: "88px 24px" }}>
-          <div style={{ maxWidth: 520, margin: "0 auto", textAlign: "center" }}>
+        {/* ── AUTHOR + CTA ─────────────────────────────────────────── */}
+        <section style={{ background: "var(--text-1)", padding: "96px 28px" }}>
+          <div style={{ maxWidth: 600, margin: "0 auto", textAlign: "center" }}>
             <Reveal>
-              <div style={{ width: 60, height: 60, borderRadius: 18, background: "linear-gradient(135deg,#7c3aed,#2563eb)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 800, color: "#fff", margin: "0 auto 18px", letterSpacing: "-.01em" }}>
-                GJ
-              </div>
-              <h2 style={{ fontSize: "clamp(1.4rem,2.5vw,2rem)", fontWeight: 800, marginBottom: 10, letterSpacing: "-.02em" }}>
+              <div style={{
+                width: 64, height: 64, borderRadius: 20,
+                background: "linear-gradient(135deg,var(--purple),#2563eb)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 22, fontWeight: 800, color: "#fff", margin: "0 auto 20px",
+                letterSpacing: "-.01em",
+              }}>GJ</div>
+
+              <h2 style={{ fontSize: "clamp(1.5rem,2.5vw,2.2rem)", fontWeight: 800, letterSpacing: "-.025em", margin: "0 0 12px", color: "#fff" }}>
                 Gleidison Jr
               </h2>
-              <p style={{ fontSize: 15, color: "rgba(255,255,255,0.48)", lineHeight: 1.8, marginBottom: 28, maxWidth: 420, margin: "0 auto 28px" }}>
+              <p style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(255,255,255,0.52)", margin: "0 auto 32px", maxWidth: 440 }}>
                 Desenvolvedor apaixonado por Data Science e engenharia de software.
                 Royale Analytics foi construído do zero para demonstrar habilidades em
                 pipeline de dados, APIs RESTful e visualização — com um problema real.
               </p>
-              <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
+
+              <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginBottom: 48 }}>
                 {[
                   { href: "https://www.linkedin.com/in/gleidisonjr/", bg: "#0a66c2", icon: <IconLinkedin size={15} />, label: "LinkedIn" },
-                  { href: "https://github.com/Gleidisonjr", bg: "rgba(255,255,255,0.08)", icon: <IconGithub size={15} />, label: "GitHub" },
-                  { href: "https://github.com/Gleidisonjr/royale-analytics", bg: "rgba(255,255,255,0.08)", icon: <ExternalLink size={14} />, label: "Código-fonte" },
+                  { href: "https://github.com/Gleidisonjr", bg: "rgba(255,255,255,0.1)", icon: <IconGithub size={15} />, label: "GitHub" },
+                  { href: "https://github.com/Gleidisonjr/royale-analytics", bg: "rgba(255,255,255,0.1)", icon: <ExternalLink size={14} />, label: "Código-fonte" },
                 ].map(({ href, bg, icon, label }) => (
                   <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 20px", borderRadius: 10, background: bg, color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none", border: "1px solid rgba(255,255,255,0.1)", transition: "opacity .15s" }}
-                    onMouseEnter={e => (e.currentTarget.style.opacity = ".8")}
+                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 20px", borderRadius: 10, background: bg, color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none", border: "1px solid rgba(255,255,255,0.12)", transition: "opacity .15s" }}
+                    onMouseEnter={e => (e.currentTarget.style.opacity = ".75")}
                     onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
                     {icon} {label}
                   </a>
                 ))}
               </div>
+
+              {/* CTA final */}
+              <div style={{ paddingTop: 40, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+                <h3 style={{ fontSize: "clamp(1.2rem,2vw,1.7rem)", fontWeight: 800, letterSpacing: "-.02em", margin: "0 0 8px", color: "#fff" }}>
+                  Pronto para explorar os dados?
+                </h3>
+                <p style={{ fontSize: 14, color: "rgba(255,255,255,0.45)", margin: "0 0 24px" }}>
+                  {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas reais.` : "3.26M+ batalhas reais."} Sem conta. Sem cadastro.
+                </p>
+                <button onClick={() => nav("/dashboard")}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 28px", borderRadius: 12, background: "#fff", color: "var(--text-1)", fontSize: 15, fontWeight: 700, border: "none", cursor: "pointer", transition: "opacity .15s" }}
+                  onMouseEnter={e => (e.currentTarget.style.opacity = ".88")}
+                  onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
+                  Abrir o Dashboard <ArrowRight size={16} />
+                </button>
+              </div>
             </Reveal>
           </div>
         </section>
 
-        {/* ── CTA FINAL ── */}
-        <section style={{ background: "linear-gradient(135deg,#3b0764 0%,#1e3a8a 100%)", padding: "72px 24px", textAlign: "center" }}>
-          <Reveal>
-            <h2 style={{ fontSize: "clamp(1.4rem,2.5vw,2rem)", fontWeight: 800, marginBottom: 8, letterSpacing: "-.02em" }}>
-              Pronto para explorar os dados?
-            </h2>
-            <p style={{ fontSize: 15, color: "rgba(255,255,255,0.6)", marginBottom: 28 }}>
-              {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas reais.` : "3.26M+ batalhas reais."} Sem conta. Sem cadastro.
-            </p>
-            <button onClick={() => nav("/dashboard")} className="cta-btn"
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 28px", borderRadius: 12, background: "#fff", color: "#3b0764", fontSize: 15, fontWeight: 700, border: "1px solid rgba(255,255,255,0.3)", cursor: "pointer" }}>
-              Abrir o Dashboard <ArrowRight size={16} />
-            </button>
-          </Reveal>
-        </section>
-
-        {/* ── FOOTER ── */}
-        <footer style={{ background: "#030710", padding: "14px 24px", textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.18)" }}>
-          Royale Analytics · Dados via API oficial Supercell · Not affiliated with Supercell ·{" "}
-          <a href="https://github.com/Gleidisonjr/royale-analytics" target="_blank" rel="noopener noreferrer"
-            style={{ color: "rgba(255,255,255,0.28)", textDecoration: "none" }}>
-            Ver código no GitHub
-          </a>
+        {/* ── FOOTER ───────────────────────────────────────────────── */}
+        <footer style={{ background: "var(--bg)", padding: "16px 28px", borderTop: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+          <span style={{ fontSize: 12, color: "var(--text-3)" }}>
+            Royale Analytics · Not affiliated with Supercell
+          </span>
+          <div style={{ display: "flex", gap: 16 }}>
+            {[
+              { href: "https://github.com/Gleidisonjr/royale-analytics", label: "Código-fonte" },
+              { href: "https://api-production-c53d.up.railway.app/docs", label: "API Docs" },
+            ].map(({ href, label }) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer"
+                style={{ fontSize: 12, color: "var(--text-3)", textDecoration: "none", transition: "color .15s" }}
+                onMouseEnter={e => (e.currentTarget.style.color = "var(--text-1)")}
+                onMouseLeave={e => (e.currentTarget.style.color = "var(--text-3)")}>
+                {label}
+              </a>
+            ))}
+          </div>
         </footer>
       </div>
     </>
