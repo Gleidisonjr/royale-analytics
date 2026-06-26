@@ -10,12 +10,12 @@ interface Props {
   className?: string;
 }
 
-const ACCENT: Record<string, { text: string; border: string; bg: string }> = {
-  blue:   { text: "var(--blue)",   border: "var(--blue)",   bg: "var(--blue-light)"   },
-  gold:   { text: "var(--gold)",   border: "var(--gold)",   bg: "var(--gold-light)"   },
-  green:  { text: "var(--green)",  border: "var(--green)",  bg: "var(--green-light)"  },
-  red:    { text: "var(--red)",    border: "var(--red)",    bg: "var(--red-light)"    },
-  purple: { text: "var(--purple)", border: "var(--purple)", bg: "var(--purple-light)" },
+const ACCENT: Record<string, { color: string; bg: string }> = {
+  blue:   { color: "var(--blue)",   bg: "var(--blue-light)"   },
+  gold:   { color: "var(--gold)",   bg: "var(--gold-light)"   },
+  green:  { color: "var(--green)",  bg: "var(--green-light)"  },
+  red:    { color: "var(--red)",    bg: "var(--red-light)"    },
+  purple: { color: "var(--purple)", bg: "var(--purple-light)" },
 };
 
 function useCountUp(target: number, duration = 700): number {
@@ -39,7 +39,7 @@ function useCountUp(target: number, duration = 700): number {
 }
 
 export function StatCard({ label, value, sub, accent = "purple", trend, className = "" }: Props) {
-  const colors = ACCENT[accent];
+  const { color, bg } = ACCENT[accent];
 
   const numeric = typeof value === "number"
     ? value
@@ -52,33 +52,63 @@ export function StatCard({ label, value, sub, accent = "purple", trend, classNam
 
   return (
     <div
-      className={cn("card-sm flex flex-col gap-1.5 group", className)}
-      style={{ borderTop: `2px solid ${colors.border}` }}
+      className={cn("card-sm flex flex-col gap-2", className)}
+      style={{ position: "relative", overflow: "hidden" }}
     >
-      <span className="text-[10px] font-semibold uppercase" style={{ color: "var(--text-3)", letterSpacing: ".12em", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace" }}>
+      {/* accent stripe */}
+      <div style={{
+        position: "absolute", top: 0, left: 0, right: 0,
+        height: 2, background: color,
+        borderRadius: "4px 4px 0 0",
+      }} />
+
+      <span style={{
+        fontSize: 9, fontWeight: 700,
+        letterSpacing: ".16em", textTransform: "uppercase",
+        color: "var(--text-3)",
+        fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace",
+        marginTop: 6,
+      }}>
         {label}
       </span>
 
-      <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-bold tabular-nums leading-none" style={{ color: colors.text, fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{
+          fontSize: "1.9rem", fontWeight: 800, lineHeight: 1,
+          color, fontVariantNumeric: "tabular-nums",
+          fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace",
+          letterSpacing: "-.03em",
+        }}>
           {displayValue}
         </span>
       </div>
 
       {trend && (
-        <span
-          className="text-[11px] font-semibold"
-          style={{ color: trend.value >= 0 ? "var(--green)" : "var(--red)" }}
-        >
+        <span style={{
+          fontSize: 11, fontWeight: 600,
+          color: trend.value >= 0 ? "var(--green)" : "var(--red)",
+          fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace",
+        }}>
           {trend.value >= 0 ? "+" : ""}{trend.value}% {trend.label}
         </span>
       )}
 
       {sub && (
-        <span className="text-[12px] leading-tight" style={{ color: "var(--text-3)" }}>
+        <span style={{
+          fontSize: 11, lineHeight: 1.4, color: "var(--text-3)",
+          fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace",
+        }}>
           {sub}
         </span>
       )}
+
+      {/* background tint */}
+      <div style={{
+        position: "absolute", bottom: 0, right: 0,
+        width: 48, height: 48, borderRadius: "50%",
+        background: bg, opacity: .5, pointerEvents: "none",
+        transform: "translate(30%, 30%)",
+      }} />
     </div>
   );
 }

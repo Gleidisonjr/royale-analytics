@@ -3,14 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useInView, animate } from "framer-motion";
 import {
-  ArrowRight, ExternalLink, Moon, Sun,
-  Swords, Database, TrendingUp, Users, Zap, Shield,
+  ArrowRight, ExternalLink, Moon, Sun, Swords,
+  Database, TrendingUp, Users, Zap, Shield,
   Star, Trophy, BarChart2, CircleDollarSign,
 } from "lucide-react";
 import { metaApi } from "../lib/api";
 import type { CardStat } from "../lib/api";
 
-/* ─── SVG ──────────────────────────────────────────────────────── */
 function IconGithub({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -18,6 +17,7 @@ function IconGithub({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+
 function IconLinkedin({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -26,7 +26,6 @@ function IconLinkedin({ size = 16 }: { size?: number }) {
   );
 }
 
-/* ─── NumberTicker ────────────────────────────────────────────── */
 function NumberTicker({ to, suffix = "", decimals = 0 }: { to: number; suffix?: string; decimals?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
@@ -41,56 +40,51 @@ function NumberTicker({ to, suffix = "", decimals = 0 }: { to: number; suffix?: 
   return <span ref={ref} style={{ fontVariantNumeric: "tabular-nums" }}>0{suffix}</span>;
 }
 
-/* ─── Reveal ──────────────────────────────────────────────────── */
-function Reveal({ children, delay = 0, y = 20 }: { children: React.ReactNode; delay?: number; y?: number }) {
+function Reveal({ children, delay = 0, y = 28 }: { children: React.ReactNode; delay?: number; y?: number }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-50px" });
   return (
     <motion.div ref={ref}
       initial={{ opacity: 0, y }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: .45, ease: "easeOut", delay }}>
+      transition={{ duration: .65, ease: [0.16, 1, 0.3, 1], delay }}>
       {children}
     </motion.div>
   );
 }
 
-/* ─── CardMosaic — grade de cartas reais ──────────────────────── */
 function CardMosaic({ cards }: { cards: CardStat[] }) {
   const shown = cards.slice(0, 6);
-  const rots = [-1.8, 1.2, -1.0, 1.5, -0.8, 1.8];
+  const rots = [-1.5, 1.0, -0.8, 1.3, -0.6, 1.5];
   const [hovered, setHovered] = useState<number | null>(null);
-
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
       {shown.map((card, i) => (
         <motion.div
           key={card.card_id}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: .5, delay: .15 + i * .07 }}
+          transition={{ duration: .5, delay: .1 + i * .07 }}
           onMouseEnter={() => setHovered(i)}
           onMouseLeave={() => setHovered(null)}
           style={{
-            background: "var(--surface)",
-            border: "1px solid var(--border)",
-            borderRadius: 14,
+            background: "var(--lp-white)",
+            border: "1px solid var(--lp-border)",
+            borderRadius: 12,
             padding: "16px 12px 12px",
             display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
             transform: hovered === i ? "rotate(0deg) translateY(-4px) scale(1.04)" : `rotate(${rots[i]}deg)`,
-            transition: "transform .25s ease, box-shadow .25s ease, border-color .2s",
-            boxShadow: hovered === i
-              ? "0 12px 32px rgba(0,0,0,0.12), 0 0 0 2px var(--purple)"
-              : "0 2px 8px rgba(0,0,0,0.06)",
+            transition: "transform .25s ease, box-shadow .25s ease",
+            boxShadow: hovered === i ? "0 8px 24px rgba(0,0,0,.1)" : "0 1px 4px rgba(0,0,0,.04)",
             cursor: "default",
           }}>
           <img src={card.icon_url} alt={card.card_name} width={52} height={52}
-            style={{ filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.18))", flexShrink: 0 }} />
+            style={{ filter: "drop-shadow(0 3px 8px rgba(0,0,0,.18))", flexShrink: 0 }} />
           <div style={{ textAlign: "center" }}>
-            <p style={{ fontSize: 11, fontWeight: 600, color: "var(--text-1)", margin: 0, lineHeight: 1.2 }}>
+            <p style={{ fontSize: 11, fontWeight: 600, color: "var(--lp-ink)", margin: 0, lineHeight: 1.2 }}>
               {card.card_name}
             </p>
-            <p style={{ fontSize: 12, fontWeight: 700, color: "#059669", margin: "4px 0 0", fontVariantNumeric: "tabular-nums" }}>
+            <p style={{ fontSize: 12, fontWeight: 700, color: "#059669", margin: "4px 0 0", fontVariantNumeric: "tabular-nums", fontFamily: "var(--lp-mono)" }}>
               {(card.win_rate * 100).toFixed(1)}%
             </p>
           </div>
@@ -100,11 +94,10 @@ function CardMosaic({ cards }: { cards: CardStat[] }) {
   );
 }
 
-/* ─── Marquee cards ───────────────────────────────────────────── */
 function MarqueeStrip({ cards, reverse = false }: { cards: CardStat[]; reverse?: boolean }) {
   const items = [...cards, ...cards, ...cards];
   return (
-    <div className="mq-row" style={{ overflow: "hidden", WebkitMaskImage: "linear-gradient(to right,transparent,black 10%,black 90%,transparent)" }}>
+    <div className="mq-row" style={{ overflow: "hidden", WebkitMaskImage: "linear-gradient(to right,transparent,black 8%,black 92%,transparent)" }}>
       <div style={{
         display: "flex", gap: 6, width: "max-content",
         animation: `${reverse ? "mq-r" : "mq-l"} 40s linear infinite`,
@@ -113,12 +106,12 @@ function MarqueeStrip({ cards, reverse = false }: { cards: CardStat[]; reverse?:
           <div key={i} style={{
             display: "flex", alignItems: "center", gap: 7,
             padding: "6px 12px 6px 8px",
-            borderRadius: 10, border: "1px solid var(--border)",
-            background: "var(--surface)", flexShrink: 0,
-            fontSize: 12, fontWeight: 500, color: "var(--text-2)",
+            borderRadius: 8, border: "1px solid var(--lp-border)",
+            background: "var(--lp-white)", flexShrink: 0,
+            fontSize: 12, fontWeight: 500, color: "var(--lp-muted)",
           }}>
-            <img src={c.icon_url} alt="" width={24} height={24}
-              style={{ filter: "drop-shadow(0 1px 4px rgba(0,0,0,0.15))" }} draggable={false} />
+            <img src={c.icon_url} alt="" width={22} height={22}
+              style={{ filter: "drop-shadow(0 1px 3px rgba(0,0,0,.12))" }} draggable={false} />
             {c.card_name}
           </div>
         ))}
@@ -127,7 +120,23 @@ function MarqueeStrip({ cards, reverse = false }: { cards: CardStat[]; reverse?:
   );
 }
 
-/* ─── LandingPage ─────────────────────────────────────────────── */
+const FEATURES = [
+  { icon: BarChart2, c: "#346538", bg: "#EDF3EC", t: "Card Meta",        d: "Win rate e popularidade das 168 cartas com Wilson CI. Ranking robusto por faixa de troféus." },
+  { icon: Swords,   c: "#1F6C9F", bg: "#E1F3FE", t: "Matchup Matrix",   d: "Carta A vence carta B em X% das vezes. Calculado sobre milhões de batalhas reais." },
+  { icon: Star,     c: "#956400", bg: "#FBF3DB", t: "Tier List",         d: "Classificação S/A/B/C/D por win rate. Filtre por arena ou faixa de troféus." },
+  { icon: TrendingUp,c:"#346538", bg: "#EDF3EC", t: "Card Trending",     d: "Risers e fallers: cartas que subiram ou caíram no meta nas últimas 24h." },
+  { icon: Users,    c: "#9F2F2D", bg: "#FDEBEC", t: "Perfil de Jogador", d: "Busca por #TAG: deck atual, coleção e arquétipo (Ciclo/Beatdown/Controle)." },
+  { icon: Zap,      c: "#1F6C9F", bg: "#E1F3FE", t: "Deck Recommender",  d: "Dado o nível das suas cartas, qual deck jogar no meta atual? Baseado em dados." },
+  { icon: Trophy,   c: "#956400", bg: "#FBF3DB", t: "Path of Legends",   d: "Análise do ladder competitivo. Meta dos melhores jogadores do mundo." },
+  { icon: Shield,   c: "#9F2F2D", bg: "#FDEBEC", t: "Card Counters",     d: "Melhor resposta para cada carta, calculada por win rate em confronto direto." },
+  { icon: Database, c: "#346538", bg: "#EDF3EC", t: "15 Hipóteses",      d: "Elixir vs vitória, arquétipos, vantagem de nível, diversidade e ciclo rápido." },
+];
+
+const ELIXIR_COLOR: Record<number, string> = {
+  1: "#a855f7", 2: "#9333ea", 3: "#7c3aed", 4: "#6d28d9",
+  5: "#5b21b6", 6: "#4c1d95", 7: "#3b0764", 8: "#2e1065",
+};
+
 export function LandingPage() {
   const nav = useNavigate();
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
@@ -152,199 +161,223 @@ export function LandingPage() {
   const row1 = allCards?.slice(0, 25) ?? [];
   const row2 = allCards?.slice(25, 50) ?? [];
 
-  const ELIXIR_COLOR: Record<number, string> = {
-    1: "#a855f7", 2: "#9333ea", 3: "#7c3aed", 4: "#6d28d9",
-    5: "#5b21b6", 6: "#4c1d95", 7: "#3b0764", 8: "#2e1065",
-  };
+  const navBg = scrolled
+    ? dark ? "rgba(20,20,20,.94)" : "rgba(247,246,243,.94)"
+    : "transparent";
 
   return (
     <>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet" />
+
       <style>{`
+        /* ── LP Design tokens ──────────────────────────────────────── */
+        .lp {
+          --lp-bone:   #F7F6F3;
+          --lp-white:  #FFFFFF;
+          --lp-ink:    #111111;
+          --lp-ink2:   #333333;
+          --lp-muted:  #787774;
+          --lp-border: #EAEAEA;
+          --lp-serif:  'Playfair Display', Georgia, serif;
+          --lp-mono:   ui-monospace, 'SF Mono', Menlo, monospace;
+        }
+        .dark .lp {
+          --lp-bone:   #141414;
+          --lp-white:  #1C1C1C;
+          --lp-ink:    #EAEAEA;
+          --lp-ink2:   #BBBBBB;
+          --lp-muted:  #787774;
+          --lp-border: #2A2A2A;
+        }
+
+        /* ── Buttons ───────────────────────────────────────────────── */
+        .lp-btn {
+          display: inline-flex; align-items: center; gap: 8px;
+          padding: 12px 22px; border-radius: 5px;
+          font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+          cursor: pointer; text-decoration: none; border: none;
+          transition: opacity .15s, transform .1s;
+        }
+        .lp-btn:active { transform: scale(.98); }
+        .lp-btn-dark  { background: var(--lp-ink);  color: var(--lp-bone); }
+        .lp-btn-dark:hover  { opacity: .82; }
+        .lp-btn-ghost { background: transparent; color: var(--lp-ink); border: 1px solid var(--lp-border); }
+        .lp-btn-ghost:hover { border-color: var(--lp-ink2); }
+
+        /* ── Cards ─────────────────────────────────────────────────── */
+        .lp-card {
+          background: var(--lp-white);
+          border: 1px solid var(--lp-border);
+          border-radius: 12px;
+          padding: 28px;
+          height: 100%; box-sizing: border-box;
+          transition: box-shadow .2s;
+        }
+        .lp-card:hover { box-shadow: 0 2px 16px rgba(0,0,0,.06); }
+
+        /* ── Bento ─────────────────────────────────────────────────── */
+        .lp-bento {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 8px;
+        }
+        .lp-bento-hero { grid-column: 1 / 3; grid-row: 1 / 3; }
+
+        /* ── Eyebrow ───────────────────────────────────────────────── */
+        .lp-eyebrow {
+          display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+        }
+        .lp-rule { width: 20px; height: 1px; background: var(--lp-muted); opacity: .5; flex-shrink: 0; }
+        .lp-label {
+          font-size: 10px; font-weight: 700; letter-spacing: .16em;
+          text-transform: uppercase; color: var(--lp-muted);
+          font-family: var(--lp-mono);
+        }
+
+        /* ── Marquee ───────────────────────────────────────────────── */
         @keyframes mq-l { from{transform:translateX(0)} to{transform:translateX(-33.333%)} }
         @keyframes mq-r { from{transform:translateX(-33.333%)} to{transform:translateX(0)} }
         @keyframes pulse-g { 0%,100%{opacity:.4;transform:scale(1)} 50%{opacity:1;transform:scale(1.3)} }
-        .mq-row:hover div { animation-play-state:paused }
+        .mq-row:hover div { animation-play-state: paused }
 
-        .lp-section-alt { background:var(--surface-2) }
-        .lp-section-white { background:var(--bg) }
-
-        .feat-card {
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-radius: 14px;
-          padding: 20px;
-          transition: border-color .2s, box-shadow .2s, transform .2s;
-          height: 100%;
+        /* ── Pipeline ──────────────────────────────────────────────── */
+        .pipe-row {
+          display: flex; align-items: flex-start; gap: 16px;
+          padding: 14px 0; border-bottom: 1px solid var(--lp-border);
         }
-        .feat-card:hover {
-          border-color: var(--purple);
-          box-shadow: 0 4px 20px rgba(124,58,237,0.08);
-          transform: translateY(-2px);
-        }
+        .pipe-row:last-child { border-bottom: none; }
 
-        .lp-btn-primary {
-          display: inline-flex; align-items: center; gap: 8px;
-          padding: 11px 24px; border-radius: 10px;
-          background: var(--purple); color: #fff;
-          font-size: 14px; font-weight: 600;
-          border: none; cursor: pointer;
-          transition: opacity .15s;
-        }
-        .lp-btn-primary:hover { opacity: .88 }
-
-        .lp-btn-ghost {
-          display: inline-flex; align-items: center; gap: 8px;
-          padding: 11px 24px; border-radius: 10px;
-          background: transparent; color: var(--text-1);
-          font-size: 14px; font-weight: 600;
-          border: 1px solid var(--border); cursor: pointer;
-          text-decoration: none;
-          transition: border-color .15s, background .15s;
-        }
-        .lp-btn-ghost:hover { border-color: var(--purple); background: var(--purple-light) }
-
-        .tech-row {
-          display: flex; align-items: flex-start; gap: 14px;
-          padding: 14px 0;
-          border-bottom: 1px solid var(--border);
-        }
-        .tech-row:last-child { border-bottom: none }
-
-        @media(max-width:860px){
-          .hero-grid-cols { grid-template-columns: 1fr !important }
-          .hero-mosaic { display:none !important }
-          .hero-text { text-align: center !important }
-          .hero-ctas { justify-content: center !important }
-          .stats-grid { grid-template-columns: repeat(2,1fr) !important }
-          .feat-grid  { grid-template-columns: 1fr !important }
-          .cr-cols    { grid-template-columns: 1fr !important }
-          .tech-cols  { grid-template-columns: 1fr !important }
+        /* ── Responsive ────────────────────────────────────────────── */
+        @media(max-width:900px){
+          .lp-hero-grid { grid-template-columns: 1fr !important; }
+          .lp-mosaic    { display: none !important; }
+          .lp-hero-text { text-align: center !important; }
+          .lp-hero-ctas { justify-content: center !important; }
+          .lp-stats-row { grid-template-columns: repeat(2,1fr) !important; }
+          .lp-bento     { grid-template-columns: repeat(2,1fr) !important; }
+          .lp-bento-hero{ grid-column: span 1 !important; grid-row: span 1 !important; }
+          .lp-cr-cols   { grid-template-columns: 1fr !important; }
+          .lp-tech-cols { grid-template-columns: 1fr !important; }
         }
         @media(max-width:560px){
-          .stats-grid { grid-template-columns: 1fr 1fr !important }
-          .tech-pills { flex-wrap: wrap !important }
+          .lp-bento     { grid-template-columns: 1fr !important; }
+          .lp-stats-row { grid-template-columns: 1fr 1fr !important; }
+          .lp-nav-links { display: none !important; }
         }
-        @media(max-width:640px){
-          .nav-links-secondary { display:none !important }
-        }
-
-        .feat-bento { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
-        .feat-bento-hero { grid-column:span 2 }
-        @media(max-width:860px){ .feat-bento { grid-template-columns:repeat(2,1fr) !important } .feat-bento-hero { grid-column:span 1 !important } }
-        @media(max-width:560px){ .feat-bento { grid-template-columns:1fr !important } }
       `}</style>
 
-      <div style={{ fontFamily: "'Geist Variable', system-ui, sans-serif", color: "var(--text-1)", background: "var(--bg)" }}>
+      <div className="lp" style={{
+        fontFamily: "'Geist Variable', 'Helvetica Neue', system-ui, sans-serif",
+        color: "var(--lp-ink)",
+        background: "var(--lp-bone)",
+      }}>
 
-        {/* ── NAV ─────────────────────────────────────────────────── */}
+        {/* ── NAV ──────────────────────────────────────────────────── */}
         <nav style={{
           position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
-          height: 56, padding: "0 24px",
+          height: 54, padding: "0 28px",
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          background: scrolled ? "var(--bg)" : "transparent",
-          borderBottom: scrolled ? "1px solid var(--border)" : "1px solid transparent",
-          backdropFilter: scrolled ? "blur(12px)" : "none",
-          transition: "background .25s, border-color .25s, backdrop-filter .25s",
+          background: navBg,
+          borderBottom: scrolled ? "1px solid var(--lp-border)" : "1px solid transparent",
+          backdropFilter: scrolled ? "blur(16px)" : "none",
+          WebkitBackdropFilter: scrolled ? "blur(16px)" : "none",
+          transition: "background .3s, border-color .3s",
         }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 28, height: 28, borderRadius: 8, background: "var(--purple)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Swords size={13} color="#fff" strokeWidth={2.5} />
+          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+            <div style={{ width: 26, height: 26, borderRadius: 6, background: "var(--lp-ink)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Swords size={12} color="var(--lp-bone)" strokeWidth={2.5} />
             </div>
-            <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: "-.01em" }}>
+            <span style={{ fontWeight: 700, fontSize: 14, letterSpacing: "-.02em" }}>
               Royale<span style={{ color: "var(--purple)" }}>Analytics</span>
             </span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div className="nav-links-secondary" style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div className="lp-nav-links" style={{ display: "flex", alignItems: "center", gap: 20 }}>
               {[
                 { href: "https://github.com/Gleidisonjr", icon: <IconGithub size={14} />, label: "GitHub" },
                 { href: "https://www.linkedin.com/in/gleidisonjr/", icon: <IconLinkedin size={14} />, label: "LinkedIn" },
               ].map(({ href, icon, label }) => (
                 <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                  style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 500, color: "var(--text-2)", textDecoration: "none", transition: "color .15s" }}
-                  onMouseEnter={e => (e.currentTarget.style.color = "var(--text-1)")}
-                  onMouseLeave={e => (e.currentTarget.style.color = "var(--text-2)")}>
+                  style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 500, color: "var(--lp-muted)", textDecoration: "none", transition: "color .15s" }}
+                  onMouseEnter={e => (e.currentTarget.style.color = "var(--lp-ink)")}
+                  onMouseLeave={e => (e.currentTarget.style.color = "var(--lp-muted)")}>
                   {icon} {label}
                 </a>
               ))}
             </div>
             <button onClick={() => setDark(d => !d)}
-              style={{ width: 32, height: 32, borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text-2)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "border-color .15s" }}>
-              {dark ? <Sun size={13} /> : <Moon size={13} />}
+              style={{ width: 30, height: 30, borderRadius: 6, border: "1px solid var(--lp-border)", background: "transparent", color: "var(--lp-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {dark ? <Sun size={12} /> : <Moon size={12} />}
             </button>
-            <button onClick={() => nav("/dashboard")} className="lp-btn-primary" style={{ padding: "6px 16px", fontSize: 13 }}>
+            <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-dark" style={{ padding: "7px 16px", fontSize: 13 }}>
               Abrir App <ArrowRight size={13} />
             </button>
           </div>
         </nav>
 
         {/* ── HERO ─────────────────────────────────────────────────── */}
-        <section style={{ background: "var(--bg)", paddingTop: 56, minHeight: "100dvh", display: "flex", alignItems: "center" }}>
-          <div style={{ maxWidth: 1100, margin: "0 auto", padding: "80px 28px" }}>
+        <section style={{ background: "var(--lp-bone)", paddingTop: 54, minHeight: "100dvh", display: "flex", alignItems: "center" }}>
+          <div style={{ maxWidth: 1120, margin: "0 auto", padding: "88px 28px 80px" }}>
 
-            {/* eyebrow */}
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}
-              style={{ marginBottom: 24 }}>
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 8,
-                fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase",
-                color: "var(--purple)", padding: "5px 12px",
-                borderRadius: 999, border: "1px solid var(--border)",
-                background: "var(--purple-light)",
-              }}>
-                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", display: "inline-block", animation: "pulse-g 2s ease-in-out infinite" }} />
-                Ao vivo · {(total / 1_000_000).toFixed(2)}M batalhas analisadas
-              </span>
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}
+              style={{ marginBottom: 36 }}>
+              <div className="lp-eyebrow">
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", flexShrink: 0, animation: "pulse-g 2s ease-in-out infinite" }} />
+                <span className="lp-label">
+                  AO VIVO · {(total / 1_000_000).toFixed(2)}M BATALHAS ANALISADAS
+                </span>
+              </div>
             </motion.div>
 
-            {/* Split layout */}
-            <div className="hero-grid-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 64, alignItems: "center" }}>
-
-              {/* Text side */}
-              <div className="hero-text">
+            <div className="lp-hero-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 72, alignItems: "center" }}>
+              <div className="lp-hero-text">
                 <motion.h1
-                  initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, delay: .06 }}
+                  initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: .65, delay: .06, ease: [0.16, 1, 0.3, 1] }}
                   style={{
-                    fontSize: "clamp(2.2rem,4.5vw,3.8rem)", fontWeight: 800,
-                    lineHeight: 1.06, letterSpacing: "-.04em",
-                    margin: "0 0 20px", color: "var(--text-1)",
-                    fontFamily: "Georgia, 'Palatino Linotype', serif",
+                    fontSize: "clamp(2.8rem,5.2vw,4.6rem)", fontWeight: 800,
+                    lineHeight: 1.03, letterSpacing: "-.04em",
+                    margin: "0 0 24px", color: "var(--lp-ink)",
+                    fontFamily: "var(--lp-serif)",
                   }}>
                   Meta intelligence<br />
                   para{" "}
-                  <span style={{ color: "var(--purple)", display: "inline-block" }}>
+                  <em style={{ color: "var(--purple)", fontStyle: "italic" }}>
                     Clash Royale
-                  </span>
+                  </em>
                 </motion.h1>
 
                 <motion.p
-                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .45, delay: .14 }}
-                  style={{ fontSize: 16, lineHeight: 1.75, color: "var(--text-2)", margin: "0 0 32px", maxWidth: 460 }}>
+                  initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: .55, delay: .16 }}
+                  style={{ fontSize: 16, lineHeight: 1.78, color: "var(--lp-muted)", margin: "0 0 36px", maxWidth: 460 }}>
                   Quais cartas dominam o meta hoje? Qual a melhor resposta para o Hog Rider?
-                  Esse projeto responde com dados reais — não opiniões.
+                  Esse projeto responde com dados reais. Sem opiniões.
                 </motion.p>
 
-                <motion.div className="hero-ctas"
-                  initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4, delay: .22 }}
-                  style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                  <button onClick={() => nav("/dashboard")} className="lp-btn-primary">
+                <motion.div className="lp-hero-ctas"
+                  initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: .4, delay: .26 }}
+                  style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-dark">
                     Explorar o Dashboard <ArrowRight size={15} />
                   </button>
-                  <a href="https://api-production-c53d.up.railway.app/docs" target="_blank" rel="noopener noreferrer" className="lp-btn-ghost">
+                  <a href="https://api-production-c53d.up.railway.app/docs" target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn-ghost">
                     <ExternalLink size={14} /> API Docs
                   </a>
                 </motion.div>
               </div>
 
-              {/* Mosaic side */}
-              <div className="hero-mosaic">
+              <div className="lp-mosaic">
                 {topCards && topCards.length > 0
                   ? <CardMosaic cards={topCards} />
                   : (
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
                       {Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} style={{ height: 110, borderRadius: 14, background: "var(--surface-2)", border: "1px solid var(--border)", animation: "pulse-g 2s ease-in-out infinite", animationDelay: `${i * .1}s` }} />
+                        <div key={i} style={{ height: 110, borderRadius: 12, background: "var(--lp-white)", border: "1px solid var(--lp-border)", opacity: .5 }} />
                       ))}
                     </div>
                   )
@@ -354,20 +387,35 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── STATS STRIP ──────────────────────────────────────────── */}
-        <section style={{ background: "var(--text-1)", padding: "40px 28px" }}>
-          <div className="stats-grid" style={{ maxWidth: 900, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "24px 16px" }}>
+        {/* ── STATS BAND ───────────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-ink)" }}>
+          <div className="lp-stats-row" style={{ maxWidth: 1000, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)" }}>
             {[
-              { label: "Batalhas analisadas", value: <NumberTicker to={total / 1_000_000} suffix="M" decimals={2} /> },
-              { label: "Cartas rastreadas", value: <NumberTicker to={summary?.total_cards ?? 168} /> },
-              { label: "Elixir médio (vitória)", value: <NumberTicker to={summary?.avg_elixir_winner ?? 3.74} decimals={2} /> },
-              { label: "Janela de dados", value: <span style={{ fontVariantNumeric: "tabular-nums" }}>30 dias</span> },
-            ].map(({ label, value }) => (
-              <div key={label} style={{ textAlign: "center" }}>
-                <p style={{ fontSize: "clamp(1.6rem,2.8vw,2.4rem)", fontWeight: 800, margin: 0, color: "#fff", letterSpacing: "-.025em" }}>
+              { label: "BATALHAS ANALISADAS", value: <NumberTicker to={total / 1_000_000} suffix="M" decimals={2} /> },
+              { label: "CARTAS RASTREADAS",   value: <NumberTicker to={summary?.total_cards ?? 168} /> },
+              { label: "ELIXIR MÉDIO VITÓRIA",value: <NumberTicker to={summary?.avg_elixir_winner ?? 3.74} decimals={2} /> },
+              { label: "JANELA DE DADOS",     value: <span>30D</span> },
+            ].map(({ label, value }, i) => (
+              <div key={label} style={{
+                padding: "52px 24px",
+                textAlign: "center",
+                borderRight: i < 3 ? "1px solid rgba(255,255,255,.08)" : "none",
+              }}>
+                <p style={{
+                  fontSize: "clamp(2rem,3.2vw,2.8rem)", fontWeight: 800,
+                  margin: 0, color: "#fff",
+                  fontFamily: "var(--lp-mono)",
+                  letterSpacing: "-.03em",
+                  fontVariantNumeric: "tabular-nums",
+                }}>
                   {value}
                 </p>
-                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", marginTop: 6, letterSpacing: ".04em", textTransform: "uppercase" }}>
+                <p style={{
+                  fontSize: 9, color: "rgba(255,255,255,.35)",
+                  marginTop: 10, letterSpacing: ".18em",
+                  textTransform: "uppercase",
+                  fontFamily: "var(--lp-mono)",
+                }}>
                   {label}
                 </p>
               </div>
@@ -377,7 +425,7 @@ export function LandingPage() {
 
         {/* ── MARQUEE ──────────────────────────────────────────────── */}
         {allCards && allCards.length > 0 && (
-          <section className="lp-section-alt" style={{ padding: "20px 0 14px", borderBottom: "1px solid var(--border)" }}>
+          <section style={{ background: "var(--lp-bone)", padding: "20px 0 16px", borderBottom: "1px solid var(--lp-border)" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <MarqueeStrip cards={row1} />
               <MarqueeStrip cards={row2.length > 0 ? row2 : row1} reverse />
@@ -386,79 +434,80 @@ export function LandingPage() {
         )}
 
         {/* ── O QUE É CR ───────────────────────────────────────────── */}
-        <section className="lp-section-white" style={{ padding: "96px 28px" }}>
-          <div style={{ maxWidth: 1020, margin: "0 auto" }}>
+        <section style={{ background: "var(--lp-white)", padding: "112px 28px" }}>
+          <div style={{ maxWidth: 1060, margin: "0 auto" }}>
             <Reveal>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                <Shield size={13} style={{ color: "var(--purple)" }} />
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--purple)" }}>
-                  Contexto do jogo
-                </span>
+              <div className="lp-eyebrow">
+                <div className="lp-rule" />
+                <span className="lp-label">CONTEXTO DO JOGO</span>
               </div>
-              <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 48px", color: "var(--text-1)", fontFamily: "Georgia, 'Palatino Linotype', serif" }}>
+              <h2 style={{
+                fontSize: "clamp(2rem,3.2vw,3.2rem)", fontWeight: 800,
+                letterSpacing: "-.04em", margin: "0 0 60px",
+                color: "var(--lp-ink)", lineHeight: 1.04,
+                fontFamily: "var(--lp-serif)",
+              }}>
                 O que é Clash Royale?
               </h2>
             </Reveal>
 
-            <div className="cr-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "start" }}>
+            <div className="lp-cr-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 64, alignItems: "start" }}>
               <Reveal delay={.05}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 16, fontSize: 15, color: "var(--text-2)", lineHeight: 1.82 }}>
-                  <p><strong style={{ color: "var(--text-1)", fontWeight: 700 }}>Clash Royale</strong> é um jogo mobile de estratégia em tempo real da Supercell com mais de <strong style={{ color: "var(--text-1)" }}>100 milhões de jogadores</strong>. É um dos games mobile mais competitivos do mundo.</p>
-                  <p>Cada partida dura <strong style={{ color: "var(--text-1)" }}>3 minutos</strong>. Dois jogadores montam um deck com <strong style={{ color: "var(--text-1)" }}>8 cartas</strong> de 168 disponíveis e tentam destruir a torre do adversário.</p>
-                  <p>Cada carta custa <strong style={{ color: "var(--purple)", fontWeight: 600 }}>elixir</strong> — um recurso que regenera automaticamente. Gastar na hora certa e antecipar o deck adversário é o que define o jogo.</p>
-                  <p>Com 168 cartas e combinações quase infinitas, analisar o "meta" é um problema genuíno de <strong style={{ color: "var(--text-1)" }}>Data Science</strong>. É isso que esse projeto resolve.</p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 18, fontSize: 15, color: "var(--lp-muted)", lineHeight: 1.82 }}>
+                  <p><strong style={{ color: "var(--lp-ink)", fontWeight: 700 }}>Clash Royale</strong> é um jogo mobile de estratégia em tempo real da Supercell com mais de <strong style={{ color: "var(--lp-ink)" }}>100 milhões de jogadores</strong>. Um dos games mobile mais competitivos do mundo.</p>
+                  <p>Cada partida dura <strong style={{ color: "var(--lp-ink)" }}>3 minutos</strong>. Dois jogadores montam um deck com <strong style={{ color: "var(--lp-ink)" }}>8 cartas</strong> de 168 disponíveis e tentam destruir a torre do adversário.</p>
+                  <p>Cada carta custa <strong style={{ color: "var(--purple)", fontWeight: 600 }}>elixir</strong>, um recurso que regenera automaticamente. Gastar na hora certa e antecipar o deck adversário é o que define o jogo.</p>
+                  <p>Com 168 cartas e combinações quase infinitas, analisar o meta é um problema genuíno de <strong style={{ color: "var(--lp-ink)" }}>Data Science</strong>. É isso que esse projeto resolve.</p>
                 </div>
               </Reveal>
 
-              {/* Live top cards table */}
               <Reveal delay={.12}>
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", display: "inline-block", animation: "pulse-g 2s ease-in-out infinite" }} />
-                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--text-3)" }}>
-                      Top cartas por win rate — ao vivo
-                    </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", animation: "pulse-g 2s ease-in-out infinite", flexShrink: 0 }} />
+                    <span className="lp-label">TOP CARTAS POR WIN RATE — AO VIVO</span>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                     {(topCards ?? []).map((card, i) => (
                       <div key={card.card_id}
                         style={{
                           display: "flex", alignItems: "center", gap: 12, padding: "10px 14px",
-                          borderRadius: 11, border: "1px solid var(--border)", background: "var(--surface)",
-                          transition: "border-color .15s, background .15s",
+                          borderRadius: 10, border: "1px solid var(--lp-border)",
+                          background: "var(--lp-bone)",
+                          transition: "border-color .15s",
                         }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-hi)"; (e.currentTarget as HTMLElement).style.background = "var(--surface-hover)"; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; (e.currentTarget as HTMLElement).style.background = "var(--surface)"; }}>
-                        <span style={{ fontSize: 11, fontFamily: "monospace", color: "var(--text-3)", width: 14, textAlign: "right", flexShrink: 0 }}>{i + 1}</span>
+                        onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--lp-ink2)"}
+                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--lp-border)"}>
+                        <span style={{ fontSize: 10, fontFamily: "var(--lp-mono)", color: "var(--lp-muted)", width: 14, textAlign: "right", flexShrink: 0 }}>{i + 1}</span>
                         <img src={card.icon_url} alt={card.card_name} width={34} height={34}
                           style={{ filter: "drop-shadow(0 2px 5px rgba(0,0,0,.18))", flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-1)" }}>{card.card_name}</span>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: "#059669", marginLeft: 8, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--lp-ink)" }}>{card.card_name}</span>
+                            <span style={{ fontSize: 13, fontWeight: 700, color: "#059669", marginLeft: 8, flexShrink: 0, fontVariantNumeric: "tabular-nums", fontFamily: "var(--lp-mono)" }}>
                               {(card.win_rate * 100).toFixed(1)}%
                             </span>
                           </div>
-                          <div style={{ marginTop: 5, height: 3, borderRadius: 99, background: "var(--border)" }}>
+                          <div style={{ marginTop: 5, height: 2, borderRadius: 99, background: "var(--lp-border)" }}>
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${Math.max(0, Math.min(100, (card.win_rate - .45) / .15 * 100))}%` }}
                               transition={{ duration: .8, delay: i * .06, ease: "easeOut" }}
-                              style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#059669,#10b981)" }} />
+                              style={{ height: "100%", borderRadius: 99, background: "#059669" }} />
                           </div>
                         </div>
                         <div style={{
-                          width: 22, height: 22, borderRadius: 6, flexShrink: 0,
+                          width: 20, height: 20, borderRadius: 5, flexShrink: 0,
                           background: ELIXIR_COLOR[card.elixir] ?? "var(--purple)",
                           display: "flex", alignItems: "center", justifyContent: "center",
-                          fontSize: 10, fontWeight: 800, color: "#fff",
+                          fontSize: 9, fontWeight: 800, color: "#fff", fontFamily: "var(--lp-mono)",
                         }}>
                           {card.elixir}
                         </div>
                       </div>
                     ))}
                   </div>
-                  <p style={{ fontSize: 11, marginTop: 10, color: "var(--text-3)" }}>
+                  <p style={{ fontSize: 10, marginTop: 12, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", letterSpacing: ".08em", textTransform: "uppercase" }}>
                     {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas · Wilson CI aplicado` : "carregando..."}
                   </p>
                 </div>
@@ -467,49 +516,52 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── FEATURES ─────────────────────────────────────────────── */}
-        <section className="lp-section-alt" style={{ padding: "96px 28px" }}>
-          <div style={{ maxWidth: 1020, margin: "0 auto" }}>
+        {/* ── FEATURES BENTO ───────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-bone)", padding: "112px 28px" }}>
+          <div style={{ maxWidth: 1100, margin: "0 auto" }}>
             <Reveal>
-              <div style={{ marginBottom: 52 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                  <Database size={13} style={{ color: "var(--purple)" }} />
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--purple)" }}>Funcionalidades</span>
-                </div>
-                <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 8px", color: "var(--text-1)", fontFamily: "Georgia, 'Palatino Linotype', serif" }}>
-                  O que você encontra aqui
-                </h2>
-                <p style={{ fontSize: 15, color: "var(--text-2)", margin: 0 }}>14 páginas de análise com dados reais</p>
+              <div className="lp-eyebrow">
+                <div className="lp-rule" />
+                <span className="lp-label">FUNCIONALIDADES</span>
               </div>
+              <h2 style={{
+                fontSize: "clamp(2rem,3.2vw,3.2rem)", fontWeight: 800,
+                letterSpacing: "-.04em", margin: "0 0 8px",
+                color: "var(--lp-ink)", lineHeight: 1.04,
+                fontFamily: "var(--lp-serif)",
+              }}>
+                O que você encontra aqui
+              </h2>
+              <p style={{ fontSize: 15, color: "var(--lp-muted)", margin: "0 0 48px" }}>
+                14 páginas de análise. Dados reais. Sem paywall.
+              </p>
             </Reveal>
 
-            <div className="feat-bento">
-              {[
-                { icon: BarChart2, c: "var(--purple)", bg: "var(--purple-light)", t: "Card Meta", d: "Win rate e popularidade das 168 cartas com Wilson CI — ranking robusto por faixa de troféus. A análise central do projeto." },
-                { icon: Swords, c: "var(--blue)", bg: "var(--blue-light)", t: "Matchup Matrix", d: "Carta A vence carta B em X% das vezes. Calculado sobre milhões de batalhas reais." },
-                { icon: Star, c: "var(--gold)", bg: "var(--gold-light)", t: "Tier List", d: "Classificação S/A/B/C/D por win rate. Filtre por arena ou faixa de troféus." },
-                { icon: TrendingUp, c: "var(--green)", bg: "var(--green-light)", t: "Card Trending", d: "Risers e fallers — cartas que subiram ou caíram no meta nas últimas 24h." },
-                { icon: Users, c: "var(--red)", bg: "var(--red-light)", t: "Perfil de Jogador", d: "Busca por #TAG: deck atual, coleção completa e arquétipo (Ciclo/Beatdown/Controle)." },
-                { icon: Zap, c: "var(--purple)", bg: "var(--purple-light)", t: "Deck Recommender", d: "Dado o nível das suas cartas, qual deck jogar no meta atual? Baseado em dados." },
-                { icon: Trophy, c: "var(--gold)", bg: "var(--gold-light)", t: "Path of Legends", d: "Análise do ladder competitivo — meta dos melhores jogadores do mundo." },
-                { icon: Shield, c: "var(--blue)", bg: "var(--blue-light)", t: "Card Counters", d: "Melhor resposta para cada carta, calculada por win rate em confronto direto." },
-                { icon: Database, c: "var(--green)", bg: "var(--green-light)", t: "15+ Hipóteses", d: "Elixir vs vitória, arquétipos, vantagem de nível, diversidade e ciclo rápido." },
-              ].map(({ icon: Icon, c, bg, t, d }, i) => (
-                <div key={t} className={i === 0 ? "feat-bento-hero" : ""}>
+            <div className="lp-bento">
+              {FEATURES.map(({ icon: Icon, c, bg, t, d }, i) => (
+                <div key={t} className={i === 0 ? "lp-bento-hero" : ""}>
                   <Reveal delay={i * .04}>
-                    <div className="feat-card" style={i === 0 ? { display: "flex", flexDirection: "row", gap: 20, alignItems: "flex-start" } : {}}>
-                      <div style={{
-                        width: i === 0 ? 48 : 36, height: i === 0 ? 48 : 36,
-                        borderRadius: i === 0 ? 14 : 10,
-                        background: bg, display: "flex", alignItems: "center", justifyContent: "center",
-                        marginBottom: i === 0 ? 0 : 14, flexShrink: 0,
-                      }}>
-                        <Icon size={i === 0 ? 22 : 16} style={{ color: c }} />
-                      </div>
+                    <div className="lp-card" style={i === 0 ? { display: "flex", flexDirection: "column", justifyContent: "space-between" } : {}}>
                       <div>
-                        <h3 style={{ fontSize: i === 0 ? 15 : 14, fontWeight: 700, color: "var(--text-1)", margin: "0 0 6px" }}>{t}</h3>
-                        <p style={{ fontSize: 13, color: "var(--text-2)", lineHeight: 1.65, margin: 0 }}>{d}</p>
+                        <div style={{
+                          width: i === 0 ? 48 : 36, height: i === 0 ? 48 : 36,
+                          borderRadius: 10, background: bg,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          marginBottom: i === 0 ? 24 : 14,
+                        }}>
+                          <Icon size={i === 0 ? 22 : 16} style={{ color: c }} />
+                        </div>
+                        <h3 style={{ fontSize: i === 0 ? 18 : 14, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 8px", letterSpacing: "-.01em" }}>
+                          {t}
+                        </h3>
+                        <p style={{ fontSize: 13, color: "var(--lp-muted)", lineHeight: 1.7, margin: 0 }}>{d}</p>
                       </div>
+                      {i === 0 && (
+                        <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-dark"
+                          style={{ marginTop: 32, alignSelf: "flex-start", fontSize: 13, padding: "10px 20px" }}>
+                          Ver análise <ArrowRight size={13} />
+                        </button>
+                      )}
                     </div>
                   </Reveal>
                 </div>
@@ -519,45 +571,51 @@ export function LandingPage() {
         </section>
 
         {/* ── TECH ─────────────────────────────────────────────────── */}
-        <section className="lp-section-white" style={{ padding: "96px 28px" }}>
-          <div style={{ maxWidth: 900, margin: "0 auto" }}>
+        <section style={{ background: "var(--lp-white)", padding: "112px 28px" }}>
+          <div style={{ maxWidth: 960, margin: "0 auto" }}>
             <Reveal>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                <Zap size={13} style={{ color: "var(--purple)" }} />
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--purple)" }}>Engenharia</span>
+              <div className="lp-eyebrow">
+                <div className="lp-rule" />
+                <span className="lp-label">ENGENHARIA</span>
               </div>
-              <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 8px", color: "var(--text-1)", fontFamily: "Georgia, 'Palatino Linotype', serif" }}>
+              <h2 style={{
+                fontSize: "clamp(2rem,3.2vw,3.2rem)", fontWeight: 800,
+                letterSpacing: "-.04em", margin: "0 0 8px",
+                color: "var(--lp-ink)", lineHeight: 1.04,
+                fontFamily: "var(--lp-serif)",
+              }}>
                 Construído de ponta a ponta
               </h2>
-              <p style={{ fontSize: 15, color: "var(--text-2)", margin: "0 0 48px" }}>
-                Backend, frontend, pipeline e infra — por uma pessoa só.
+              <p style={{ fontSize: 15, color: "var(--lp-muted)", margin: "0 0 56px" }}>
+                Backend, frontend, pipeline e infra por uma pessoa.
               </p>
             </Reveal>
 
-            <div className="tech-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40 }}>
-              {/* Pipeline */}
+            <div className="lp-tech-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48 }}>
               <Reveal delay={.05}>
-                <div style={{ border: "1px solid var(--border)", borderRadius: 16, overflow: "hidden" }}>
-                  <div style={{ padding: "14px 20px", borderBottom: "1px solid var(--border)", background: "var(--surface-2)" }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-2)", fontFamily: "monospace" }}>pipeline.py</span>
+                <div style={{ border: "1px solid var(--lp-border)", borderRadius: 12, overflow: "hidden" }}>
+                  <div style={{ padding: "13px 20px", borderBottom: "1px solid var(--lp-border)", background: "var(--lp-bone)" }}>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", letterSpacing: ".06em" }}>
+                      pipeline.py
+                    </span>
                   </div>
                   <div style={{ padding: "8px 0" }}>
                     {[
-                      { dot: "#f59e0b", label: "Supercell API", detail: "dados oficiais de batalhas" },
+                      { dot: "#f59e0b", label: "Supercell API",     detail: "dados oficiais de batalhas" },
                       { dot: "var(--purple)", label: "Crawler BFS", detail: "grafo social de jogadores" },
-                      { dot: "#38bdf8", label: "PostgreSQL", detail: "3.26M+ batalhas indexadas" },
-                      { dot: "#34d399", label: "FastAPI", detail: "30+ endpoints REST" },
-                      { dot: "#fb923c", label: "React + TanStack", detail: "SPA com cache inteligente" },
-                      { dot: "var(--purple)", label: "Vercel", detail: "deploy via push no GitHub" },
+                      { dot: "#38bdf8", label: "PostgreSQL",         detail: "3.26M+ batalhas indexadas" },
+                      { dot: "#34d399", label: "FastAPI",            detail: "30+ endpoints REST" },
+                      { dot: "#fb923c", label: "React + TanStack",   detail: "SPA com cache inteligente" },
+                      { dot: "var(--purple)", label: "Vercel",       detail: "deploy via push no GitHub" },
                     ].map(({ dot, label, detail }, i, arr) => (
-                      <div key={label} className="tech-row" style={{ padding: "12px 20px", margin: 0 }}>
+                      <div key={label} className="pipe-row" style={{ padding: "12px 20px", margin: 0 }}>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 3, flexShrink: 0 }}>
-                          <div style={{ width: 8, height: 8, borderRadius: "50%", background: dot, flexShrink: 0 }} />
-                          {i < arr.length - 1 && <div style={{ width: 1, height: 18, background: "var(--border)", marginTop: 3 }} />}
+                          <div style={{ width: 7, height: 7, borderRadius: "50%", background: dot }} />
+                          {i < arr.length - 1 && <div style={{ width: 1, height: 18, background: "var(--lp-border)", marginTop: 3 }} />}
                         </div>
                         <div>
-                          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-1)" }}>{label}</span>
-                          <span style={{ fontSize: 13, color: "var(--text-3)", marginLeft: 6 }}>→ {detail}</span>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--lp-ink)" }}>{label}</span>
+                          <span style={{ fontSize: 13, color: "var(--lp-muted)", marginLeft: 8 }}>{detail}</span>
                         </div>
                       </div>
                     ))}
@@ -565,23 +623,22 @@ export function LandingPage() {
                 </div>
               </Reveal>
 
-              {/* Tech highlights */}
               <Reveal delay={.1}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {[
-                    { icon: BarChart2, c: "var(--purple)", t: "Wilson CI", d: "Ranking estatístico robusto — corrige viés de amostras pequenas e grandes." },
-                    { icon: Database, c: "var(--blue)", t: "SQL puro", d: "Window functions, CTEs e particionamento — sem pandas em produção." },
-                    { icon: Zap, c: "var(--gold)", t: "Cache no startup", d: "Queries pré-computadas, refresh automático a cada 2h para latência < 50ms." },
-                    { icon: CircleDollarSign, c: "var(--green)", t: "~$5/mês de infra", d: "Railway Pro + Vercel Free. Infra completa dentro dos limites do plano gratuito." },
-                  ].map(({ icon: Icon, c, t, d }) => (
-                    <div key={t} className="feat-card" style={{ padding: "16px 18px" }}>
+                    { icon: BarChart2,       c: "#346538", bg: "#EDF3EC", t: "Wilson CI",        d: "Ranking estatístico robusto: corrige viés de amostras pequenas e grandes." },
+                    { icon: Database,        c: "#1F6C9F", bg: "#E1F3FE", t: "SQL puro",          d: "Window functions, CTEs e particionamento. Sem pandas em produção." },
+                    { icon: Zap,             c: "#956400", bg: "#FBF3DB", t: "Cache no startup",  d: "Queries pré-computadas com refresh automático a cada 2h. Latência abaixo de 50ms." },
+                    { icon: CircleDollarSign,c: "#346538", bg: "#EDF3EC", t: "Aprox. R$25/mês",  d: "Railway Pro + Vercel Free. Infra completa dentro dos limites do plano." },
+                  ].map(({ icon: Icon, c, bg, t, d }) => (
+                    <div key={t} className="lp-card" style={{ padding: "18px 20px" }}>
                       <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
-                        <div style={{ width: 32, height: 32, borderRadius: 9, background: "var(--surface-2)", border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <div style={{ width: 32, height: 32, borderRadius: 9, background: bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                           <Icon size={15} style={{ color: c }} />
                         </div>
                         <div>
-                          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)", margin: "0 0 3px" }}>{t}</p>
-                          <p style={{ fontSize: 12, color: "var(--text-2)", margin: 0, lineHeight: 1.55 }}>{d}</p>
+                          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 3px" }}>{t}</p>
+                          <p style={{ fontSize: 12, color: "var(--lp-muted)", margin: 0, lineHeight: 1.6 }}>{d}</p>
                         </div>
                       </div>
                     </div>
@@ -593,51 +650,58 @@ export function LandingPage() {
         </section>
 
         {/* ── AUTHOR + CTA ─────────────────────────────────────────── */}
-        <section style={{ background: "var(--text-1)", padding: "96px 28px" }}>
-          <div style={{ maxWidth: 600, margin: "0 auto", textAlign: "center" }}>
+        <section style={{ background: "var(--lp-ink)", padding: "112px 28px" }}>
+          <div style={{ maxWidth: 620, margin: "0 auto", textAlign: "center" }}>
             <Reveal>
               <div style={{
-                width: 64, height: 64, borderRadius: 20,
+                width: 56, height: 56, borderRadius: 14,
                 background: "var(--purple)",
                 display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 22, fontWeight: 800, color: "#fff", margin: "0 auto 20px",
-                letterSpacing: "-.01em",
+                fontSize: 18, fontWeight: 800, color: "#fff",
+                margin: "0 auto 24px", letterSpacing: "-.02em",
               }}>GJ</div>
 
-              <h2 style={{ fontSize: "clamp(1.5rem,2.5vw,2.2rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 12px", color: "#fff", fontFamily: "Georgia, 'Palatino Linotype', serif" }}>
+              <h2 style={{
+                fontSize: "clamp(1.6rem,2.6vw,2.4rem)", fontWeight: 800,
+                letterSpacing: "-.04em", margin: "0 0 14px", color: "#fff",
+                fontFamily: "var(--lp-serif)",
+              }}>
                 Gleidison Jr
               </h2>
-              <p style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(255,255,255,0.52)", margin: "0 auto 32px", maxWidth: 440 }}>
+              <p style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(255,255,255,.48)", margin: "0 auto 36px", maxWidth: 440 }}>
                 Desenvolvedor apaixonado por Data Science e engenharia de software.
                 Royale Analytics foi construído do zero para demonstrar habilidades em
-                pipeline de dados, APIs RESTful e visualização — com um problema real.
+                pipeline de dados, APIs RESTful e visualização.
               </p>
 
-              <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginBottom: 48 }}>
+              <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginBottom: 52 }}>
                 {[
-                  { href: "https://www.linkedin.com/in/gleidisonjr/", bg: "#0a66c2", icon: <IconLinkedin size={15} />, label: "LinkedIn" },
-                  { href: "https://github.com/Gleidisonjr", bg: "rgba(255,255,255,0.1)", icon: <IconGithub size={15} />, label: "GitHub" },
-                  { href: "https://github.com/Gleidisonjr/royale-analytics", bg: "rgba(255,255,255,0.1)", icon: <ExternalLink size={14} />, label: "Código-fonte" },
+                  { href: "https://www.linkedin.com/in/gleidisonjr/", bg: "#0a66c2", icon: <IconLinkedin size={14} />, label: "LinkedIn" },
+                  { href: "https://github.com/Gleidisonjr", bg: "rgba(255,255,255,.1)", icon: <IconGithub size={14} />, label: "GitHub" },
+                  { href: "https://github.com/Gleidisonjr/royale-analytics", bg: "rgba(255,255,255,.1)", icon: <ExternalLink size={13} />, label: "Código-fonte" },
                 ].map(({ href, bg, icon, label }) => (
                   <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 20px", borderRadius: 10, background: bg, color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none", border: "1px solid rgba(255,255,255,0.12)", transition: "opacity .15s" }}
-                    onMouseEnter={e => (e.currentTarget.style.opacity = ".75")}
+                    style={{ display: "flex", alignItems: "center", gap: 7, padding: "9px 18px", borderRadius: 6, background: bg, color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none", border: "1px solid rgba(255,255,255,.1)", transition: "opacity .15s" }}
+                    onMouseEnter={e => (e.currentTarget.style.opacity = ".7")}
                     onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
                     {icon} {label}
                   </a>
                 ))}
               </div>
 
-              {/* CTA final */}
-              <div style={{ paddingTop: 40, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-                <h3 style={{ fontSize: "clamp(1.2rem,2vw,1.7rem)", fontWeight: 800, letterSpacing: "-.02em", margin: "0 0 8px", color: "#fff" }}>
+              <div style={{ paddingTop: 44, borderTop: "1px solid rgba(255,255,255,.1)" }}>
+                <h3 style={{
+                  fontSize: "clamp(1.3rem,2vw,1.8rem)", fontWeight: 800,
+                  letterSpacing: "-.03em", margin: "0 0 10px", color: "#fff",
+                  fontFamily: "var(--lp-serif)",
+                }}>
                   Pronto para explorar os dados?
                 </h3>
-                <p style={{ fontSize: 14, color: "rgba(255,255,255,0.45)", margin: "0 0 24px" }}>
-                  {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas reais.` : "3.26M+ batalhas reais."} Sem conta. Sem cadastro.
+                <p style={{ fontSize: 10, color: "rgba(255,255,255,.35)", margin: "0 0 28px", fontFamily: "var(--lp-mono)", letterSpacing: ".14em", textTransform: "uppercase" }}>
+                  {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas reais` : "3.26M+ batalhas reais"} · Sem conta · Sem cadastro
                 </p>
                 <button onClick={() => nav("/dashboard")}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 28px", borderRadius: 12, background: "#fff", color: "var(--text-1)", fontSize: 15, fontWeight: 700, border: "none", cursor: "pointer", transition: "opacity .15s" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "13px 28px", borderRadius: 6, background: "#fff", color: "var(--lp-ink)", fontSize: 15, fontWeight: 700, border: "none", cursor: "pointer", letterSpacing: "-.01em", transition: "opacity .15s" }}
                   onMouseEnter={e => (e.currentTarget.style.opacity = ".88")}
                   onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
                   Abrir o Dashboard <ArrowRight size={16} />
@@ -648,19 +712,24 @@ export function LandingPage() {
         </section>
 
         {/* ── FOOTER ───────────────────────────────────────────────── */}
-        <footer style={{ background: "var(--bg)", padding: "16px 28px", borderTop: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "var(--text-3)" }}>
+        <footer style={{
+          background: "var(--lp-bone)", padding: "18px 28px",
+          borderTop: "1px solid var(--lp-border)",
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          flexWrap: "wrap", gap: 8,
+        }}>
+          <span style={{ fontSize: 10, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", letterSpacing: ".1em", textTransform: "uppercase" }}>
             Royale Analytics · Not affiliated with Supercell
           </span>
-          <div style={{ display: "flex", gap: 16 }}>
+          <div style={{ display: "flex", gap: 18 }}>
             {[
               { href: "https://github.com/Gleidisonjr/royale-analytics", label: "Código-fonte" },
               { href: "https://api-production-c53d.up.railway.app/docs", label: "API Docs" },
             ].map(({ href, label }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                style={{ fontSize: 12, color: "var(--text-3)", textDecoration: "none", transition: "color .15s" }}
-                onMouseEnter={e => (e.currentTarget.style.color = "var(--text-1)")}
-                onMouseLeave={e => (e.currentTarget.style.color = "var(--text-3)")}>
+                style={{ fontSize: 11, color: "var(--lp-muted)", textDecoration: "none", transition: "color .15s" }}
+                onMouseEnter={e => (e.currentTarget.style.color = "var(--lp-ink)")}
+                onMouseLeave={e => (e.currentTarget.style.color = "var(--lp-muted)")}>
                 {label}
               </a>
             ))}
