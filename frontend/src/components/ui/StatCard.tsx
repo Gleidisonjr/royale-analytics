@@ -52,15 +52,15 @@ export function StatCard({ label, value, sub, accent = "purple", trend, classNam
 
   return (
     <div
-      className={cn("card-sm flex flex-col gap-1.5 border-l-[3px] group", className)}
-      style={{ borderLeftColor: colors.border }}
+      className={cn("card-sm flex flex-col gap-1.5 group", className)}
+      style={{ borderTop: `2px solid ${colors.border}` }}
     >
-      <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "var(--text-3)" }}>
+      <span className="text-[10px] font-semibold uppercase" style={{ color: "var(--text-3)", letterSpacing: ".12em", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace" }}>
         {label}
       </span>
 
       <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-bold tabular-nums leading-none" style={{ color: colors.text }}>
+        <span className="text-3xl font-bold tabular-nums leading-none" style={{ color: colors.text, fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace" }}>
           {displayValue}
         </span>
       </div>

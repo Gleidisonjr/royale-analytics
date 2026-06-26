@@ -227,6 +227,11 @@ export function LandingPage() {
         @media(max-width:640px){
           .nav-links-secondary { display:none !important }
         }
+
+        .feat-bento { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+        .feat-bento-hero { grid-column:span 2 }
+        @media(max-width:860px){ .feat-bento { grid-template-columns:repeat(2,1fr) !important } .feat-bento-hero { grid-column:span 1 !important } }
+        @media(max-width:560px){ .feat-bento { grid-template-columns:1fr !important } }
       `}</style>
 
       <div style={{ fontFamily: "'Geist Variable', system-ui, sans-serif", color: "var(--text-1)", background: "var(--bg)" }}>
@@ -301,9 +306,10 @@ export function LandingPage() {
                 <motion.h1
                   initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, delay: .06 }}
                   style={{
-                    fontSize: "clamp(2.2rem,4.5vw,3.6rem)", fontWeight: 800,
-                    lineHeight: 1.08, letterSpacing: "-.03em",
+                    fontSize: "clamp(2.2rem,4.5vw,3.8rem)", fontWeight: 800,
+                    lineHeight: 1.06, letterSpacing: "-.04em",
                     margin: "0 0 20px", color: "var(--text-1)",
+                    fontFamily: "Georgia, 'Palatino Linotype', serif",
                   }}>
                   Meta intelligence<br />
                   para{" "}
@@ -389,7 +395,7 @@ export function LandingPage() {
                   Contexto do jogo
                 </span>
               </div>
-              <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.025em", margin: "0 0 48px", color: "var(--text-1)" }}>
+              <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 48px", color: "var(--text-1)", fontFamily: "Georgia, 'Palatino Linotype', serif" }}>
                 O que é Clash Royale?
               </h2>
             </Reveal>
@@ -470,16 +476,16 @@ export function LandingPage() {
                   <Database size={13} style={{ color: "var(--purple)" }} />
                   <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--purple)" }}>Funcionalidades</span>
                 </div>
-                <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.025em", margin: "0 0 8px", color: "var(--text-1)" }}>
+                <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 8px", color: "var(--text-1)", fontFamily: "Georgia, 'Palatino Linotype', serif" }}>
                   O que você encontra aqui
                 </h2>
                 <p style={{ fontSize: 15, color: "var(--text-2)", margin: 0 }}>14 páginas de análise com dados reais</p>
               </div>
             </Reveal>
 
-            <div className="feat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
+            <div className="feat-bento">
               {[
-                { icon: BarChart2, c: "var(--purple)", bg: "var(--purple-light)", t: "Card Meta", d: "Win rate e popularidade das 168 cartas com Wilson CI — ranking robusto por faixa de troféus." },
+                { icon: BarChart2, c: "var(--purple)", bg: "var(--purple-light)", t: "Card Meta", d: "Win rate e popularidade das 168 cartas com Wilson CI — ranking robusto por faixa de troféus. A análise central do projeto." },
                 { icon: Swords, c: "var(--blue)", bg: "var(--blue-light)", t: "Matchup Matrix", d: "Carta A vence carta B em X% das vezes. Calculado sobre milhões de batalhas reais." },
                 { icon: Star, c: "var(--gold)", bg: "var(--gold-light)", t: "Tier List", d: "Classificação S/A/B/C/D por win rate. Filtre por arena ou faixa de troféus." },
                 { icon: TrendingUp, c: "var(--green)", bg: "var(--green-light)", t: "Card Trending", d: "Risers e fallers — cartas que subiram ou caíram no meta nas últimas 24h." },
@@ -489,15 +495,24 @@ export function LandingPage() {
                 { icon: Shield, c: "var(--blue)", bg: "var(--blue-light)", t: "Card Counters", d: "Melhor resposta para cada carta, calculada por win rate em confronto direto." },
                 { icon: Database, c: "var(--green)", bg: "var(--green-light)", t: "15+ Hipóteses", d: "Elixir vs vitória, arquétipos, vantagem de nível, diversidade e ciclo rápido." },
               ].map(({ icon: Icon, c, bg, t, d }, i) => (
-                <Reveal key={t} delay={i * .04}>
-                  <div className="feat-card">
-                    <div style={{ width: 36, height: 36, borderRadius: 10, background: bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-                      <Icon size={16} style={{ color: c }} />
+                <div key={t} className={i === 0 ? "feat-bento-hero" : ""}>
+                  <Reveal delay={i * .04}>
+                    <div className="feat-card" style={i === 0 ? { display: "flex", flexDirection: "row", gap: 20, alignItems: "flex-start" } : {}}>
+                      <div style={{
+                        width: i === 0 ? 48 : 36, height: i === 0 ? 48 : 36,
+                        borderRadius: i === 0 ? 14 : 10,
+                        background: bg, display: "flex", alignItems: "center", justifyContent: "center",
+                        marginBottom: i === 0 ? 0 : 14, flexShrink: 0,
+                      }}>
+                        <Icon size={i === 0 ? 22 : 16} style={{ color: c }} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontSize: i === 0 ? 15 : 14, fontWeight: 700, color: "var(--text-1)", margin: "0 0 6px" }}>{t}</h3>
+                        <p style={{ fontSize: 13, color: "var(--text-2)", lineHeight: 1.65, margin: 0 }}>{d}</p>
+                      </div>
                     </div>
-                    <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text-1)", margin: "0 0 6px" }}>{t}</h3>
-                    <p style={{ fontSize: 13, color: "var(--text-2)", lineHeight: 1.65, margin: 0 }}>{d}</p>
-                  </div>
-                </Reveal>
+                  </Reveal>
+                </div>
               ))}
             </div>
           </div>
@@ -511,7 +526,7 @@ export function LandingPage() {
                 <Zap size={13} style={{ color: "var(--purple)" }} />
                 <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--purple)" }}>Engenharia</span>
               </div>
-              <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.025em", margin: "0 0 8px", color: "var(--text-1)" }}>
+              <h2 style={{ fontSize: "clamp(1.7rem,3vw,2.6rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 8px", color: "var(--text-1)", fontFamily: "Georgia, 'Palatino Linotype', serif" }}>
                 Construído de ponta a ponta
               </h2>
               <p style={{ fontSize: 15, color: "var(--text-2)", margin: "0 0 48px" }}>
@@ -583,13 +598,13 @@ export function LandingPage() {
             <Reveal>
               <div style={{
                 width: 64, height: 64, borderRadius: 20,
-                background: "linear-gradient(135deg,var(--purple),#2563eb)",
+                background: "var(--purple)",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: 22, fontWeight: 800, color: "#fff", margin: "0 auto 20px",
                 letterSpacing: "-.01em",
               }}>GJ</div>
 
-              <h2 style={{ fontSize: "clamp(1.5rem,2.5vw,2.2rem)", fontWeight: 800, letterSpacing: "-.025em", margin: "0 0 12px", color: "#fff" }}>
+              <h2 style={{ fontSize: "clamp(1.5rem,2.5vw,2.2rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 12px", color: "#fff", fontFamily: "Georgia, 'Palatino Linotype', serif" }}>
                 Gleidison Jr
               </h2>
               <p style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(255,255,255,0.52)", margin: "0 auto 32px", maxWidth: 440 }}>
