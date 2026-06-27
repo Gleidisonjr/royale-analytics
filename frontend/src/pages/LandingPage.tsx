@@ -465,7 +465,7 @@ export function LandingPage() {
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
                     <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", animation: "pulse-g 2s ease-in-out infinite", flexShrink: 0 }} />
-                    <span className="lp-label">TOP CARTAS POR WIN RATE — AO VIVO</span>
+                    <span className="lp-label">TOP CARTAS POR WIN RATE · AO VIVO</span>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                     {(topCards ?? []).map((card, i) => (
