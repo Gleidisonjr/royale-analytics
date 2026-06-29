@@ -4,11 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { motion, useInView, animate } from "framer-motion";
 import {
   ArrowRight, ExternalLink, Moon, Sun, Swords,
-  Database, TrendingUp, Users, Zap, Shield,
-  Star, Trophy, BarChart2, CircleDollarSign,
+  Database, TrendingUp, Zap, BarChart2, CircleDollarSign,
+  TrendingDown, CheckCircle2,
 } from "lucide-react";
 import { metaApi } from "../lib/api";
 import type { CardStat } from "../lib/api";
+
+/* ── Helpers ────────────────────────────────────────────────────────── */
 
 function IconGithub({ size = 16 }: { size?: number }) {
   return (
@@ -40,77 +42,45 @@ function NumberTicker({ to, suffix = "", decimals = 0 }: { to: number; suffix?: 
   return <span ref={ref} style={{ fontVariantNumeric: "tabular-nums" }}>0{suffix}</span>;
 }
 
-function Reveal({ children, delay = 0, y = 28 }: { children: React.ReactNode; delay?: number; y?: number }) {
+function Reveal({ children, delay = 0, y = 24 }: { children: React.ReactNode; delay?: number; y?: number }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-50px" });
   return (
     <motion.div ref={ref}
       initial={{ opacity: 0, y }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: .65, ease: [0.16, 1, 0.3, 1], delay }}>
+      transition={{ duration: .6, ease: [0.16, 1, 0.3, 1], delay }}>
       {children}
     </motion.div>
   );
 }
 
-function CardMosaic({ cards }: { cards: CardStat[] }) {
-  const shown = cards.slice(0, 6);
-  const rots = [-1.5, 1.0, -0.8, 1.3, -0.6, 1.5];
-  const [hovered, setHovered] = useState<number | null>(null);
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-      {shown.map((card, i) => (
-        <motion.div
-          key={card.card_id}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: .5, delay: .1 + i * .07 }}
-          onMouseEnter={() => setHovered(i)}
-          onMouseLeave={() => setHovered(null)}
-          style={{
-            background: "#fff",
-            border: "1px solid #EAEAEA",
-            borderRadius: 12,
-            padding: "16px 12px 12px",
-            display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
-            transform: hovered === i ? "rotate(0deg) translateY(-4px) scale(1.04)" : `rotate(${rots[i]}deg)`,
-            transition: "transform .25s ease, box-shadow .25s ease",
-            boxShadow: hovered === i ? "0 8px 24px rgba(0,0,0,.1)" : "0 1px 4px rgba(0,0,0,.04)",
-            cursor: "default",
-          }}>
-          <img src={card.icon_url} alt={card.card_name} width={52} height={52}
-            style={{ filter: "drop-shadow(0 3px 8px rgba(0,0,0,.18))", flexShrink: 0 }} />
-          <div style={{ textAlign: "center" }}>
-            <p style={{ fontSize: 11, fontWeight: 600, color: "#111", margin: 0, lineHeight: 1.2 }}>
-              {card.card_name}
-            </p>
-            <p style={{ fontSize: 12, fontWeight: 700, color: "#059669", margin: "4px 0 0", fontVariantNumeric: "tabular-nums", fontFamily: "ui-monospace,'SF Mono',Menlo,monospace" }}>
-              {(card.win_rate * 100).toFixed(1)}%
-            </p>
-          </div>
-        </motion.div>
-      ))}
-    </div>
-  );
+function getTier(wr: number): { tier: string; color: string; bg: string } {
+  if (wr >= .57) return { tier: "S", color: "#7C3AED", bg: "#F5F3FF" };
+  if (wr >= .545) return { tier: "A", color: "#059669", bg: "#ECFDF5" };
+  if (wr >= .515) return { tier: "B", color: "#2563EB", bg: "#EFF6FF" };
+  if (wr >= .49) return { tier: "C", color: "#D97706", bg: "#FFFBEB" };
+  return { tier: "D", color: "#DC2626", bg: "#FEF2F2" };
 }
+
+const ELIXIR_COLOR: Record<number, string> = {
+  1: "#a855f7", 2: "#9333ea", 3: "#7c3aed", 4: "#6d28d9",
+  5: "#5b21b6", 6: "#4c1d95", 7: "#3b0764", 8: "#2e1065",
+};
 
 function MarqueeStrip({ cards, reverse = false }: { cards: CardStat[]; reverse?: boolean }) {
   const items = [...cards, ...cards, ...cards];
   return (
     <div className="mq-row" style={{ overflow: "hidden", WebkitMaskImage: "linear-gradient(to right,transparent,black 8%,black 92%,transparent)" }}>
-      <div style={{
-        display: "flex", gap: 6, width: "max-content",
-        animation: `${reverse ? "mq-r" : "mq-l"} 40s linear infinite`,
-      }}>
+      <div style={{ display: "flex", gap: 6, width: "max-content", animation: `${reverse ? "mq-r" : "mq-l"} 40s linear infinite` }}>
         {items.map((c, i) => (
           <div key={i} style={{
             display: "flex", alignItems: "center", gap: 7,
-            padding: "6px 12px 6px 8px",
-            borderRadius: 8, border: "1px solid var(--lp-border)",
-            background: "var(--lp-white)", flexShrink: 0,
-            fontSize: 12, fontWeight: 500, color: "var(--lp-muted)",
+            padding: "5px 12px 5px 8px", borderRadius: 8,
+            border: "1px solid var(--lp-border)", background: "var(--lp-white)",
+            flexShrink: 0, fontSize: 12, fontWeight: 500, color: "var(--lp-muted)",
           }}>
-            <img src={c.icon_url} alt="" width={22} height={22}
+            <img src={c.icon_url} alt="" width={20} height={20}
               style={{ filter: "drop-shadow(0 1px 3px rgba(0,0,0,.12))" }} draggable={false} />
             {c.card_name}
           </div>
@@ -120,27 +90,102 @@ function MarqueeStrip({ cards, reverse = false }: { cards: CardStat[]; reverse?:
   );
 }
 
-const FEATURES = [
-  { icon: BarChart2,  c: "#2563EB", bg: "#EFF6FF", t: "Card Meta",        d: "Win rate e popularidade das 168 cartas com Wilson CI. Ranking robusto por faixa de troféus." },
-  { icon: Swords,     c: "#0891B2", bg: "#ECFEFF", t: "Matchup Matrix",   d: "Carta A vence carta B em X% das vezes. Calculado sobre milhões de batalhas reais." },
-  { icon: Star,       c: "#D97706", bg: "#FFFBEB", t: "Tier List",         d: "Classificação S/A/B/C/D por win rate. Filtre por arena ou faixa de troféus." },
-  { icon: TrendingUp, c: "#059669", bg: "#ECFDF5", t: "Card Trending",     d: "Risers e fallers: cartas que subiram ou caíram no meta nas últimas 24h." },
-  { icon: Users,      c: "#DC2626", bg: "#FEF2F2", t: "Perfil de Jogador", d: "Busca por #TAG: deck atual, coleção e arquétipo (Ciclo/Beatdown/Controle)." },
-  { icon: Zap,        c: "#7C3AED", bg: "#F5F3FF", t: "Deck Recommender",  d: "Dado o nível das suas cartas, qual deck jogar no meta atual? Baseado em dados." },
-  { icon: Trophy,     c: "#D97706", bg: "#FFFBEB", t: "Path of Legends",   d: "Análise do ladder competitivo. Meta dos melhores jogadores do mundo." },
-  { icon: Shield,     c: "#DC2626", bg: "#FEF2F2", t: "Card Counters",     d: "Melhor resposta para cada carta, calculada por win rate em confronto direto." },
-  { icon: Database,   c: "#059669", bg: "#ECFDF5", t: "15 Hipóteses",      d: "Elixir vs vitória, arquétipos, vantagem de nível, diversidade e ciclo rápido." },
-];
+/* ── Mini mockups para a galeria de paginas ─────────────────────────── */
 
-const ELIXIR_COLOR: Record<number, string> = {
-  1: "#a855f7", 2: "#9333ea", 3: "#7c3aed", 4: "#6d28d9",
-  5: "#5b21b6", 6: "#4c1d95", 7: "#3b0764", 8: "#2e1065",
-};
+function MockupCardMeta({ cards }: { cards: CardStat[] }) {
+  const top = cards.slice(0, 4);
+  return (
+    <div style={{ width: "100%", padding: "12px 14px", display: "flex", flexDirection: "column", gap: 7 }}>
+      {top.map((c, i) => (
+        <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: 9, color: "#94A3B8", fontFamily: "monospace", width: 10 }}>{i + 1}</span>
+          <img src={c.icon_url} width={18} height={18} style={{ filter: "drop-shadow(0 1px 3px rgba(0,0,0,.15))" }} />
+          <div style={{ flex: 1, height: 4, borderRadius: 99, background: "#E2E8F0" }}>
+            <div style={{ height: "100%", width: `${Math.max(20, (c.win_rate - .45) / .15 * 100)}%`, borderRadius: 99, background: "#059669" }} />
+          </div>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#059669", fontFamily: "monospace", flexShrink: 0 }}>
+            {(c.win_rate * 100).toFixed(1)}%
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MockupMatrix() {
+  const vals = [
+    [62, 55, 48], [44, 58, 61], [52, 39, 57],
+  ];
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 3, padding: "16px 20px" }}>
+      {vals.flat().map((v, i) => (
+        <div key={i} style={{
+          height: 28, borderRadius: 5, display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: 9, fontWeight: 700, fontFamily: "monospace",
+          background: v > 56 ? "#DCFCE7" : v > 50 ? "#FEF9C3" : "#FEE2E2",
+          color: v > 56 ? "#166534" : v > 50 ? "#854D0E" : "#991B1B",
+        }}>{v}%</div>
+      ))}
+    </div>
+  );
+}
+
+function MockupTierList() {
+  const tiers = [
+    { t: "S", c: "#7C3AED", bg: "#EDE9FE", dots: 3 },
+    { t: "A", c: "#059669", bg: "#DCFCE7", dots: 4 },
+    { t: "B", c: "#2563EB", bg: "#DBEAFE", dots: 5 },
+    { t: "C", c: "#D97706", bg: "#FEF3C7", dots: 3 },
+  ];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "12px 16px" }}>
+      {tiers.map(({ t, c, bg, dots }) => (
+        <div key={t} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ width: 20, height: 20, borderRadius: 5, background: bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800, color: c, flexShrink: 0 }}>{t}</div>
+          <div style={{ display: "flex", gap: 3 }}>
+            {Array.from({ length: dots }).map((_, i) => (
+              <div key={i} style={{ width: 16, height: 16, borderRadius: "50%", background: bg, border: `1.5px solid ${c}33` }} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MockupTrending({ cards }: { cards: CardStat[] }) {
+  const sorted = [...cards].sort((a, b) => b.win_rate - a.win_rate);
+  const risers = sorted.slice(0, 2);
+  const fallers = sorted.slice(-2);
+  return (
+    <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 5 }}>
+      {risers.map(c => (
+        <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <TrendingUp size={10} style={{ color: "#059669", flexShrink: 0 }} />
+          <img src={c.icon_url} width={14} height={14} />
+          <span style={{ fontSize: 9, fontWeight: 600, color: "#0F172A", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.card_name}</span>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#059669", fontFamily: "monospace", flexShrink: 0 }}>+{(Math.random() * 2 + .5).toFixed(1)}%</span>
+        </div>
+      ))}
+      {fallers.map(c => (
+        <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <TrendingDown size={10} style={{ color: "#DC2626", flexShrink: 0 }} />
+          <img src={c.icon_url} width={14} height={14} />
+          <span style={{ fontSize: 9, fontWeight: 600, color: "#0F172A", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.card_name}</span>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#DC2626", fontFamily: "monospace", flexShrink: 0 }}>-{(Math.random() * 2 + .5).toFixed(1)}%</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ── LandingPage ────────────────────────────────────────────────────── */
 
 export function LandingPage() {
   const nav = useNavigate();
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
   const [scrolled, setScrolled] = useState(false);
+  const [tierFilter, setTierFilter] = useState<"Todos" | "S" | "A" | "B" | "C" | "D">("Todos");
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -154,190 +199,196 @@ export function LandingPage() {
   }, []);
 
   const { data: summary } = useQuery({ queryKey: ["summary"], queryFn: metaApi.summary, staleTime: 5 * 60 * 1000 });
-  const { data: allCards } = useQuery({ queryKey: ["cards-mq"], queryFn: () => metaApi.cards({ limit: 50, sort_by: "games_played" }), staleTime: 10 * 60 * 1000 });
-  const { data: topCards } = useQuery({ queryKey: ["cards-top"], queryFn: () => metaApi.cards({ limit: 7, sort_by: "win_rate" }), staleTime: 10 * 60 * 1000 });
+  const { data: allCards } = useQuery({ queryKey: ["cards-all"], queryFn: () => metaApi.cards({ limit: 50, sort_by: "win_rate" }), staleTime: 10 * 60 * 1000 });
+  const { data: popularCards } = useQuery({ queryKey: ["cards-pop"], queryFn: () => metaApi.cards({ limit: 25, sort_by: "games_played" }), staleTime: 10 * 60 * 1000 });
 
   const total = summary?.total_battles ?? 3_261_000;
-  const row1 = allCards?.slice(0, 25) ?? [];
-  const row2 = allCards?.slice(25, 50) ?? [];
+  const topCards = allCards?.slice(0, 7) ?? [];
+  const row1 = popularCards?.slice(0, 13) ?? [];
+  const row2 = popularCards?.slice(12, 25) ?? [];
+
+  const filteredCards = (allCards ?? []).filter(c => {
+    if (tierFilter === "Todos") return true;
+    return getTier(c.win_rate).tier === tierFilter;
+  });
 
   const navBg = scrolled
-    ? dark ? "rgba(20,20,20,.96)" : "rgba(255,255,255,.96)"
+    ? dark ? "rgba(15,23,42,.97)" : "rgba(255,255,255,.97)"
     : "transparent";
+
+  const PAGES = [
+    {
+      title: "Card Meta",
+      label: "Ranking · Win Rate",
+      desc: "168 cartas rankeadas por win rate real com Wilson CI. Veja qual carta domina cada faixa de trofeus.",
+      accentColor: "#2563EB", lightBg: "#EFF6FF",
+      route: "/dashboard",
+      mockup: <MockupCardMeta cards={topCards} />,
+    },
+    {
+      title: "Matchup Matrix",
+      label: "Confrontos Diretos",
+      desc: "Carta A vence carta B em X% dos confrontos. Calculado sobre milhoes de batalhas reais.",
+      accentColor: "#0891B2", lightBg: "#ECFEFF",
+      route: "/matchups",
+      mockup: <MockupMatrix />,
+    },
+    {
+      title: "Tier List",
+      label: "Classificacao · S A B C D",
+      desc: "Sem achismo, sem YouTubers. Classificacao por win rate real. Filtre por arena ou trofeus.",
+      accentColor: "#D97706", lightBg: "#FFFBEB",
+      route: "/tier-list",
+      mockup: <MockupTierList />,
+    },
+    {
+      title: "Card Trending",
+      label: "Risers e Fallers",
+      desc: "Quais cartas estao subindo ou caindo no meta agora. Atualizado a cada 2 horas.",
+      accentColor: "#059669", lightBg: "#ECFDF5",
+      route: "/trending",
+      mockup: <MockupTrending cards={topCards} />,
+    },
+  ];
 
   return (
     <>
       <style>{`
-        /* ── Design tokens ──────────────────────────────────────────── */
         .lp {
-          --lp-bone:     #F8F9FA;
-          --lp-white:    #FFFFFF;
-          --lp-ink:      #0F172A;
-          --lp-ink2:     #334155;
-          --lp-muted:    #64748B;
-          --lp-border:   #E2E8F0;
-          --lp-blue:     #2563EB;
-          --lp-blue-hv:  #1D4ED8;
-          --lp-blue-lt:  #EFF6FF;
-          --lp-blue-bd:  #BFDBFE;
-          --lp-mono:     ui-monospace, 'SF Mono', Menlo, monospace;
+          --lp-bg:      #FFFFFF;
+          --lp-alt:     #F8FAFC;
+          --lp-ink:     #0F172A;
+          --lp-ink2:    #334155;
+          --lp-muted:   #64748B;
+          --lp-border:  #E2E8F0;
+          --lp-white:   #FFFFFF;
+          --lp-blue:    #2563EB;
+          --lp-blue-hv: #1D4ED8;
+          --lp-blue-lt: #EFF6FF;
+          --lp-mono:    ui-monospace,'SF Mono',Menlo,monospace;
         }
         .dark .lp {
-          --lp-bone:     #0F172A;
-          --lp-white:    #1E293B;
-          --lp-ink:      #F1F5F9;
-          --lp-ink2:     #CBD5E1;
-          --lp-muted:    #94A3B8;
-          --lp-border:   #334155;
-          --lp-blue-lt:  #1E3A5F;
-          --lp-blue-bd:  #1E40AF;
+          --lp-bg:      #0F172A;
+          --lp-alt:     #1E293B;
+          --lp-ink:     #F1F5F9;
+          --lp-ink2:    #CBD5E1;
+          --lp-muted:   #94A3B8;
+          --lp-border:  #334155;
+          --lp-white:   #1E293B;
+          --lp-blue-lt: #1E3A5F;
         }
 
-        /* ── Buttons ────────────────────────────────────────────────── */
         .lp-btn {
           display: inline-flex; align-items: center; gap: 8px;
-          padding: 12px 22px; border-radius: 8px;
-          font-size: 14px; font-weight: 600; letter-spacing: -.01em;
-          cursor: pointer; text-decoration: none; border: none;
-          transition: background .15s, opacity .15s, transform .1s;
+          padding: 12px 24px; border-radius: 8px;
+          font-size: 15px; font-weight: 600; cursor: pointer;
+          text-decoration: none; border: none; transition: all .15s;
         }
         .lp-btn:active { transform: scale(.98); }
         .lp-btn-primary { background: var(--lp-blue); color: #fff; }
         .lp-btn-primary:hover { background: var(--lp-blue-hv); }
-        .lp-btn-ghost {
-          background: transparent; color: var(--lp-ink);
-          border: 1px solid var(--lp-border);
-        }
-        .lp-btn-ghost:hover { border-color: var(--lp-ink2); background: var(--lp-bone); }
+        .lp-btn-outline { background: transparent; color: var(--lp-ink); border: 1.5px solid var(--lp-border); }
+        .lp-btn-outline:hover { border-color: var(--lp-ink2); background: var(--lp-alt); }
 
-        /* ── Feature cards ──────────────────────────────────────────── */
-        .lp-feat {
-          background: var(--lp-white);
+        .lp-page-card {
           border: 1px solid var(--lp-border);
-          border-radius: 14px;
-          overflow: hidden;
-          height: 100%; box-sizing: border-box;
-          transition: box-shadow .2s, border-color .2s, transform .2s;
+          border-radius: 14px; overflow: hidden;
+          background: var(--lp-white);
+          transition: box-shadow .2s, transform .2s;
+          cursor: pointer;
         }
-        .lp-feat:hover {
-          box-shadow: 0 8px 32px rgba(0,0,0,.08);
-          border-color: var(--lp-blue-bd);
+        .lp-page-card:hover { box-shadow: 0 12px 40px rgba(0,0,0,.1); transform: translateY(-3px); }
+
+        .lp-card-item {
+          border: 1px solid var(--lp-border); border-radius: 12px;
+          background: var(--lp-white); padding: 12px 10px 10px;
+          display: flex; flex-direction: column; align-items: center; gap: 5px;
+          transition: box-shadow .2s, border-color .2s, transform .2s;
+          cursor: default;
+        }
+        .lp-card-item:hover {
+          box-shadow: 0 6px 24px rgba(0,0,0,.08);
+          border-color: var(--lp-blue);
           transform: translateY(-2px);
         }
-        .lp-feat-visual {
-          display: flex; align-items: center; justify-content: center;
-          height: 80px;
-        }
-        .lp-bento-hero .lp-feat-visual { height: 130px; }
-        .lp-feat-body { padding: 20px 22px 22px; }
 
-        /* ── Generic card ───────────────────────────────────────────── */
-        .lp-card {
-          background: var(--lp-white);
-          border: 1px solid var(--lp-border);
-          border-radius: 12px;
-          padding: 20px;
-          height: 100%; box-sizing: border-box;
-          transition: box-shadow .2s;
-        }
-        .lp-card:hover { box-shadow: 0 2px 16px rgba(0,0,0,.06); }
-
-        /* ── Bento ──────────────────────────────────────────────────── */
-        .lp-bento {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 10px;
-        }
-        .lp-bento-hero { grid-column: 1 / 3; grid-row: 1 / 3; }
-
-        /* ── Eyebrow ────────────────────────────────────────────────── */
-        .lp-eyebrow {
-          display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
-        }
-        .lp-badge {
-          display: inline-flex; align-items: center; gap: 6px;
-          padding: 4px 10px; border-radius: 99px;
-          background: var(--lp-blue-lt); border: 1px solid var(--lp-blue-bd);
-          font-size: 11px; font-weight: 600; color: var(--lp-blue);
-          font-family: var(--lp-mono); letter-spacing: .06em;
-          text-transform: uppercase;
-        }
-        .lp-label {
-          font-size: 10px; font-weight: 700; letter-spacing: .16em;
-          text-transform: uppercase; color: var(--lp-muted);
-          font-family: var(--lp-mono);
+        .lp-pill {
+          display: inline-flex; align-items: center; padding: 3px 9px;
+          border-radius: 99px; font-size: 10px; font-weight: 700;
+          font-family: var(--lp-mono); letter-spacing: .04em;
         }
 
-        /* ── Marquee ────────────────────────────────────────────────── */
+        .lp-filter-tab {
+          padding: 6px 14px; border-radius: 99px; font-size: 13px;
+          font-weight: 600; cursor: pointer; border: 1.5px solid var(--lp-border);
+          background: transparent; color: var(--lp-muted);
+          transition: all .15s; white-space: nowrap;
+        }
+        .lp-filter-tab:hover { border-color: var(--lp-blue); color: var(--lp-blue); }
+        .lp-filter-tab.active {
+          background: var(--lp-blue); border-color: var(--lp-blue);
+          color: #fff;
+        }
+
         @keyframes mq-l { from{transform:translateX(0)} to{transform:translateX(-33.333%)} }
         @keyframes mq-r { from{transform:translateX(-33.333%)} to{transform:translateX(0)} }
         @keyframes pulse-g { 0%,100%{opacity:.4;transform:scale(1)} 50%{opacity:1;transform:scale(1.3)} }
         .mq-row:hover div { animation-play-state: paused }
 
-        /* ── Pipeline ───────────────────────────────────────────────── */
-        .pipe-row {
-          display: flex; align-items: flex-start; gap: 16px;
-          padding: 14px 0; border-bottom: 1px solid var(--lp-border);
-        }
-        .pipe-row:last-child { border-bottom: none; }
-
-        /* ── Section alt ────────────────────────────────────────────── */
-        .lp-section-alt { background: var(--lp-bone); }
-        .lp-section-white { background: var(--lp-white); }
-
-        /* ── Responsive ─────────────────────────────────────────────── */
         @media(max-width:900px){
           .lp-hero-grid { grid-template-columns: 1fr !important; }
-          .lp-mosaic    { display: none !important; }
+          .lp-hero-right { display: none !important; }
           .lp-hero-text { text-align: center !important; }
           .lp-hero-ctas { justify-content: center !important; }
-          .lp-stats-row { grid-template-columns: repeat(2,1fr) !important; }
-          .lp-bento     { grid-template-columns: repeat(2,1fr) !important; }
-          .lp-bento-hero{ grid-column: span 1 !important; grid-row: span 1 !important; }
-          .lp-cr-cols   { grid-template-columns: 1fr !important; }
-          .lp-tech-cols { grid-template-columns: 1fr !important; }
+          .lp-pages-grid { grid-template-columns: 1fr 1fr !important; }
+          .lp-cards-grid { grid-template-columns: repeat(4,1fr) !important; }
+          .lp-steps-grid { grid-template-columns: 1fr !important; }
         }
-        @media(max-width:560px){
-          .lp-bento     { grid-template-columns: 1fr !important; }
-          .lp-stats-row { grid-template-columns: 1fr 1fr !important; }
-          .lp-nav-links { display: none !important; }
+        @media(max-width:640px){
+          .lp-pages-grid { grid-template-columns: 1fr !important; }
+          .lp-cards-grid { grid-template-columns: repeat(3,1fr) !important; }
+          .lp-stats-row  { grid-template-columns: repeat(2,1fr) !important; }
+          .lp-nav-links  { display: none !important; }
+        }
+        @media(max-width:400px){
+          .lp-cards-grid { grid-template-columns: repeat(2,1fr) !important; }
         }
       `}</style>
 
       <div className="lp" style={{
-        fontFamily: "'Inter', 'Helvetica Neue', system-ui, sans-serif",
-        color: "var(--lp-ink)",
-        background: "var(--lp-bone)",
+        fontFamily: "'Inter','Helvetica Neue',system-ui,sans-serif",
+        color: "var(--lp-ink)", background: "var(--lp-bg)",
       }}>
 
         {/* ── NAV ──────────────────────────────────────────────────── */}
         <nav style={{
           position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
-          height: 56, padding: "0 28px",
+          height: 58, padding: "0 32px",
           display: "flex", alignItems: "center", justifyContent: "space-between",
           background: navBg,
           borderBottom: scrolled ? "1px solid var(--lp-border)" : "1px solid transparent",
-          backdropFilter: scrolled ? "blur(16px)" : "none",
-          WebkitBackdropFilter: scrolled ? "blur(16px)" : "none",
+          backdropFilter: scrolled ? "blur(20px)" : "none",
+          WebkitBackdropFilter: scrolled ? "blur(20px)" : "none",
           transition: "background .3s, border-color .3s",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <div style={{ width: 28, height: 28, borderRadius: 7, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Swords size={13} color="#fff" strokeWidth={2.5} />
+            <div style={{ width: 30, height: 30, borderRadius: 8, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Swords size={14} color="#fff" strokeWidth={2.5} />
             </div>
-            <span style={{ fontWeight: 700, fontSize: 14, letterSpacing: "-.02em" }}>
+            <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: "-.02em" }}>
               Royale<span style={{ color: "var(--lp-blue)" }}>Analytics</span>
             </span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div className="lp-nav-links" style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div className="lp-nav-links" style={{ display: "flex", alignItems: "center", gap: 22 }}>
               {[
                 { href: "https://github.com/Gleidisonjr", icon: <IconGithub size={14} />, label: "GitHub" },
                 { href: "https://www.linkedin.com/in/gleidisonjr/", icon: <IconLinkedin size={14} />, label: "LinkedIn" },
+                { href: "https://api-production-c53d.up.railway.app/docs", label: "API Docs" },
               ].map(({ href, icon, label }) => (
                 <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                  style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 500, color: "var(--lp-muted)", textDecoration: "none", transition: "color .15s" }}
+                  style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 14, fontWeight: 500, color: "var(--lp-muted)", textDecoration: "none", transition: "color .15s" }}
                   onMouseEnter={e => (e.currentTarget.style.color = "var(--lp-ink)")}
                   onMouseLeave={e => (e.currentTarget.style.color = "var(--lp-muted)")}>
                   {icon} {label}
@@ -345,163 +396,185 @@ export function LandingPage() {
               ))}
             </div>
             <button onClick={() => setDark(d => !d)}
-              style={{ width: 32, height: 32, borderRadius: 7, border: "1px solid var(--lp-border)", background: "transparent", color: "var(--lp-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {dark ? <Sun size={13} /> : <Moon size={13} />}
+              style={{ width: 34, height: 34, borderRadius: 8, border: "1.5px solid var(--lp-border)", background: "transparent", color: "var(--lp-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {dark ? <Sun size={14} /> : <Moon size={14} />}
             </button>
-            <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary" style={{ padding: "7px 16px", fontSize: 13 }}>
+            <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary" style={{ padding: "8px 18px", fontSize: 13 }}>
               Abrir App <ArrowRight size={13} />
             </button>
           </div>
         </nav>
 
         {/* ── HERO ─────────────────────────────────────────────────── */}
-        <section className="lp-section-white" style={{ paddingTop: 56, minHeight: "100dvh", display: "flex", alignItems: "center" }}>
-          <div style={{ maxWidth: 1160, margin: "0 auto", padding: "96px 28px 88px" }}>
+        <section style={{ background: "var(--lp-bg)", paddingTop: 58, minHeight: "100dvh", display: "flex", alignItems: "center" }}>
+          <div style={{ maxWidth: 1200, margin: "0 auto", padding: "88px 32px 80px", width: "100%" }}>
 
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}
-              style={{ marginBottom: 32 }}>
-              <div className="lp-eyebrow">
-                <span className="lp-badge">
-                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", flexShrink: 0, animation: "pulse-g 2s ease-in-out infinite" }} />
-                  AO VIVO
-                </span>
-                <span className="lp-label">{(total / 1_000_000).toFixed(2)}M batalhas analisadas</span>
-              </div>
-            </motion.div>
+            <div className="lp-hero-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "center" }}>
 
-            <div className="lp-hero-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 64, alignItems: "center" }}>
+              {/* Left: text */}
               <div className="lp-hero-text">
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}
+                  style={{ marginBottom: 28 }}>
+                  <span style={{
+                    display: "inline-flex", alignItems: "center", gap: 7,
+                    padding: "5px 12px", borderRadius: 99,
+                    background: "var(--lp-blue-lt)", border: "1px solid #BFDBFE",
+                    fontSize: 12, fontWeight: 600, color: "var(--lp-blue)",
+                  }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", flexShrink: 0, animation: "pulse-g 2s ease-in-out infinite" }} />
+                    Atualizado ao vivo · {(total / 1_000_000).toFixed(2)}M batalhas
+                  </span>
+                </motion.div>
+
                 <motion.h1
                   initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: .65, delay: .06, ease: [0.16, 1, 0.3, 1] }}
-                  style={{
-                    fontSize: "clamp(2.6rem,5vw,4.2rem)", fontWeight: 800,
-                    lineHeight: 1.06, letterSpacing: "-.04em",
-                    margin: "0 0 20px", color: "var(--lp-ink)",
-                  }}>
-                  O meta do<br />
+                  style={{ fontSize: "clamp(2.4rem,4.5vw,3.8rem)", fontWeight: 800, lineHeight: 1.08, letterSpacing: "-.04em", margin: "0 0 20px", color: "var(--lp-ink)" }}>
+                  Analise o meta do<br />
                   <span style={{ color: "var(--lp-blue)" }}>Clash Royale</span>
-                  <br />em tempo real.
+                  <br />com dados reais.
                 </motion.h1>
 
                 <motion.p
                   initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: .55, delay: .16 }}
-                  style={{ fontSize: 17, lineHeight: 1.72, color: "var(--lp-muted)", margin: "0 0 36px", maxWidth: 440 }}>
-                  Quais cartas dominam hoje? Qual a melhor resposta para o Hog Rider?
-                  Dados reais. Sem opiniões.
+                  style={{ fontSize: 17, lineHeight: 1.74, color: "var(--lp-muted)", margin: "0 0 36px", maxWidth: 460 }}>
+                  168 cartas rankeadas por win rate real. Matchup matrix. Tier list. Perfil de jogador.
+                  Tudo baseado em dados, sem opinioes.
                 </motion.p>
 
                 <motion.div className="lp-hero-ctas"
                   initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: .4, delay: .26 }}
-                  style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary" style={{ fontSize: 15, padding: "13px 26px" }}>
-                    Explorar o Dashboard <ArrowRight size={16} />
+                  style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 24 }}>
+                  <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary" style={{ fontSize: 16, padding: "14px 28px" }}>
+                    Explorar o Dashboard <ArrowRight size={17} />
                   </button>
-                  <a href="https://api-production-c53d.up.railway.app/docs" target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn-ghost" style={{ fontSize: 15, padding: "13px 22px" }}>
+                  <a href="https://api-production-c53d.up.railway.app/docs" target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn-outline" style={{ fontSize: 16, padding: "14px 22px" }}>
                     <ExternalLink size={15} /> API Docs
                   </a>
                 </motion.div>
 
-                <motion.div
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                  transition={{ duration: .5, delay: .5 }}
-                  style={{ marginTop: 40, display: "flex", gap: 28 }}>
-                  {[
-                    { v: "168", l: "Cartas" },
-                    { v: "30+", l: "Endpoints" },
-                    { v: "<50ms", l: "Latência" },
-                  ].map(({ v, l }) => (
-                    <div key={l}>
-                      <div style={{ fontSize: 20, fontWeight: 800, color: "var(--lp-ink)", letterSpacing: "-.03em", fontFamily: "var(--lp-mono)" }}>{v}</div>
-                      <div style={{ fontSize: 11, color: "var(--lp-muted)", marginTop: 2, fontWeight: 500 }}>{l}</div>
-                    </div>
-                  ))}
-                </motion.div>
+                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .4 }}
+                  style={{ fontSize: 12, color: "var(--lp-muted)", display: "flex", alignItems: "center", gap: 6 }}>
+                  <CheckCircle2 size={13} style={{ color: "#059669" }} />
+                  Sem cadastro · Sem paywall · 100% gratuito
+                </motion.p>
               </div>
 
-              {/* Product preview frame */}
-              <div className="lp-mosaic">
-                <motion.div
-                  initial={{ opacity: 0, y: 24, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: .7, delay: .2, ease: [0.16, 1, 0.3, 1] }}
-                  style={{
-                    border: "1px solid var(--lp-border)",
-                    borderRadius: 16,
-                    overflow: "hidden",
-                    boxShadow: "0 24px 80px rgba(0,0,0,.1), 0 4px 16px rgba(0,0,0,.06)",
-                  }}>
+              {/* Right: dashboard preview */}
+              <motion.div className="lp-hero-right"
+                initial={{ opacity: 0, y: 32, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: .75, delay: .18, ease: [0.16, 1, 0.3, 1] }}
+                style={{ position: "relative" }}>
+
+                {/* Main frame */}
+                <div style={{
+                  border: "1px solid var(--lp-border)", borderRadius: 16, overflow: "hidden",
+                  boxShadow: "0 32px 80px rgba(0,0,0,.12), 0 4px 16px rgba(0,0,0,.06)",
+                  background: "var(--lp-white)",
+                }}>
                   {/* Browser chrome */}
-                  <div style={{
-                    background: "var(--lp-bone)", borderBottom: "1px solid var(--lp-border)",
-                    padding: "10px 16px", display: "flex", alignItems: "center", gap: 6,
-                  }}>
+                  <div style={{ background: "var(--lp-alt)", borderBottom: "1px solid var(--lp-border)", padding: "10px 16px", display: "flex", alignItems: "center", gap: 6 }}>
                     {["#FF5F57", "#FFBD2E", "#28CA42"].map(c => (
                       <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c }} />
                     ))}
-                    <div style={{
-                      flex: 1, marginLeft: 10, height: 20, borderRadius: 5,
-                      background: "var(--lp-border)",
-                      display: "flex", alignItems: "center", padding: "0 10px",
-                      fontSize: 10, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)",
-                    }}>
-                      royaleanalytics.vercel.app
+                    <div style={{ flex: 1, marginLeft: 8, height: 22, borderRadius: 5, background: "var(--lp-border)", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 10, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)" }}>
+                      royaleanalytics.vercel.app/dashboard
                     </div>
                   </div>
-                  {/* Content */}
-                  <div style={{ padding: "20px 20px 16px", background: "var(--lp-white)" }}>
-                    <div style={{ marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", textTransform: "uppercase", letterSpacing: ".1em" }}>
-                        TOP WIN RATE · AO VIVO
-                      </span>
+
+                  {/* Dashboard content preview */}
+                  <div style={{ padding: "16px 16px 12px" }}>
+                    {/* Mini nav */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, paddingBottom: 10, borderBottom: "1px solid var(--lp-border)" }}>
+                      <div style={{ width: 20, height: 20, borderRadius: 5, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <Swords size={9} color="#fff" strokeWidth={3} />
+                      </div>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--lp-ink)", letterSpacing: "-.01em" }}>RoyaleAnalytics</span>
+                      <div style={{ flex: 1 }} />
+                      <div style={{ fontSize: 9, fontWeight: 600, color: "#059669", background: "#ECFDF5", padding: "2px 7px", borderRadius: 99 }}>Ao vivo</div>
                     </div>
-                    {topCards && topCards.length > 0
-                      ? <CardMosaic cards={topCards} />
-                      : (
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
-                          {Array.from({ length: 6 }).map((_, i) => (
-                            <div key={i} style={{ height: 110, borderRadius: 12, background: "var(--lp-bone)", border: "1px solid var(--lp-border)", opacity: .5 }} />
-                          ))}
+
+                    {/* Stats row */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 14 }}>
+                      {[
+                        { v: `${(total/1_000_000).toFixed(1)}M`, l: "Batalhas" },
+                        { v: "168", l: "Cartas" },
+                        { v: "<50ms", l: "Latencia" },
+                      ].map(({ v, l }) => (
+                        <div key={l} style={{ background: "var(--lp-alt)", borderRadius: 8, padding: "8px 10px", textAlign: "center" }}>
+                          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--lp-ink)", letterSpacing: "-.02em", fontFamily: "var(--lp-mono)" }}>{v}</div>
+                          <div style={{ fontSize: 9, color: "var(--lp-muted)", marginTop: 2 }}>{l}</div>
                         </div>
-                      )
-                    }
+                      ))}
+                    </div>
+
+                    {/* Top cards mini table */}
+                    <div style={{ fontSize: 9, fontWeight: 700, color: "var(--lp-muted)", textTransform: "uppercase", letterSpacing: ".1em", marginBottom: 8, fontFamily: "var(--lp-mono)" }}>
+                      Top cartas · win rate
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      {topCards.slice(0, 5).map((c, i) => (
+                        <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", borderRadius: 6, background: i === 0 ? "var(--lp-blue-lt)" : "transparent" }}>
+                          <span style={{ fontSize: 9, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", width: 10 }}>{i + 1}</span>
+                          <img src={c.icon_url} width={16} height={16} />
+                          <span style={{ fontSize: 10, fontWeight: 600, color: "var(--lp-ink)", flex: 1 }}>{c.card_name}</span>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: "#059669", fontFamily: "var(--lp-mono)" }}>
+                            {(c.win_rate * 100).toFixed(1)}%
+                          </span>
+                          <div style={{ width: 16, height: 16, borderRadius: 4, background: ELIXIR_COLOR[c.elixir] ?? "#7c3aed", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 800, color: "#fff", fontFamily: "var(--lp-mono)" }}>
+                            {c.elixir}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </motion.div>
-              </div>
+                </div>
+
+                {/* Floating badge */}
+                <div style={{
+                  position: "absolute", bottom: -12, right: -12,
+                  background: "#fff", border: "1px solid var(--lp-border)",
+                  borderRadius: 12, padding: "8px 14px",
+                  boxShadow: "0 8px 24px rgba(0,0,0,.08)",
+                  display: "flex", alignItems: "center", gap: 8,
+                }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#059669", animation: "pulse-g 2s ease-in-out infinite" }} />
+                  <span style={{ fontSize: 11, fontWeight: 600, color: "var(--lp-ink)" }}>Dados em tempo real</span>
+                </div>
+              </motion.div>
             </div>
           </div>
         </section>
 
+        {/* ── MARQUEE ──────────────────────────────────────────────── */}
+        {row1.length > 0 && (
+          <section style={{ background: "var(--lp-alt)", padding: "18px 0", borderTop: "1px solid var(--lp-border)", borderBottom: "1px solid var(--lp-border)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              <MarqueeStrip cards={row1} />
+              <MarqueeStrip cards={row2.length > 0 ? row2 : row1} reverse />
+            </div>
+          </section>
+        )}
+
         {/* ── STATS BAND ───────────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-ink)" }}>
-          <div className="lp-stats-row" style={{ maxWidth: 1000, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)" }}>
+        <section style={{ background: "#0F172A" }}>
+          <div className="lp-stats-row" style={{ maxWidth: 1100, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)" }}>
             {[
               { label: "BATALHAS ANALISADAS", value: <NumberTicker to={total / 1_000_000} suffix="M" decimals={2} /> },
               { label: "CARTAS RASTREADAS",   value: <NumberTicker to={summary?.total_cards ?? 168} /> },
-              { label: "ELIXIR MEDIO VITORIA",value: <NumberTicker to={summary?.avg_elixir_winner ?? 3.74} decimals={2} /> },
-              { label: "JANELA DE DADOS",     value: <span>30D</span> },
+              { label: "ENDPOINTS REST",      value: <span>30+</span> },
+              { label: "CUSTO DE INFRA",      value: <span>~R$25</span> },
             ].map(({ label, value }, i) => (
               <div key={label} style={{
-                padding: "48px 24px",
-                textAlign: "center",
-                borderRight: i < 3 ? "1px solid rgba(255,255,255,.08)" : "none",
+                padding: "52px 24px", textAlign: "center",
+                borderRight: i < 3 ? "1px solid rgba(255,255,255,.07)" : "none",
               }}>
-                <p style={{
-                  fontSize: "clamp(1.8rem,3vw,2.6rem)", fontWeight: 800,
-                  margin: 0, color: "#fff",
-                  fontFamily: "var(--lp-mono)",
-                  letterSpacing: "-.03em",
-                  fontVariantNumeric: "tabular-nums",
-                }}>
+                <p style={{ fontSize: "clamp(2rem,3.5vw,3rem)", fontWeight: 800, margin: 0, color: "#fff", fontFamily: "var(--lp-mono)", letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums" }}>
                   {value}
                 </p>
-                <p style={{
-                  fontSize: 9, color: "rgba(255,255,255,.35)",
-                  marginTop: 10, letterSpacing: ".16em",
-                  textTransform: "uppercase",
-                  fontFamily: "var(--lp-mono)",
-                }}>
+                <p style={{ fontSize: 9, color: "rgba(255,255,255,.3)", marginTop: 10, letterSpacing: ".16em", textTransform: "uppercase", fontFamily: "var(--lp-mono)" }}>
                   {label}
                 </p>
               </div>
@@ -509,248 +582,319 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── MARQUEE ──────────────────────────────────────────────── */}
-        {allCards && allCards.length > 0 && (
-          <section className="lp-section-bone" style={{ background: "var(--lp-bone)", padding: "20px 0 16px", borderBottom: "1px solid var(--lp-border)" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <MarqueeStrip cards={row1} />
-              <MarqueeStrip cards={row2.length > 0 ? row2 : row1} reverse />
-            </div>
-          </section>
-        )}
-
-        {/* ── O QUE E CR ───────────────────────────────────────────── */}
-        <section className="lp-section-white" style={{ background: "var(--lp-white)", padding: "104px 28px" }}>
-          <div style={{ maxWidth: 1060, margin: "0 auto" }}>
+        {/* ── COMO FUNCIONA ─────────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-bg)", padding: "96px 32px" }}>
+          <div style={{ maxWidth: 1100, margin: "0 auto" }}>
             <Reveal>
-              <div className="lp-eyebrow">
-                <span className="lp-label">CONTEXTO DO JOGO</span>
+              <div style={{ textAlign: "center", marginBottom: 56 }}>
+                <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 12 }}>
+                  COMO FUNCIONA
+                </p>
+                <h2 style={{ fontSize: "clamp(1.8rem,3.2vw,2.8rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 14px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
+                  De dados brutos a insights em 3 etapas
+                </h2>
+                <p style={{ fontSize: 16, color: "var(--lp-muted)", maxWidth: 540, margin: "0 auto" }}>
+                  Pipeline completo construido do zero: coleta, analise estatistica e visualizacao em tempo real.
+                </p>
               </div>
-              <h2 style={{
-                fontSize: "clamp(1.8rem,3vw,2.8rem)", fontWeight: 800,
-                letterSpacing: "-.04em", margin: "0 0 56px",
-                color: "var(--lp-ink)", lineHeight: 1.1,
-              }}>
-                O que e Clash Royale?
-              </h2>
             </Reveal>
 
-            <div className="lp-cr-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 64, alignItems: "start" }}>
-              <Reveal delay={.05}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 18, fontSize: 15, color: "var(--lp-muted)", lineHeight: 1.82 }}>
-                  <p><strong style={{ color: "var(--lp-ink)", fontWeight: 700 }}>Clash Royale</strong> e um jogo mobile de estrategia em tempo real da Supercell com mais de <strong style={{ color: "var(--lp-ink)" }}>100 milhoes de jogadores</strong>. Um dos games mobile mais competitivos do mundo.</p>
-                  <p>Cada partida dura <strong style={{ color: "var(--lp-ink)" }}>3 minutos</strong>. Dois jogadores montam um deck com <strong style={{ color: "var(--lp-ink)" }}>8 cartas</strong> de 168 disponiveis e tentam destruir a torre do adversario.</p>
-                  <p>Cada carta custa <strong style={{ color: "var(--lp-blue)", fontWeight: 600 }}>elixir</strong>, um recurso que regenera automaticamente. Gastar na hora certa e antecipar o deck adversario e o que define o jogo.</p>
-                  <p>Com 168 cartas e combinacoes quase infinitas, analisar o meta e um problema genuino de <strong style={{ color: "var(--lp-ink)" }}>Data Science</strong>. E isso que esse projeto resolve.</p>
-                </div>
-              </Reveal>
-
-              <Reveal delay={.12}>
-                <div style={{ border: "1px solid var(--lp-border)", borderRadius: 14, overflow: "hidden" }}>
-                  <div style={{ background: "var(--lp-bone)", borderBottom: "1px solid var(--lp-border)", padding: "12px 16px", display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", animation: "pulse-g 2s ease-in-out infinite", flexShrink: 0 }} />
-                    <span className="lp-label">TOP CARTAS POR WIN RATE · AO VIVO</span>
-                  </div>
-                  <div style={{ padding: "8px 0" }}>
-                    {(topCards ?? []).map((card, i) => (
-                      <div key={card.card_id}
-                        style={{
-                          display: "flex", alignItems: "center", gap: 12, padding: "10px 16px",
-                          borderBottom: i < (topCards?.length ?? 0) - 1 ? "1px solid var(--lp-border)" : "none",
-                          background: "var(--lp-white)",
-                          transition: "background .15s",
-                        }}
-                        onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = "var(--lp-bone)"}
-                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "var(--lp-white)"}>
-                        <span style={{ fontSize: 10, fontFamily: "var(--lp-mono)", color: "var(--lp-muted)", width: 14, textAlign: "right", flexShrink: 0 }}>{i + 1}</span>
-                        <img src={card.icon_url} alt={card.card_name} width={32} height={32}
-                          style={{ filter: "drop-shadow(0 2px 5px rgba(0,0,0,.18))", flexShrink: 0 }} />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--lp-ink)" }}>{card.card_name}</span>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: "#059669", marginLeft: 8, flexShrink: 0, fontVariantNumeric: "tabular-nums", fontFamily: "var(--lp-mono)" }}>
-                              {(card.win_rate * 100).toFixed(1)}%
-                            </span>
-                          </div>
-                          <div style={{ marginTop: 5, height: 2, borderRadius: 99, background: "var(--lp-border)" }}>
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${Math.max(0, Math.min(100, (card.win_rate - .45) / .15 * 100))}%` }}
-                              transition={{ duration: .8, delay: i * .06, ease: "easeOut" }}
-                              style={{ height: "100%", borderRadius: 99, background: "#059669" }} />
-                          </div>
-                        </div>
-                        <div style={{
-                          width: 20, height: 20, borderRadius: 5, flexShrink: 0,
-                          background: ELIXIR_COLOR[card.elixir] ?? "var(--lp-blue)",
-                          display: "flex", alignItems: "center", justifyContent: "center",
-                          fontSize: 9, fontWeight: 800, color: "#fff", fontFamily: "var(--lp-mono)",
-                        }}>
-                          {card.elixir}
-                        </div>
+            <div className="lp-steps-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20 }}>
+              {[
+                {
+                  num: "01", icon: Database, color: "#2563EB", bg: "#EFF6FF",
+                  title: "Coletamos os dados",
+                  desc: "Crawler BFS percorre o grafo social de jogadores via API oficial da Supercell, coletando batalhas de todos os niveis de jogo.",
+                  detail: "Supercell API · Crawler BFS · PostgreSQL",
+                },
+                {
+                  num: "02", icon: BarChart2, color: "#7C3AED", bg: "#F5F3FF",
+                  title: "Analisamos com estatistica",
+                  desc: "Wilson Score CI elimina vies de amostras pequenas. SQL com window functions e CTEs. Sem pandas, sem gambiarra em producao.",
+                  detail: "Wilson CI · SQL puro · Cache 2h",
+                },
+                {
+                  num: "03", icon: Zap, color: "#059669", bg: "#ECFDF5",
+                  title: "Voce visualiza ao vivo",
+                  desc: "React SPA com TanStack Query busca dados pre-computados da FastAPI. Latencia abaixo de 50ms. Atualiza automaticamente a cada 2 horas.",
+                  detail: "FastAPI · React · TanStack Query",
+                },
+              ].map(({ num, icon: Icon, color, bg, title, desc, detail }) => (
+                <Reveal key={num} delay={+num * .04}>
+                  <div style={{ background: "var(--lp-white)", border: "1px solid var(--lp-border)", borderRadius: 14, padding: "28px 28px 24px", height: "100%", boxSizing: "border-box" }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20 }}>
+                      <div style={{ width: 44, height: 44, borderRadius: 12, background: bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <Icon size={20} style={{ color }} strokeWidth={1.8} />
                       </div>
-                    ))}
-                  </div>
-                  <div style={{ padding: "10px 16px", background: "var(--lp-bone)", borderTop: "1px solid var(--lp-border)" }}>
-                    <p style={{ fontSize: 10, margin: 0, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", letterSpacing: ".08em", textTransform: "uppercase" }}>
-                      {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas · Wilson CI aplicado` : "carregando..."}
-                    </p>
-                  </div>
-                </div>
-              </Reveal>
-            </div>
-          </div>
-        </section>
-
-        {/* ── FEATURES ─────────────────────────────────────────────── */}
-        <section className="lp-section-alt" style={{ background: "var(--lp-bone)", padding: "104px 28px" }}>
-          <div style={{ maxWidth: 1120, margin: "0 auto" }}>
-            <Reveal>
-              <div className="lp-eyebrow">
-                <span className="lp-label">FUNCIONALIDADES</span>
-              </div>
-              <h2 style={{
-                fontSize: "clamp(1.8rem,3vw,2.8rem)", fontWeight: 800,
-                letterSpacing: "-.04em", margin: "0 0 8px",
-                color: "var(--lp-ink)", lineHeight: 1.1,
-              }}>
-                O que voce encontra aqui
-              </h2>
-              <p style={{ fontSize: 15, color: "var(--lp-muted)", margin: "0 0 48px" }}>
-                14 paginas de analise. Dados reais. Sem paywall.
-              </p>
-            </Reveal>
-
-            <div className="lp-bento">
-              {FEATURES.map(({ icon: Icon, c, bg, t, d }, i) => (
-                <div key={t} className={i === 0 ? "lp-bento-hero" : ""}>
-                  <Reveal delay={i * .04}>
-                    <div className="lp-feat">
-                      <div className="lp-feat-visual" style={{ background: bg }}>
-                        <Icon size={i === 0 ? 36 : 26} style={{ color: c }} strokeWidth={1.8} />
-                      </div>
-                      <div className="lp-feat-body">
-                        <h3 style={{ fontSize: i === 0 ? 17 : 14, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 8px", letterSpacing: "-.01em" }}>
-                          {t}
-                        </h3>
-                        <p style={{ fontSize: 13, color: "var(--lp-muted)", lineHeight: 1.7, margin: 0 }}>{d}</p>
-                        {i === 0 && (
-                          <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary"
-                            style={{ marginTop: 28, fontSize: 13, padding: "10px 20px" }}>
-                            Ver analise <ArrowRight size={13} />
-                          </button>
-                        )}
-                      </div>
+                      <span style={{ fontSize: 32, fontWeight: 800, color: "var(--lp-border)", fontFamily: "var(--lp-mono)", letterSpacing: "-.04em", lineHeight: 1 }}>{num}</span>
                     </div>
-                  </Reveal>
-                </div>
+                    <h3 style={{ fontSize: 16, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 10px", letterSpacing: "-.02em" }}>{title}</h3>
+                    <p style={{ fontSize: 13, color: "var(--lp-muted)", lineHeight: 1.72, margin: "0 0 16px" }}>{desc}</p>
+                    <span style={{ fontSize: 10, fontFamily: "var(--lp-mono)", color, background: bg, padding: "3px 9px", borderRadius: 99, letterSpacing: ".06em" }}>
+                      {detail}
+                    </span>
+                  </div>
+                </Reveal>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ── TECH ─────────────────────────────────────────────────── */}
-        <section className="lp-section-white" style={{ background: "var(--lp-white)", padding: "104px 28px" }}>
-          <div style={{ maxWidth: 960, margin: "0 auto" }}>
+        {/* ── GALERIA DE PAGINAS ────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-alt)", padding: "96px 32px" }}>
+          <div style={{ maxWidth: 1100, margin: "0 auto" }}>
             <Reveal>
-              <div className="lp-eyebrow">
-                <span className="lp-label">ENGENHARIA</span>
+              <div style={{ textAlign: "center", marginBottom: 48 }}>
+                <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 12 }}>
+                  PAGINAS DISPONIVEIS
+                </p>
+                <h2 style={{ fontSize: "clamp(1.8rem,3.2vw,2.8rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 14px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
+                  14 paginas de analise
+                </h2>
+                <p style={{ fontSize: 16, color: "var(--lp-muted)", maxWidth: 480, margin: "0 auto" }}>
+                  Dados reais, sem paywall. Acesso imediato, sem cadastro.
+                </p>
               </div>
-              <h2 style={{
-                fontSize: "clamp(1.8rem,3vw,2.8rem)", fontWeight: 800,
-                letterSpacing: "-.04em", margin: "0 0 8px",
-                color: "var(--lp-ink)", lineHeight: 1.1,
-              }}>
-                Construido de ponta a ponta
-              </h2>
-              <p style={{ fontSize: 15, color: "var(--lp-muted)", margin: "0 0 56px" }}>
-                Backend, frontend, pipeline e infra por uma pessoa.
-              </p>
             </Reveal>
 
-            <div className="lp-tech-cols" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48 }}>
-              <Reveal delay={.05}>
-                <div style={{ border: "1px solid var(--lp-border)", borderRadius: 14, overflow: "hidden" }}>
-                  <div style={{ padding: "13px 20px", borderBottom: "1px solid var(--lp-border)", background: "var(--lp-bone)", display: "flex", alignItems: "center", gap: 8 }}>
-                    {["#FF5F57","#FFBD2E","#28CA42"].map(c => (
-                      <div key={c} style={{ width: 9, height: 9, borderRadius: "50%", background: c }} />
-                    ))}
-                    <span style={{ fontSize: 11, fontWeight: 600, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", letterSpacing: ".06em", marginLeft: 4 }}>
-                      pipeline.py
-                    </span>
-                  </div>
-                  <div style={{ padding: "8px 0" }}>
-                    {[
-                      { dot: "#F59E0B", label: "Supercell API",     detail: "dados oficiais de batalhas" },
-                      { dot: "#7C3AED", label: "Crawler BFS",       detail: "grafo social de jogadores" },
-                      { dot: "#0EA5E9", label: "PostgreSQL",         detail: "3.26M+ batalhas indexadas" },
-                      { dot: "#10B981", label: "FastAPI",            detail: "30+ endpoints REST" },
-                      { dot: "#F97316", label: "React + TanStack",   detail: "SPA com cache inteligente" },
-                      { dot: "#2563EB", label: "Vercel",             detail: "deploy via push no GitHub" },
-                    ].map(({ dot, label, detail }, i, arr) => (
-                      <div key={label} className="pipe-row" style={{ padding: "12px 20px", margin: 0 }}>
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 3, flexShrink: 0 }}>
-                          <div style={{ width: 7, height: 7, borderRadius: "50%", background: dot }} />
-                          {i < arr.length - 1 && <div style={{ width: 1, height: 18, background: "var(--lp-border)", marginTop: 3 }} />}
-                        </div>
-                        <div>
-                          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--lp-ink)" }}>{label}</span>
-                          <span style={{ fontSize: 13, color: "var(--lp-muted)", marginLeft: 8 }}>{detail}</span>
-                        </div>
+            <div className="lp-pages-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14 }}>
+              {PAGES.map(({ title, label, desc, accentColor, lightBg, route, mockup }, i) => (
+                <Reveal key={title} delay={i * .06}>
+                  <div className="lp-page-card" onClick={() => nav(route)}>
+                    {/* Visual header */}
+                    <div style={{ background: lightBg, borderBottom: "1px solid var(--lp-border)", minHeight: 130, display: "flex", flexDirection: "column" }}>
+                      {/* Chromebar */}
+                      <div style={{ padding: "8px 12px", borderBottom: `1px solid ${accentColor}22`, display: "flex", alignItems: "center", gap: 5 }}>
+                        {["#FF5F57","#FFBD2E","#28CA42"].map(c => (
+                          <div key={c} style={{ width: 7, height: 7, borderRadius: "50%", background: c }} />
+                        ))}
+                        <span style={{ fontSize: 8, color: accentColor, fontFamily: "var(--lp-mono)", fontWeight: 700, marginLeft: 4, letterSpacing: ".06em" }}>
+                          {label.toUpperCase()}
+                        </span>
                       </div>
-                    ))}
+                      {/* Mockup content */}
+                      <div style={{ flex: 1 }}>{mockup}</div>
+                    </div>
+                    {/* Card body */}
+                    <div style={{ padding: "16px 18px 18px" }}>
+                      <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 6px", letterSpacing: "-.02em" }}>{title}</h3>
+                      <p style={{ fontSize: 12, color: "var(--lp-muted)", lineHeight: 1.65, margin: "0 0 14px" }}>{desc}</p>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: accentColor, display: "flex", alignItems: "center", gap: 4 }}>
+                        Abrir <ArrowRight size={11} />
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </Reveal>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
 
-              <Reveal delay={.1}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {/* ── CTA BANNER ───────────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-blue)", padding: "48px 32px", textAlign: "center" }}>
+          <Reveal>
+            <h2 style={{ fontSize: "clamp(1.4rem,2.5vw,2rem)", fontWeight: 800, color: "#fff", margin: "0 0 10px", letterSpacing: "-.03em" }}>
+              Os dados estao atualizados agora.
+            </h2>
+            <p style={{ fontSize: 15, color: "rgba(255,255,255,.7)", margin: "0 0 24px" }}>
+              {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas reais processadas.` : "3.26M+ batalhas reais processadas."} Explore sem cadastro.
+            </p>
+            <button onClick={() => nav("/dashboard")}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "13px 28px", borderRadius: 8, background: "#fff", color: "var(--lp-blue)", fontSize: 15, fontWeight: 700, border: "none", cursor: "pointer", transition: "opacity .15s" }}
+              onMouseEnter={e => (e.currentTarget.style.opacity = ".88")}
+              onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
+              Explorar agora <ArrowRight size={16} />
+            </button>
+          </Reveal>
+        </section>
+
+        {/* ── CARTAS SHOWCASE ──────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-bg)", padding: "96px 32px" }}>
+          <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+            <Reveal>
+              <div style={{ textAlign: "center", marginBottom: 36 }}>
+                <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 12 }}>
+                  CATALOGO DE CARTAS
+                </p>
+                <h2 style={{ fontSize: "clamp(1.8rem,3.2vw,2.8rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 14px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
+                  168 cartas. Cada uma analisada.
+                </h2>
+                <p style={{ fontSize: 16, color: "var(--lp-muted)", maxWidth: 520, margin: "0 auto" }}>
+                  Win rate real, elixir e tier calculados sobre {summary ? `${(summary.total_battles/1_000_000).toFixed(2)}M` : "3.26M+"} batalhas com Wilson CI.
+                </p>
+              </div>
+            </Reveal>
+
+            {/* Filter tabs */}
+            <Reveal delay={.05}>
+              <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 32 }}>
+                {(["Todos", "S", "A", "B", "C", "D"] as const).map(f => {
+                  const tierMeta: Record<string, { color: string; label: string }> = {
+                    Todos: { color: "var(--lp-blue)", label: "Todos" },
+                    S: { color: "#7C3AED", label: "S Tier" },
+                    A: { color: "#059669", label: "A Tier" },
+                    B: { color: "#2563EB", label: "B Tier" },
+                    C: { color: "#D97706", label: "C Tier" },
+                    D: { color: "#DC2626", label: "D Tier" },
+                  };
+                  return (
+                    <button
+                      key={f}
+                      onClick={() => setTierFilter(f)}
+                      className={`lp-filter-tab${tierFilter === f ? " active" : ""}`}>
+                      {tierMeta[f].label}
+                    </button>
+                  );
+                })}
+              </div>
+            </Reveal>
+
+            {/* Cards grid */}
+            <div className="lp-cards-grid" style={{ display: "grid", gridTemplateColumns: "repeat(8,1fr)", gap: 8 }}>
+              {filteredCards.map((card, i) => {
+                const { tier, color, bg } = getTier(card.win_rate);
+                return (
+                  <Reveal key={card.card_id} delay={Math.min(i * .015, .3)}>
+                    <div className="lp-card-item">
+                      {/* Tier + access badges */}
+                      <div style={{ display: "flex", justifyContent: "space-between", width: "100%", marginBottom: 2 }}>
+                        <span className="lp-pill" style={{ background: bg, color, fontSize: 9 }}>
+                          {tier}
+                        </span>
+                        <span className="lp-pill" style={{ background: "#ECFDF5", color: "#059669", fontSize: 9 }}>
+                          Gratis
+                        </span>
+                      </div>
+
+                      {/* Card image */}
+                      <img src={card.icon_url} alt={card.card_name} width={42} height={42}
+                        style={{ filter: "drop-shadow(0 3px 8px rgba(0,0,0,.18))", flexShrink: 0 }} />
+
+                      {/* Win rate */}
+                      <span style={{ fontSize: 13, fontWeight: 800, color: "#059669", fontFamily: "var(--lp-mono)", fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em" }}>
+                        {(card.win_rate * 100).toFixed(1)}%
+                      </span>
+
+                      {/* Name */}
+                      <span style={{ fontSize: 9, fontWeight: 600, color: "var(--lp-muted)", textAlign: "center", lineHeight: 1.3, wordBreak: "break-word" }}>
+                        {card.card_name}
+                      </span>
+
+                      {/* Elixir */}
+                      <div style={{
+                        width: 18, height: 18, borderRadius: 4,
+                        background: ELIXIR_COLOR[card.elixir] ?? "#7c3aed",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        fontSize: 9, fontWeight: 800, color: "#fff", fontFamily: "var(--lp-mono)",
+                      }}>
+                        {card.elixir}
+                      </div>
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
+
+            {allCards && (
+              <div style={{ textAlign: "center", marginTop: 32 }}>
+                <p style={{ fontSize: 12, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", marginBottom: 16 }}>
+                  Exibindo {filteredCards.length} de {allCards.length} cartas carregadas · <a href="#" onClick={e => { e.preventDefault(); nav("/dashboard"); }} style={{ color: "var(--lp-blue)", textDecoration: "none" }}>ver analise completa</a>
+                </p>
+                <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary">
+                  Ver todas as 168 cartas <ArrowRight size={15} />
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ── PARA QUEM E ──────────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-alt)", padding: "96px 32px" }}>
+          <div style={{ maxWidth: 900, margin: "0 auto" }}>
+            <Reveal>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "start" }}>
+                <div>
+                  <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 14 }}>
+                    PARA QUEM E
+                  </p>
+                  <h2 style={{ fontSize: "clamp(1.6rem,2.8vw,2.4rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 16px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
+                    Se voce joga Clash Royale e quer entender o meta com dados reais, isso e pra voce.
+                  </h2>
+                  <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary" style={{ marginTop: 8 }}>
+                    Comecar agora <ArrowRight size={15} />
+                  </button>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {[
-                    { icon: BarChart2,        c: "#2563EB", bg: "#EFF6FF", t: "Wilson CI",         d: "Ranking estatistico robusto: corrige vies de amostras pequenas e grandes." },
-                    { icon: Database,         c: "#0891B2", bg: "#ECFEFF", t: "SQL puro",           d: "Window functions, CTEs e particionamento. Sem pandas em producao." },
-                    { icon: Zap,              c: "#D97706", bg: "#FFFBEB", t: "Cache no startup",   d: "Queries pre-computadas com refresh automatico a cada 2h. Latencia abaixo de 50ms." },
-                    { icon: CircleDollarSign, c: "#059669", bg: "#ECFDF5", t: "Aprox. R$25/mes",   d: "Railway Pro + Vercel Free. Infra completa dentro dos limites do plano." },
-                  ].map(({ icon: Icon, c, bg, t, d }) => (
-                    <div key={t} className="lp-card" style={{ padding: "18px 20px" }}>
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
-                        <div style={{ width: 34, height: 34, borderRadius: 9, background: bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, border: `1px solid ${bg}` }}>
-                          <Icon size={16} style={{ color: c }} strokeWidth={1.8} />
-                        </div>
-                        <div>
-                          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 3px" }}>{t}</p>
-                          <p style={{ fontSize: 12, color: "var(--lp-muted)", margin: 0, lineHeight: 1.6 }}>{d}</p>
-                        </div>
+                    { icon: "🏆", title: "Jogadores competitivos", desc: "Que querem saber qual deck tem maior win rate antes de jogar." },
+                    { icon: "📊", title: "Analistas e criadores", desc: "Que precisam de dados para embasar tier lists e guias." },
+                    { icon: "🔬", title: "Entusiastas de Data Science", desc: "Que querem ver como um pipeline completo funciona na pratica." },
+                    { icon: "👨‍💻", title: "Recrutadores tech", desc: "Que avaliam portfolio full-stack com API, banco de dados e frontend." },
+                    { icon: "🎮", title: "Curiosos sobre o meta", desc: "Que querem saber qual carta domina a arena hoje." },
+                  ].map(({ icon, title, desc }) => (
+                    <div key={title} style={{ display: "flex", gap: 14, padding: "16px 18px", background: "var(--lp-white)", borderRadius: 10, border: "1px solid var(--lp-border)" }}>
+                      <span style={{ fontSize: 20, flexShrink: 0, lineHeight: 1 }}>{icon}</span>
+                      <div>
+                        <p style={{ fontSize: 13, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 3px" }}>{title}</p>
+                        <p style={{ fontSize: 12, color: "var(--lp-muted)", margin: 0, lineHeight: 1.6 }}>{desc}</p>
                       </div>
                     </div>
                   ))}
                 </div>
-              </Reveal>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ── TECH HIGHLIGHTS ──────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-bg)", padding: "80px 32px" }}>
+          <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+            <Reveal>
+              <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 14, textAlign: "center" }}>
+                ENGENHARIA
+              </p>
+              <h2 style={{ fontSize: "clamp(1.6rem,2.8vw,2.4rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 8px", color: "var(--lp-ink)", lineHeight: 1.1, textAlign: "center" }}>
+                Construido de ponta a ponta
+              </h2>
+              <p style={{ fontSize: 15, color: "var(--lp-muted)", textAlign: "center", margin: "0 0 48px" }}>Backend, frontend, pipeline e infra. Por uma pessoa.</p>
+            </Reveal>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12 }}>
+              {[
+                { icon: BarChart2,        c: "#2563EB", bg: "#EFF6FF", t: "Wilson CI",         d: "Ranking robusto que corrige vies estatistico de amostras pequenas e grandes." },
+                { icon: Database,         c: "#0891B2", bg: "#ECFEFF", t: "SQL puro",           d: "Window functions, CTEs e particionamento. Sem pandas em producao." },
+                { icon: Zap,              c: "#D97706", bg: "#FFFBEB", t: "Cache 2h",           d: "Queries pre-computadas no startup. Latencia abaixo de 50ms." },
+                { icon: CircleDollarSign, c: "#059669", bg: "#ECFDF5", t: "~R$25/mes",         d: "Railway Pro + Vercel Free. Infra completa dentro dos limites do plano." },
+              ].map(({ icon: Icon, c, bg, t, d }) => (
+                <Reveal key={t} delay={.05}>
+                  <div style={{ background: "var(--lp-white)", border: "1px solid var(--lp-border)", borderRadius: 12, padding: "20px", height: "100%", boxSizing: "border-box" }}>
+                    <div style={{ width: 38, height: 38, borderRadius: 10, background: bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
+                      <Icon size={17} style={{ color: c }} strokeWidth={1.8} />
+                    </div>
+                    <p style={{ fontSize: 14, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 6px" }}>{t}</p>
+                    <p style={{ fontSize: 12, color: "var(--lp-muted)", margin: 0, lineHeight: 1.65 }}>{d}</p>
+                  </div>
+                </Reveal>
+              ))}
             </div>
           </div>
         </section>
 
         {/* ── AUTHOR + CTA ─────────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-ink)", padding: "104px 28px" }}>
-          <div style={{ maxWidth: 620, margin: "0 auto", textAlign: "center" }}>
+        <section style={{ background: "#0F172A", padding: "96px 32px" }}>
+          <div style={{ maxWidth: 580, margin: "0 auto", textAlign: "center" }}>
             <Reveal>
-              <div style={{
-                width: 60, height: 60, borderRadius: 16,
-                background: "var(--lp-blue)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 18, fontWeight: 800, color: "#fff",
-                margin: "0 auto 24px", letterSpacing: "-.02em",
-              }}>GJ</div>
+              <div style={{ width: 64, height: 64, borderRadius: 18, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 800, color: "#fff", margin: "0 auto 24px", letterSpacing: "-.02em" }}>
+                GJ
+              </div>
 
-              <h2 style={{
-                fontSize: "clamp(1.6rem,2.6vw,2.2rem)", fontWeight: 800,
-                letterSpacing: "-.04em", margin: "0 0 12px", color: "#fff",
-              }}>
+              <h2 style={{ fontSize: "clamp(1.6rem,2.6vw,2.2rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 12px", color: "#fff" }}>
                 Gleidison Jr
               </h2>
-              <p style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(255,255,255,.5)", margin: "0 auto 36px", maxWidth: 440 }}>
+              <p style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(255,255,255,.5)", margin: "0 auto 32px", maxWidth: 420 }}>
                 Desenvolvedor apaixonado por Data Science e engenharia de software.
-                Royale Analytics foi construido do zero para demonstrar habilidades em
-                pipeline de dados, APIs RESTful e visualizacao.
+                Royale Analytics foi construido do zero para demonstrar pipeline de dados, APIs RESTful e visualizacao.
               </p>
 
               <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginBottom: 52 }}>
@@ -768,19 +912,15 @@ export function LandingPage() {
                 ))}
               </div>
 
-              <div style={{ paddingTop: 44, borderTop: "1px solid rgba(255,255,255,.1)" }}>
-                <h3 style={{
-                  fontSize: "clamp(1.3rem,2vw,1.8rem)", fontWeight: 800,
-                  letterSpacing: "-.03em", margin: "0 0 10px", color: "#fff",
-                }}>
+              <div style={{ paddingTop: 44, borderTop: "1px solid rgba(255,255,255,.08)" }}>
+                <h3 style={{ fontSize: "clamp(1.3rem,2vw,1.8rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 8px", color: "#fff" }}>
                   Pronto para explorar os dados?
                 </h3>
-                <p style={{ fontSize: 10, color: "rgba(255,255,255,.35)", margin: "0 0 28px", fontFamily: "var(--lp-mono)", letterSpacing: ".14em", textTransform: "uppercase" }}>
+                <p style={{ fontSize: 10, color: "rgba(255,255,255,.3)", margin: "0 0 28px", fontFamily: "var(--lp-mono)", letterSpacing: ".14em", textTransform: "uppercase" }}>
                   {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas reais` : "3.26M+ batalhas reais"} · Sem conta · Sem cadastro
                 </p>
                 <button onClick={() => nav("/dashboard")}
-                  className="lp-btn lp-btn-primary"
-                  style={{ fontSize: 16, padding: "14px 32px" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "14px 32px", borderRadius: 8, background: "#fff", color: "#0F172A", fontSize: 16, fontWeight: 700, border: "none", cursor: "pointer", transition: "opacity .15s" }}
                   onMouseEnter={e => (e.currentTarget.style.opacity = ".88")}
                   onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
                   Abrir o Dashboard <ArrowRight size={17} />
@@ -791,27 +931,22 @@ export function LandingPage() {
         </section>
 
         {/* ── FOOTER ───────────────────────────────────────────────── */}
-        <footer style={{
-          background: "var(--lp-bone)", padding: "18px 28px",
-          borderTop: "1px solid var(--lp-border)",
-          display: "flex", alignItems: "center", justifyContent: "space-between",
-          flexWrap: "wrap", gap: 8,
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ width: 20, height: 20, borderRadius: 5, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <footer style={{ background: "var(--lp-alt)", padding: "20px 32px", borderTop: "1px solid var(--lp-border)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+            <div style={{ width: 22, height: 22, borderRadius: 6, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Swords size={10} color="#fff" strokeWidth={2.5} />
             </div>
-            <span style={{ fontSize: 11, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", letterSpacing: ".08em", textTransform: "uppercase" }}>
-              Royale Analytics · Not affiliated with Supercell
+            <span style={{ fontSize: 11, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", letterSpacing: ".06em" }}>
+              Royale Analytics · Not affiliated with Supercell · © 2026
             </span>
           </div>
-          <div style={{ display: "flex", gap: 18 }}>
+          <div style={{ display: "flex", gap: 20 }}>
             {[
               { href: "https://github.com/Gleidisonjr/royale-analytics", label: "Codigo-fonte" },
               { href: "https://api-production-c53d.up.railway.app/docs", label: "API Docs" },
             ].map(({ href, label }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                style={{ fontSize: 11, color: "var(--lp-muted)", textDecoration: "none", transition: "color .15s" }}
+                style={{ fontSize: 12, color: "var(--lp-muted)", textDecoration: "none", transition: "color .15s" }}
                 onMouseEnter={e => (e.currentTarget.style.color = "var(--lp-ink)")}
                 onMouseLeave={e => (e.currentTarget.style.color = "var(--lp-muted)")}>
                 {label}
@@ -819,6 +954,7 @@ export function LandingPage() {
             ))}
           </div>
         </footer>
+
       </div>
     </>
   );
