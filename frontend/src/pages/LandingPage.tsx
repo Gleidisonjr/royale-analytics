@@ -159,20 +159,20 @@ function MockupTrending({ cards }: { cards: CardStat[] }) {
   const fallers = sorted.slice(-2);
   return (
     <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 5 }}>
-      {risers.map(c => (
+      {risers.map((c, i) => (
         <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <TrendingUp size={10} style={{ color: "#059669", flexShrink: 0 }} />
           <img src={c.icon_url} width={14} height={14} />
           <span style={{ fontSize: 9, fontWeight: 600, color: "#0F172A", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.card_name}</span>
-          <span style={{ fontSize: 9, fontWeight: 700, color: "#059669", fontFamily: "monospace", flexShrink: 0 }}>+{(Math.random() * 2 + .5).toFixed(1)}%</span>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#059669", fontFamily: "monospace", flexShrink: 0 }}>{["+2.1%","+1.7%"][i] ?? "+1.0%"}</span>
         </div>
       ))}
-      {fallers.map(c => (
+      {fallers.map((c, i) => (
         <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <TrendingDown size={10} style={{ color: "#DC2626", flexShrink: 0 }} />
           <img src={c.icon_url} width={14} height={14} />
           <span style={{ fontSize: 9, fontWeight: 600, color: "#0F172A", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.card_name}</span>
-          <span style={{ fontSize: 9, fontWeight: 700, color: "#DC2626", fontFamily: "monospace", flexShrink: 0 }}>-{(Math.random() * 2 + .5).toFixed(1)}%</span>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#DC2626", fontFamily: "monospace", flexShrink: 0 }}>{["-1.4%","-1.1%"][i] ?? "-0.8%"}</span>
         </div>
       ))}
     </div>
@@ -254,29 +254,21 @@ export function LandingPage() {
   return (
     <>
       <style>{`
+        /* tokens mapeados para o sistema de cores do dashboard (index.css) */
         .lp {
-          --lp-bg:      #FFFFFF;
-          --lp-alt:     #F8FAFC;
-          --lp-ink:     #0F172A;
-          --lp-ink2:    #334155;
-          --lp-muted:   #64748B;
-          --lp-border:  #E2E8F0;
-          --lp-white:   #FFFFFF;
-          --lp-blue:    #2563EB;
-          --lp-blue-hv: #1D4ED8;
-          --lp-blue-lt: #EFF6FF;
+          --lp-bg:      var(--bg);
+          --lp-alt:     var(--surface-2);
+          --lp-ink:     var(--text-1);
+          --lp-ink2:    var(--text-2);
+          --lp-muted:   var(--text-3);
+          --lp-border:  var(--border);
+          --lp-white:   var(--surface);
+          --lp-blue:    var(--purple);
+          --lp-blue-hv: var(--purple-hi);
+          --lp-blue-lt: var(--purple-light);
           --lp-mono:    ui-monospace,'SF Mono',Menlo,monospace;
         }
-        .dark .lp {
-          --lp-bg:      #0F172A;
-          --lp-alt:     #1E293B;
-          --lp-ink:     #F1F5F9;
-          --lp-ink2:    #CBD5E1;
-          --lp-muted:   #94A3B8;
-          --lp-border:  #334155;
-          --lp-white:   #1E293B;
-          --lp-blue-lt: #1E3A5F;
-        }
+        /* dark mode herdado automaticamente do .dark global do index.css */
 
         .lp-btn {
           display: inline-flex; align-items: center; gap: 8px;
