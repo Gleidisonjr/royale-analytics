@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
-  GitCompareArrows, Wand2, Swords, Menu, X, Radio, Compass,
+  GitCompareArrows, Wand2, Swords, Menu, X, Compass,
   BookOpen, MessageSquare, ChevronLeft, Trophy, Star, Moon, Sun, Archive,
   Home,
 } from "lucide-react";
@@ -19,7 +19,6 @@ import { MatchupPage }   from "./pages/MatchupPage";
 import { EstatisticasPage } from "./pages/EstatisticasPage";
 import { ComparePage }   from "./pages/ComparePage";
 import { RecommendPage } from "./pages/RecommendPage";
-import { LiveMetaPage }  from "./pages/LiveMetaPage";
 import { PolPage }      from "./pages/PolPage";
 import { CardLevelsPage } from "./pages/CardLevelsPage";
 import { TierListPage }      from "./pages/TierListPage";
@@ -38,7 +37,6 @@ const NAV: { path: string; label: string; icon: React.ElementType; description: 
   { path: "/compare",   label: "Compare",      icon: GitCompareArrows, description: "Jogador vs jogador" },
   { path: "/player",    label: "Player",       icon: User,             description: "Perfil & batalhas" },
   { path: "/recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
-  { path: "/live",      label: "Live Meta",    icon: Radio,            description: "Snapshots ao vivo" },
   { path: "/pol",       label: "Ranqueado",    icon: Trophy,           description: "Ranking competitivo" },
   { path: "/tier",      label: "Tier List",    icon: Star,             description: "S/A/B/C/D por win rate" },
   { path: "/counters",  label: "Counters",     icon: Swords,           description: "Counters por carta" },
@@ -303,7 +301,6 @@ export default function App() {
                     <Route path="/compare"   element={<ComparePage />} />
                     <Route path="/player"    element={<PlayerSearch />} />
                     <Route path="/recommend" element={<RecommendPage />} />
-                    <Route path="/live"      element={<LiveMetaPage />} />
                     <Route path="/pol"       element={<PolPage />} />
                     <Route path="/tier"      element={<TierListPage />} />
                     <Route path="/counters"  element={<CardCountersPage />} />
