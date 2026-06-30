@@ -1,15 +1,17 @@
-# Override para desenvolvimento local
-# Uso: docker compose -f docker-compose.yml -f docker-compose.local.yml up
+# Override para desenvolvimento local e pipeline de dataset
+# Uso: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d postgres collector
 #
-# Adiciona o frontend como container (opcional — preferir `npm run dev` para hot-reload)
-# e ajusta configs de dev (reload, logs verbosos, etc.)
+# Diferencas em relacao ao Railway:
+#   - Collector continuo com delta maior (coleta maxima)
+#   - Archive automatico a cada 12h para GitHub (requer GITHUB_TOKEN no .env)
+#   - backend/ montado no collector para acessar github_archive.py
+#   - Postgres exposto na 5432 para DBeaver/psql local
 
 services:
   api:
     environment:
-      DISABLE_SCHEDULER: "true"   # collector roda separado em dev
+      DISABLE_SCHEDULER: "true"
       LOG_LEVEL: "debug"
-    # Hot-reload: monta o código-fonte diretamente
     volumes:
       - ./backend:/app/backend
       - ./analytics:/app/analytics
@@ -22,15 +24,17 @@ services:
 
   collector:
     environment:
-      CRAWL_DELTA: "500"          # conservador em dev local
-      CRAWL_INTERVAL_HOURS: "6"   # coleta menos frequente localmente
-      RUN_ONCE: "false"
+      CRAWL_DELTA: "10000"
+      CRAWL_CONTINUOUS: "true"
+      KEEP_DAYS: "2"
+      PYTHONPATH: "/app:/app/backend"
     volumes:
       - ./collection:/app/collection
       - ./collector:/app/collector
       - ./db:/app/db
       - ./data:/app/data
+      - ./backend:/app/backend
 
   postgres:
     ports:
-      - "5432:5432"               # expõe para ferramentas externas (DBeaver, etc.)
+      - "5432:5432"
