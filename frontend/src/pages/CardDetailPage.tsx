@@ -146,7 +146,7 @@ export function CardDetailPage() {
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <span
                 className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-semibold"
-                style={{ background: "#dbeafe", color: "#1d4ed8" }}
+                style={{ background: "var(--purple-light)", color: "var(--purple)" }}
               >
                 <Zap size={11} />
                 {card.elixir}

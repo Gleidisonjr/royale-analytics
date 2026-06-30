@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+﻿import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, FileArchive, Calendar, HardDrive } from "lucide-react";
 import axios from "axios";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -32,8 +32,8 @@ function fetchArchive(): Promise<ArchiveList> {
 
 const MONTH_COLORS = [
   "#7c3aed", "#6d28d9", "#5b21b6", "#4c1d95",
-  "#2563eb", "#1d4ed8", "#1e40af", "#1e3a8a",
-  "#0891b2", "#0e7490", "#065f46", "#064e3b",
+  "#6d28d9", "#5b21b6", "#4c1d95", "#3b0764",
+  "#7c3aed", "#8b5cf6", "#a78bfa", "#c4b5fd",
 ];
 
 function CalendarGrid({ days, year, month }: { days: string[]; year: number; month: number }) {
@@ -67,7 +67,7 @@ function CalendarGrid({ days, year, month }: { days: string[]; year: number; mon
                 color: hasData ? "var(--purple)" : "var(--text-3)",
                 border: hasData ? "1px solid var(--purple)" : "1px solid transparent",
               }}
-              title={hasData ? `${day}/${month}/${year} — dados arquivados` : undefined}
+              title={hasData ? `${day}/${month}/${year} â€” dados arquivados` : undefined}
             >
               {day}
             </div>
@@ -89,7 +89,7 @@ export function ArchivePage() {
   if (isLoading) {
     return (
       <div className="space-y-5">
-        <PageHeader title="Season Archive" description="Histórico de batalhas arquivadas no GitHub." />
+        <PageHeader title="Season Archive" description="HistÃ³rico de batalhas arquivadas no GitHub." />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3].map(i => (
             <div key={i} className="card h-64 animate-pulse" style={{ background: "var(--surface-2)" }} />
@@ -102,11 +102,11 @@ export function ArchivePage() {
   if (error || !data?.available) {
     return (
       <div className="space-y-5">
-        <PageHeader title="Season Archive" description="Histórico de batalhas arquivadas no GitHub." />
+        <PageHeader title="Season Archive" description="HistÃ³rico de batalhas arquivadas no GitHub." />
         <EmptyState
-          icon="📦"
-          title="Archive indisponível"
-          description={data?.reason ?? "GitHub não configurado ou sem dados arquivados."}
+          icon="ðŸ“¦"
+          title="Archive indisponÃ­vel"
+          description={data?.reason ?? "GitHub nÃ£o configurado ou sem dados arquivados."}
         />
       </div>
     );
@@ -115,11 +115,11 @@ export function ArchivePage() {
   if (data.months.length === 0) {
     return (
       <div className="space-y-5">
-        <PageHeader title="Season Archive" description="Histórico de batalhas arquivadas no GitHub." />
+        <PageHeader title="Season Archive" description="HistÃ³rico de batalhas arquivadas no GitHub." />
         <EmptyState
-          icon="🗄️"
+          icon="ðŸ—„ï¸"
           title="Nenhum dado arquivado ainda"
-          description="O archive automático roda diariamente e preserva batalhas com mais de 7 dias."
+          description="O archive automÃ¡tico roda diariamente e preserva batalhas com mais de 7 dias."
         />
       </div>
     );
@@ -133,7 +133,7 @@ export function ArchivePage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <PageHeader
           title="Season Archive"
-          description="Batalhas históricas arquivadas automaticamente no GitHub — 4 snapshots/dia (T00, T06, T12, T18 UTC)."
+          description="Batalhas histÃ³ricas arquivadas automaticamente no GitHub â€” 4 snapshots/dia (T00, T06, T12, T18 UTC)."
         />
         {data.repo && (
           <a
@@ -144,7 +144,7 @@ export function ArchivePage() {
             style={{ background: "var(--surface-2)", color: "var(--text-2)", border: "1px solid var(--border)" }}
           >
             <ExternalLink size={12} />
-            Ver repositório
+            Ver repositÃ³rio
           </a>
         )}
       </div>
@@ -201,7 +201,7 @@ export function ArchivePage() {
             <CalendarGrid days={m.days} year={m.year} month={m.month} />
 
             <div className="flex items-center justify-between text-[11px]" style={{ color: "var(--text-3)" }}>
-              <span>{m.day_count} dias · {m.file_count} arquivos</span>
+              <span>{m.day_count} dias Â· {m.file_count} arquivos</span>
               <span>{m.size_mb.toFixed(1)} MB</span>
             </div>
           </div>
@@ -210,8 +210,9 @@ export function ArchivePage() {
 
       <p className="text-[11px] text-center" style={{ color: "var(--text-3)" }}>
         Formato: <code>data/battles/&#123;ano&#125;/&#123;mm&#125;/&#123;dd&#125;/battles_&#123;data&#125;_T&#123;hh&#125;.ndjson.gz</code>
-        {" · "}Arquivamento automático diário às 03h UTC
+        {" Â· "}Arquivamento automÃ¡tico diÃ¡rio Ã s 03h UTC
       </p>
     </div>
   );
 }
+

@@ -80,7 +80,7 @@ export function MetaDashboard() {
             <StatCard label="Batalhas analisadas" value={summary.total_battles}
               sub={`${summary.period_start} → ${summary.period_end}`} accent="purple" />
             <StatCard label="Elixir médio — winners" value={summary.avg_elixir_winner.toFixed(2)}
-              sub={`Losers: ${summary.avg_elixir_loser.toFixed(2)}`} accent="blue" />
+              sub={`Losers: ${summary.avg_elixir_loser.toFixed(2)}`} accent="purple" />
             <StatCard label="Cartas no catálogo" value={summary.total_cards}
               sub="Todas com ≥100 jogos" accent="green" />
             <StatCard label="Arenas cobertas" value={summary.total_arenas}
@@ -155,7 +155,7 @@ export function MetaDashboard() {
             <StatCard
               label="Media de Coroas"
               value={trendSummary.avg_crowns.toFixed(2)}
-              accent="blue"
+              accent="purple"
             />
           </div>
         </div>
@@ -367,7 +367,7 @@ export function MetaDashboard() {
                         <div className="w-12 h-1.5 rounded-full flex-shrink-0" style={{ background: "var(--border)" }}>
                           <div className="h-full rounded-full" style={{
                             width: `${Math.min(card.usage_rate * 5 * 100, 100)}%`,
-                            background: "var(--blue)",
+                            background: "var(--purple)",
                           }} />
                         </div>
                         <span className="font-mono text-[13px] tabular-nums" style={{ color: "var(--text-2)" }}>

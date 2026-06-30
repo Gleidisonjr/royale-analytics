@@ -142,7 +142,7 @@ export function ComparePage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 p-4">
-                  <StatCard label="WR Ladder"   value={`${(p.ladder_summary.win_rate * 100).toFixed(1)}%`} accent="blue"   />
+                  <StatCard label="WR Ladder"   value={`${(p.ladder_summary.win_rate * 100).toFixed(1)}%`} accent="purple"   />
                   <StatCard label="Troféus máx" value={p.best_trophies ?? p.trophies}                      accent="gold"   />
                   <StatCard label="Nível médio" value={p.avg_card_level?.toFixed(1) ?? "—"}                accent="gold"   />
                   <StatCard label="Cartas max"  value={p.cards_maxed ?? 0}                                 accent="green"  />

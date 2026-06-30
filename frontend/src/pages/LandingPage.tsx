@@ -221,7 +221,7 @@ export function LandingPage() {
       title: "Card Meta",
       label: "Ranking · Win Rate",
       desc: "168 cartas rankeadas por win rate real com Wilson CI. Veja qual carta domina cada faixa de trofeus.",
-      accentColor: "#2563EB", lightBg: "#EFF6FF",
+      accentColor: "#7C3AED", lightBg: "#F5F3FF",
       route: "/dashboard",
       mockup: <MockupCardMeta cards={topCards} />,
     },
@@ -594,7 +594,7 @@ export function LandingPage() {
             <div className="lp-steps-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20 }}>
               {[
                 {
-                  num: "01", icon: Database, color: "#2563EB", bg: "#EFF6FF",
+                  num: "01", icon: Database, color: "#7C3AED", bg: "#F5F3FF",
                   title: "Coletamos os dados",
                   desc: "Crawler BFS percorre o grafo social de jogadores via API oficial da Supercell, coletando batalhas de todos os niveis de jogo.",
                   detail: "Supercell API · Crawler BFS · PostgreSQL",
@@ -854,8 +854,8 @@ export function LandingPage() {
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12 }}>
               {[
-                { icon: BarChart2,        c: "#2563EB", bg: "#EFF6FF", t: "Wilson CI",         d: "Ranking robusto que corrige vies estatistico de amostras pequenas e grandes." },
-                { icon: Database,         c: "#0891B2", bg: "#ECFEFF", t: "SQL puro",           d: "Window functions, CTEs e particionamento. Sem pandas em producao." },
+                { icon: BarChart2,        c: "#7C3AED", bg: "#F5F3FF", t: "Wilson CI",         d: "Ranking robusto que corrige vies estatistico de amostras pequenas e grandes." },
+                { icon: Database,         c: "#6D28D9", bg: "#EDE9FE", t: "SQL puro",           d: "Window functions, CTEs e particionamento. Sem pandas em producao." },
                 { icon: Zap,              c: "#D97706", bg: "#FFFBEB", t: "Cache 2h",           d: "Queries pre-computadas no startup. Latencia abaixo de 50ms." },
                 { icon: CircleDollarSign, c: "#059669", bg: "#ECFDF5", t: "~R$25/mes",         d: "Railway Pro + Vercel Free. Infra completa dentro dos limites do plano." },
               ].map(({ icon: Icon, c, bg, t, d }) => (

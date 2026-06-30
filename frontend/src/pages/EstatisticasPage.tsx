@@ -178,7 +178,7 @@ function EstatisticasTab() {
           <StatCard label="Total de batalhas"      value={summary.total_battles.toLocaleString()} accent="gold"   />
           <StatCard label="Elixir médio (winner)"  value={summary.avg_elixir_winner.toFixed(2)}  accent="green"  />
           <StatCard label="Elixir médio (loser)"   value={summary.avg_elixir_loser.toFixed(2)}   accent="red"    />
-          <StatCard label="Arenas analisadas"      value={summary.total_arenas}                   accent="blue"   />
+          <StatCard label="Arenas analisadas"      value={summary.total_arenas}                   accent="purple"   />
         </div>
       )}
 

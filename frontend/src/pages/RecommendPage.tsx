@@ -37,7 +37,7 @@ interface RecommendResponse {
 
 function levelStyle(level: number): { background: string; color: string; border: string } {
   if (level >= 14) return { background: "var(--gold-light)", color: "var(--gold)", border: "1px solid #fde68a" };
-  if (level >= 11) return { background: "var(--blue-light)", color: "var(--blue)", border: "1px solid #bfdbfe" };
+  if (level >= 11) return { background: "var(--blue-light)", color: "var(--purple)", border: "1px solid #bfdbfe" };
   return                { background: "var(--surface-2)",   color: "var(--text-3)", border: "1px solid var(--border)" };
 }
 
@@ -89,7 +89,7 @@ function DeckRow({ deck, rank }: { deck: DeckRecommendation; rank: number }) {
         <div className="flex items-center gap-3">
           <span
             className="text-[20px] font-bold tabular-nums w-8 text-right flex-shrink-0"
-            style={{ color: isTop ? "var(--blue)" : "var(--text-3)" }}
+            style={{ color: isTop ? "var(--purple)" : "var(--text-3)" }}
           >
             #{rank}
           </span>
@@ -118,7 +118,7 @@ function DeckRow({ deck, rank }: { deck: DeckRecommendation; rank: number }) {
             <p className="text-[10px] mt-0.5" style={{ color: "var(--text-3)" }}>nível médio</p>
           </div>
           <div className="text-center">
-            <span className="text-[13px] font-bold tabular-nums" style={{ color: "var(--blue)" }}>
+            <span className="text-[13px] font-bold tabular-nums" style={{ color: "var(--purple)" }}>
               {(deck.score * 100).toFixed(1)}
             </span>
             <p className="text-[10px] mt-0.5" style={{ color: "var(--text-3)" }}>score</p>
@@ -212,7 +212,7 @@ export function RecommendPage() {
               </span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Star size={13} style={{ color: "var(--blue)" }} />
+              <Star size={13} style={{ color: "var(--purple)" }} />
               <span className="text-[13px]" style={{ color: "var(--text-2)" }}>{data.cards_owned} cartas</span>
             </div>
             <div className="ml-auto text-[12px]" style={{ color: "var(--text-3)" }}>

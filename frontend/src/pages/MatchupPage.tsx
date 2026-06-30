@@ -669,7 +669,7 @@ export function MatchupPage() {
           <button key={r ?? "all"} onClick={() => setTrophyRange(r)}
             className="px-3 py-1 rounded text-[12px] font-medium transition-all"
             style={trophyRange === r
-              ? { background: "var(--blue)", color: "#fff" }
+              ? { background: "var(--purple)", color: "#fff" }
               : { background: "var(--surface-2)", color: "var(--text-2)", border: "1px solid var(--border)" }}>
             {r ?? "Todos"}
           </button>

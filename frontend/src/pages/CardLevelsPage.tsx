@@ -173,7 +173,7 @@ export function CardLevelsPage() {
             </div>
             {totalPlayers > 0 && (
               <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
-                <StatCard label="Jogadores"   value={totalPlayers.toLocaleString()} accent="blue"   />
+                <StatCard label="Jogadores"   value={totalPlayers.toLocaleString()} accent="purple"   />
                 <StatCard label="Nível médio" value={avgLevel}                      accent="gold"   />
                 <StatCard label="% Maxadas"   value={maxedPct}                      accent="green"  />
               </div>
