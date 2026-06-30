@@ -30,7 +30,7 @@ except ImportError:
 scheduler: object | None = None  # set by start_scheduler(), importable by admin
 
 CRAWL_DELTA      = 10_000   # batalhas extras por execução
-DB_PAUSE_PCT     = 55       # pausa coleta se DB acima deste % (Railway volume real ~8.5GB, limit_mb=10240 → 55% = 5.6GB = ~66% físico)
+DB_PAUSE_PCT     = int(os.getenv("DB_PAUSE_PCT", "75"))  # configuravel via Railway env
 KEEP_DAYS        = int(os.getenv("KEEP_DAYS", "3"))  # dias de batalhas mantidos no banco
 
 
