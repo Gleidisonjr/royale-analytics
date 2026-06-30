@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
-  GitCompareArrows, Wand2, Swords, Menu, X, Compass,
-  BookOpen, MessageSquare, ChevronLeft, Star, Moon, Sun, Archive,
+  GitCompareArrows, Wand2, Swords, Menu, X,
+  BookOpen, MessageSquare, ChevronLeft, Star, Moon, Sun,
   Home,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -24,8 +24,6 @@ import { TierListPage }      from "./pages/TierListPage";
 import { CardCountersPage }  from "./pages/CardCountersPage";
 import { CardDetailPage }    from "./pages/CardDetailPage";
 import { GlobalSearch }      from "./components/GlobalSearch";
-import { ArchivePage }       from "./pages/ArchivePage";
-import { ExplorePage }       from "./pages/ExplorePage";
 
 const NAV: { path: string; label: string; icon: React.ElementType; description: string }[] = [
   { path: "/dashboard",  label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
@@ -38,8 +36,6 @@ const NAV: { path: string; label: string; icon: React.ElementType; description: 
   { path: "/recommend", label: "Recommender",  icon: Wand2,            description: "Deck por nível" },
   { path: "/tier",      label: "Tier List",    icon: Star,             description: "S/A/B/C/D por win rate" },
   { path: "/counters",  label: "Counters",     icon: Swords,           description: "Counters por carta" },
-  { path: "/archive",  label: "Archive",      icon: Archive,          description: "Batalhas históricas" },
-  { path: "/explore",  label: "Explorar",     icon: Compass,          description: "Trends & hipóteses" },
 ];
 
 const PAGE_VARIANTS = {
@@ -302,8 +298,6 @@ export default function App() {
                     <Route path="/tier"      element={<TierListPage />} />
                     <Route path="/counters"  element={<CardCountersPage />} />
                     <Route path="/card/:id"  element={<CardDetailPage />} />
-                    <Route path="/archive"  element={<ArchivePage />} />
-                    <Route path="/explore"  element={<ExplorePage />} />
                     <Route path="*"          element={<Navigate to="/dashboard" replace />} />
                   </Routes>
                 </motion.div>
