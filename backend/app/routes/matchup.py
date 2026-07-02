@@ -46,10 +46,11 @@ def get_matchup_matrix(
     min_encounters: int = Query(100, ge=10),
 ):
     """Matriz NxN de win rates entre as cartas mais jogadas."""
-    if not cache.matchup_ready:
+    snap = cache.snapshot  # leitura consistente: ready + stats do mesmo snapshot
+    if not snap.matchup_ready or snap.matchup_stats is None:
         return {"ready": False, "cards": [], "matrix": [], "encounters": []}
 
-    stats = cache.matchup_stats[cache.matchup_stats["encounters"] >= min_encounters].copy()
+    stats = snap.matchup_stats[snap.matchup_stats["encounters"] >= min_encounters].copy()
 
     top_cards = (
         pd.concat([stats["winner_card"], stats["loser_card"]])
@@ -137,8 +138,9 @@ def compare_decks(
     if not my or not opp:
         raise HTTPException(status_code=400, detail="my_cards e opp_cards são obrigatórios")
 
-    if not trophy_range and arena_id is None and cache.matchup_ready and cache.matchup_stats is not None:
-        pairs = _lookup_from_cache(my, opp, cache.matchup_stats)
+    snap = cache.snapshot  # leitura consistente: ready + stats do mesmo snapshot
+    if not trophy_range and arena_id is None and snap.matchup_ready and snap.matchup_stats is not None:
+        pairs = _lookup_from_cache(my, opp, snap.matchup_stats)
     else:
         from analytics.sql_analytics import card_pair_matchup_sql
         df    = card_pair_matchup_sql(my, opp, trophy_range=trophy_range, arena_id=arena_id)
@@ -173,11 +175,12 @@ def compare_decks(
 @router.get("/counters/{card_id}")
 def get_card_counters(card_id: str, n: int = Query(8, ge=1, le=20)):
     """Melhores counters e piores matchups para uma carta específica."""
-    if not cache.matchup_ready:
+    snap = cache.snapshot  # leitura consistente: ready + stats do mesmo snapshot
+    if not snap.matchup_ready or snap.matchup_stats is None:
         raise HTTPException(status_code=503, detail="Matchup stats ainda sendo computados")
 
-    stats = cache.matchup_stats
-    ref   = cache.cards_ref
+    stats = snap.matchup_stats
+    ref   = snap.cards_ref
 
     def enrich(df: pd.DataFrame, opp_col: str) -> list[dict]:
         return [

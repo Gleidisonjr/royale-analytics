@@ -112,10 +112,12 @@ def system_status():
     except Exception:
         pass
 
+    snap = cache.snapshot  # leitura consistente de múltiplos atributos
     cache_info = {
-        "loaded": getattr(cache, "_loaded", False),
-        "total_battles": cache.summary.get("total_battles", 0),
-        "cards_count": len(getattr(cache, "cards_ref", {}) or {}),
+        "loaded": snap.loaded,
+        "loaded_at": snap.loaded_at.isoformat() if snap.loaded_at else None,
+        "total_battles": snap.summary.get("total_battles", 0),
+        "cards_count": len(snap.cards_ref),
     }
 
     return {

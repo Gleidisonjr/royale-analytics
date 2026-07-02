@@ -58,7 +58,11 @@
 - **Verificação**: `compileall` limpo · 14/14 testes pytest passando · `tsc --noEmit` sem erros · app FastAPI importa com 71 endpoints e zero rotas `/pol`. (O `vite build` não roda no sandbox Linux porque o `node_modules` tem binários Windows — rode `npm run build` na sua máquina para confirmar.)
 
 ### Fase 1 — Fundação do backend (sua prioridade nº 1)
-- **1.1** Corrigir o cache: snapshot imutável (dataclass congelada) trocado atomicamente numa única atribuição — elimina a race sem custo de lock nas leituras.
+- **1.1** ✅ (02/07/2026) Corrigir o cache: snapshot imutável (dataclass congelada) trocado atomicamente numa única atribuição — elimina a race sem custo de lock nas leituras.
+  - `cache.py` reescrito: `CacheSnapshot` (frozen dataclass) montado completo em variáveis locais e publicado numa única atribuição; API antiga (`cache.card_stats` etc.) preservada via properties; thread de matchup publica via `dataclasses.replace` sob lock de escrita (não perde reload concorrente); `_lock` morto removido; `_cached`/enriquecimento agora operam antes da publicação.
+  - `matchup.py`: 3 endpoints que liam `matchup_ready` e `matchup_stats` em acessos separados agora leem de um único `cache.snapshot`.
+  - `admin.py`/`main.py`: status usa `cache.snapshot` (novo campo `loaded_at`); `getattr(cache, "_loaded")` → `cache.loaded`.
+  - Testes: `tests/test_cache_snapshot.py` (8 testes, incl. stress de concorrência com 4 leitores + 1 escritor). Suite: 22/22.
 - **1.2** Criar `schemas/` com Pydantic response models para todos os endpoints públicos + `services/cards.py` centralizando enriquecimento de carta e `_safe()` (1 definição em vez de 6).
 - **1.3** Refatorar `trends.py` e `admin.py` em módulos service + rota fina; extrair SQL para um repositório de queries com parâmetros validados (eliminar f-strings em SQL).
 - **1.4** Erros: exception handler global do FastAPI, respostas de erro padronizadas, parar de vazar `str(exc)`.

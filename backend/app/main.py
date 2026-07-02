@@ -112,10 +112,11 @@ app.include_router(archive.router)
 
 @app.get("/")
 def root():
+    snap = cache.snapshot  # leitura consistente de múltiplos atributos
     return {
         "name":           "Royale Analytics API",
         "docs":           "/docs",
         "status":         "online",
-        "battles_loaded": cache.summary.get("total_battles", 0),
-        "matchup_ready":  cache.matchup_ready,
+        "battles_loaded": snap.summary.get("total_battles", 0),
+        "matchup_ready":  snap.matchup_ready,
     }
