@@ -6,7 +6,7 @@ import {
   BarChart2, Layers, User, Grid2x2, TrendingUp, Zap,
   GitCompareArrows, Wand2, Swords, Menu, X,
   BookOpen, MessageSquare, ChevronLeft, Star, Moon, Sun,
-  Home,
+  Home, Radio,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { metaApi } from "./lib/api";
@@ -23,10 +23,12 @@ import { CardLevelsPage } from "./pages/CardLevelsPage";
 import { TierListPage }      from "./pages/TierListPage";
 import { CardCountersPage }  from "./pages/CardCountersPage";
 import { CardDetailPage }    from "./pages/CardDetailPage";
+import { LiveMetaPage }      from "./pages/LiveMetaPage";
 import { GlobalSearch }      from "./components/GlobalSearch";
 
 const NAV: { path: string; label: string; icon: React.ElementType; description: string }[] = [
   { path: "/dashboard",  label: "Card Meta",    icon: BarChart2,        description: "Win rates & usage" },
+  { path: "/live",      label: "Live Meta",    icon: Radio,            description: "Meta em tempo real" },
   { path: "/decks",     label: "Decks",        icon: Layers,           description: "Top decks & sinergias" },
   { path: "/matchup",   label: "Matchup",      icon: Grid2x2,          description: "Carta vs carta" },
   { path: "/stats",     label: "Estatísticas", icon: TrendingUp,  description: "Gráficos, trends e hipóteses" },
@@ -288,6 +290,7 @@ export default function App() {
                 >
                   <Routes>
                     <Route path="/dashboard"  element={<MetaDashboard />} />
+                    <Route path="/live"      element={<LiveMetaPage />} />
                     <Route path="/decks"     element={<DecksPage />} />
                     <Route path="/matchup"   element={<MatchupPage />} />
                     <Route path="/stats"     element={<EstatisticasPage />} />

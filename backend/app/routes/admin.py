@@ -481,17 +481,6 @@ def test_github():
     return test_github_connection(token, repo)
 
 
-@router.post("/refresh-pol", summary="Atualiza o cache do leaderboard PoL da Supercell API")
-async def refresh_pol(background: BackgroundTasks):
-    """
-    Busca os rankings PoL atuais diretamente da Supercell API e salva em analytics_cache.
-    O leaderboard da aba Ranqueado começa a servir esses dados imediatamente.
-    """
-    from app.scheduler import _pol_cache_refresh_job
-    background.add_task(_pol_cache_refresh_job)
-    return {"status": "started", "message": "Refresh do leaderboard PoL iniciado em background"}
-
-
 @router.post("/migrate-to-partitions", summary="Migra battles para tabela particionada por dia (one-time)")
 def migrate_to_partitions():
     """

@@ -34,7 +34,6 @@ DATA_DIR      = Path(__file__).parent.parent / "data" / "raw"
 BATTLES_FILE  = DATA_DIR / "battles.ndjson"
 PLAYERS_FILE  = DATA_DIR / "players.ndjson"
 DECKS_FILE    = DATA_DIR / "current_decks.ndjson"
-VISITED_FILE  = DATA_DIR / "visited_tags.txt"
 
 # Países competitivos com mais dados de meta relevantes
 SEED_LOCATION_IDS = [
@@ -374,7 +373,7 @@ def db_insert_current_decks(records: list[dict]) -> int:
 # ── Persistência NDJSON (fallback) ───────────────────────────────────────────
 
 def load_visited() -> set[str]:
-    """DB-first: carrega tags visitadas do banco; fallback para arquivo."""
+    """Carrega tags visitadas do banco (tabela visited_players)."""
     eng = _db_engine()
     if eng is not None:
         try:
@@ -387,10 +386,6 @@ def load_visited() -> set[str]:
                 return tags
         except Exception as e:
             log.warning(f"Falha ao carregar visited do banco: {e}")
-    if VISITED_FILE.exists():
-        tags = set(VISITED_FILE.read_text(encoding="utf-8").splitlines())
-        log.info(f"Visited carregados do arquivo: {len(tags):,}")
-        return tags
     return set()
 
 
@@ -414,9 +409,8 @@ def mark_visited(new_tags: list[str]) -> None:
             return
         except Exception as e:
             log.warning(f"Falha ao salvar visited no banco: {e}")
-    # Fallback: append ao arquivo (não reescreve tudo)
-    with VISITED_FILE.open("a", encoding="utf-8") as f:
-        f.write("\n".join(new_tags) + "\n")
+            return
+    log.warning("Sem banco disponível — %d tags visitadas não foram persistidas.", len(new_tags))
 
 
 def count_lines(path: Path) -> int:

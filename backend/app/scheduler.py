@@ -1,17 +1,15 @@
 """
 Coleta automática de dados via APScheduler.
 - Coleta BFS a cada 3 horas (pausa se DB > 70%)
-- Archive diário às 3h UTC: arquiva no GitHub e mantém só os últimos 30 dias no DB
-- Refresh do leaderboard PoL a cada 6 horas
+- Archive diário às 3h UTC: arquiva no GitHub e mantém só os últimos KEEP_DAYS dias no DB
 """
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
@@ -112,97 +110,6 @@ async def _rolling_archive_job() -> None:
             log.exception("[Archive] Erro no DELETE de batalhas antigas")
 
 
-async def _pol_cache_refresh_job() -> None:
-    """
-    Busca os rankings PoL atuais da Supercell API e salva em analytics_cache.
-    Roda a cada 6 horas para manter o leaderboard atualizado.
-    """
-    import httpx
-    from db.database import engine, is_db_available
-
-    if not is_db_available():
-        return
-
-    token = os.getenv("ROYALE_API_TOKEN", "")
-    base  = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
-    if not token:
-        log.warning("[PoL Cache] ROYALE_API_TOKEN não configurado — refresh pulado")
-        return
-
-    headers = {"Authorization": f"Bearer {token}"}
-    locations = [
-        ("global",    "global"),
-        ("57000038",  "brazil"),
-        ("57000114",  "south_korea"),
-        ("57000166",  "india"),
-        ("57000006",  "usa"),
-    ]
-
-    all_players: dict[str, dict] = {}
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        for loc_id, loc_name in locations:
-            url = f"{base}/locations/{loc_id}/pathoflegend/players?limit=200"
-            try:
-                r = await client.get(url, headers=headers)
-                if r.status_code == 200:
-                    items = r.json().get("items", [])
-                    for item in items:
-                        tag = item.get("tag", "")
-                        if tag and tag not in all_players:
-                            prev = item.get("previousSeasonResult") or {}
-                            best = item.get("bestSeasonResult") or {}
-                            clan = item.get("clan") or {}
-                            all_players[tag] = {
-                                "rank":              item.get("rank", 0),
-                                "tag":               tag,
-                                "name":              item.get("name", ""),
-                                "exp_level":         item.get("expLevel", 0),
-                                "pol_trophies":      item.get("trophies", 0),
-                                "pol_last_league":   prev.get("leagueNumber", 0),
-                                "pol_best_league":   best.get("leagueNumber", 0),
-                                "pol_best_trophies": best.get("trophies", 0),
-                                "clan_name":         clan.get("name"),
-                                "clan_tag":          clan.get("tag"),
-                                "source":            loc_name,
-                            }
-                    log.info("[PoL Cache] %s: %d jogadores", loc_name, len(items))
-                else:
-                    log.warning("[PoL Cache] %s: status %d", loc_name, r.status_code)
-            except Exception as exc:
-                log.warning("[PoL Cache] Erro em %s: %s", loc_name, exc)
-
-    if not all_players:
-        log.warning("[PoL Cache] Nenhum jogador obtido — cache não atualizado")
-        return
-
-    players_list = sorted(all_players.values(), key=lambda p: p["rank"])
-    cache_data   = {
-        "players":    players_list,
-        "fetched_at": datetime.utcnow().isoformat(),
-        "total":      len(players_list),
-    }
-
-    try:
-        from sqlalchemy import text as _text
-        with engine.begin() as conn:
-            conn.execute(_text("""
-                INSERT INTO analytics_cache (key, data, computed_at, battles_count)
-                VALUES ('pol_live_leaderboard', CAST(:data AS JSON), :now, :count)
-                ON CONFLICT (key) DO UPDATE
-                SET data          = EXCLUDED.data,
-                    computed_at   = EXCLUDED.computed_at,
-                    battles_count = EXCLUDED.battles_count
-            """), {
-                "data":  json.dumps(cache_data),
-                "now":   datetime.utcnow(),
-                "count": len(players_list),
-            })
-        log.info("[PoL Cache] %d jogadores salvos em analytics_cache", len(players_list))
-    except Exception:
-        log.exception("[PoL Cache] Erro ao salvar no banco")
-
-
 # ─── Inicialização ────────────────────────────────────────────────────────────
 
 def start_scheduler() -> object | None:
@@ -226,16 +133,8 @@ def start_scheduler() -> object | None:
         replace_existing=True,
         max_instances=1,
     )
-    _sched.add_job(
-        _pol_cache_refresh_job,
-        IntervalTrigger(hours=6),
-        id="pol_cache_refresh",
-        replace_existing=True,
-        max_instances=1,
-    )
-
     _sched.start()
-    log.info("Scheduler iniciado — crawl 3h · archive diário 03h UTC · PoL cache 6h")
+    log.info("Scheduler iniciado — crawl 3h · archive diário 03h UTC")
     import sys as _sys
     _sys.modules[__name__].scheduler = _sched
     return _sched

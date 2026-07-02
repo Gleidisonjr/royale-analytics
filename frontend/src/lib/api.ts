@@ -431,94 +431,6 @@ export const trendsApi = {
     api.get<ElixirAdvantage>("/trends/elixir-advantage", { params: { window } }).then(r => r.data),
 };
 
-// â”€â”€ Path of Legends (PoL) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-export interface PolLeagueStat {
-  league:              number;
-  league_name:         string;
-  tier:                string;
-  total_players:       number;
-  pct:                 number;
-  avg_trophies:        number | null;
-  avg_season_trophies: number | null;
-  avg_season_best:     number | null;
-  max_season_best:     number | null;
-  avg_win_rate:        number | null;
-}
-
-export interface PolSummary {
-  available:     boolean;
-  total_ranked:  number;
-  leagues:       PolLeagueStat[];
-}
-
-export interface PolCardRef {
-  id:       string;
-  name:     string;
-  icon_url: string;
-  elixir:   number;
-  rarity:   string;
-}
-
-export interface PolPlayer {
-  rank:                number;
-  tag:                 string;
-  name:                string;
-  trophies:            number;
-  exp_level:           number;
-  wins:                number;
-  losses:              number;
-  battle_count:        number;
-  win_rate:            number;
-  arena_name:          string;
-  clan_tag:            string | null;
-  clan_name:           string | null;
-  best_trophies:       number;
-  three_crown_wins:    number;
-  pol_last_league:     number;
-  pol_last_league_name:string;
-  pol_tier:            string;
-  pol_best_league:     number | null;
-  pol_best_league_name:string;
-  pol_best_trophies:   number | null;
-  season_trophies:     number | null;
-  season_best:         number | null;
-  cards_total:         number | null;
-  cards_maxed:         number | null;
-  favourite_card_id:   string | null;
-  favourite_card_name: string | null;
-  favourite_card_icon: string;
-  deck_cards:          PolCardRef[];
-  deck_elixir:         number | null;
-}
-
-export interface PolLeaderboard {
-  available: boolean;
-  total:     number;
-  players:   PolPlayer[];
-}
-
-export interface PolTopCard {
-  card_id:     string;
-  card_name:   string;
-  icon_url:    string;
-  elixir:      number;
-  rarity:      string;
-  usage_count: number;
-  usage_pct:   number;
-}
-
-export interface PolTopDeck {
-  deck_key:    string;
-  deck_ids:    string[];
-  deck_names:  string[];
-  deck_cards:  PolCardRef[];
-  usage_count: number;
-  usage_pct:   number;
-  avg_trophies:number;
-  avg_elixir:  number;
-}
-
 export interface LegendaryWinRate {
   with_legendary:    { games: number; win_rate: number } | null;
   without_legendary: { games: number; win_rate: number } | null;
@@ -691,22 +603,9 @@ export interface ArchetypesData {
 }
 
 export const adminApi = {
-  rankedDebug:  () => api.get<any>("/admin/ranked-debug").then(r => r.data),
   dbUsage:      () => api.get<any>("/admin/db-usage").then(r => r.data),
   archiveNow:   () => api.post<any>("/admin/archive-now").then(r => r.data),
   triggerCrawl: () => api.post<any>("/admin/trigger-crawl").then(r => r.data),
-  refreshPol:   () => api.post<any>("/admin/refresh-pol").then(r => r.data),
-};
-
-export const polApi = {
-  summary:   () =>
-    api.get<PolSummary>("/pol/summary").then(r => r.data),
-  leaderboard: (p?: { tier?: string; limit?: number; offset?: number }) =>
-    api.get<PolLeaderboard>("/pol/leaderboard", { params: p }).then(r => r.data),
-  topCards:  (p?: { tier?: string; limit?: number }) =>
-    api.get<{ available: boolean; cards: PolTopCard[] }>("/pol/top-cards", { params: p }).then(r => r.data),
-  topDecks:  (p?: { tier?: string; limit?: number }) =>
-    api.get<{ available: boolean; decks: PolTopDeck[] }>("/pol/top-decks", { params: p }).then(r => r.data),
 };
 
 

@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.cache import cache
-from app.routes import meta, decks, player, matchup, compare, recommend, live_meta, trends, pol, admin, archive
+from app.routes import meta, decks, player, matchup, compare, recommend, live_meta, trends, admin, archive
 
 log = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ async def lifespan(app: FastAPI):
 
     # Jobs de coleta — desativados se DISABLE_SCHEDULER=true
     if os.getenv("DISABLE_SCHEDULER", "").lower() not in ("true", "1", "yes"):
-        from app.scheduler import _crawl_job, _rolling_archive_job, _pol_cache_refresh_job
+        from app.scheduler import _crawl_job, _rolling_archive_job
 
         first_crawl = datetime.utcnow() + timedelta(minutes=FIRST_CRAWL_DELAY_MINUTES)
 
@@ -66,15 +66,8 @@ async def lifespan(app: FastAPI):
             replace_existing=True,
             max_instances=1,
         )
-        sched.add_job(
-            _pol_cache_refresh_job,
-            IntervalTrigger(hours=6),
-            id="pol_cache_refresh",
-            replace_existing=True,
-            max_instances=1,
-        )
         log.info(
-            "Scheduler: crawl a cada %dh (primeiro em %d min) · archive 03h UTC · PoL 6h",
+            "Scheduler: crawl a cada %dh (primeiro em %d min) · archive 03h UTC",
             CRAWL_INTERVAL_HOURS, FIRST_CRAWL_DELAY_MINUTES,
         )
     else:
@@ -100,8 +93,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["GET", "OPTIONS"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -113,7 +106,6 @@ app.include_router(compare.router)
 app.include_router(recommend.router)
 app.include_router(live_meta.router)
 app.include_router(trends.router)
-app.include_router(pol.router)
 app.include_router(admin.router)
 app.include_router(archive.router)
 
