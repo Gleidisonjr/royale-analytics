@@ -2,24 +2,21 @@
 
 from __future__ import annotations
 
-import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 
-from app.cache import cache
+from app.cache import CacheSnapshot, cache
+from app.utils import json_safe
 from collection.api_client import RoyaleClient
 
-
-def _safe(val):
-    if isinstance(val, float) and (math.isnan(val) or math.isinf(val)):
-        return None
-    return val
+# Nota: os enrichers daqui misturam dados vindos da API live (name, level, count,
+# iconUrls) com o cards_ref — por isso não usam o card_info de services/cards.
 
 
-def _normalize_battle(raw: dict) -> dict | None:
+def _normalize_battle(raw: dict, ref: dict) -> dict | None:
     mode = raw.get("gameMode", {}).get("name", "")
     team = raw.get("team", [{}])[0]
     opp = raw.get("opponent", [{}])[0]
@@ -27,8 +24,6 @@ def _normalize_battle(raw: dict) -> dict | None:
     t_crowns = team.get("crowns", 0)
     o_crowns = opp.get("crowns", 0)
     won = t_crowns > o_crowns
-
-    ref = cache.cards_ref
 
     def enrich(cards):
         return [
@@ -61,8 +56,7 @@ def _normalize_battle(raw: dict) -> dict | None:
     }
 
 
-def _enrich_card(c: dict) -> dict:
-    ref = cache.cards_ref
+def _enrich_card(c: dict, ref: dict) -> dict:
     cid = str(c.get("id", ""))
     icon = (
         c.get("iconUrls", {}).get("medium", "")
@@ -81,8 +75,10 @@ def _enrich_card(c: dict) -> dict:
     }
 
 
-def _build_profile_payload(profile: dict, battles_raw: list) -> dict:
-    battles = [b for raw in battles_raw if (b := _normalize_battle(raw)) is not None]
+def _build_profile_payload(profile: dict, battles_raw: list, snap: CacheSnapshot) -> dict:
+    """Monta o payload do perfil usando UM snapshot — card_stats e cards_ref consistentes."""
+    ref = snap.cards_ref
+    battles = [b for raw in battles_raw if (b := _normalize_battle(raw, ref)) is not None]
     ladder = [b for b in battles if b["game_mode"] in ("Ladder", "Ranked")]
     wins = sum(1 for b in ladder if b["result"] == "win")
 
@@ -91,16 +87,16 @@ def _build_profile_payload(profile: dict, battles_raw: list) -> dict:
         for c in b["my_deck"]:
             card_ids_used[c["id"]] = card_ids_used.get(c["id"], 0) + 1
 
-    global_wr = cache.card_stats.set_index("card_id")["win_rate"].to_dict()
+    global_wr = snap.card_stats.set_index("card_id")["win_rate"].to_dict()
 
     top_cards = sorted(
         [
             {
                 "id": cid,
-                "name": cache.cards_ref.get(cid, {}).get("name", cid),
+                "name": ref.get(cid, {}).get("name", cid),
                 "uses": uses,
-                "global_wr": _safe(global_wr.get(cid)),
-                "icon_url": cache.cards_ref.get(cid, {}).get("iconUrl", ""),
+                "global_wr": json_safe(global_wr.get(cid)),
+                "icon_url": ref.get(cid, {}).get("iconUrl", ""),
             }
             for cid, uses in card_ids_used.items()
         ],
@@ -117,16 +113,16 @@ def _build_profile_payload(profile: dict, battles_raw: list) -> dict:
     rarity_order = {"Champion": 0, "Legendary": 1, "Ultimate Champion": 2,
                     "Gold Royale": 3, "Epic": 4, "Rare": 5, "Common": 6, "": 7}
     card_collection = sorted(
-        [_enrich_card(c) for c in cards],
+        [_enrich_card(c, ref) for c in cards],
         key=lambda c: (-(c["level"]), rarity_order.get(c["rarity"], 99)),
     )
 
     # Current deck
-    current_deck = [_enrich_card(c) for c in profile.get("currentDeck", [])]
+    current_deck = [_enrich_card(c, ref) for c in profile.get("currentDeck", [])]
 
     # Favourite card
     fav = profile.get("currentFavouriteCard", {}) or {}
-    favourite_card = _enrich_card(fav) if fav.get("id") else None
+    favourite_card = _enrich_card(fav, ref) if fav.get("id") else None
 
     # Badges — keep only those with icons
     badges = [
@@ -216,7 +212,7 @@ async def fetch_player_profile(tag: str) -> dict:
     async with RoyaleClient() as client:
         profile = await client.get_player(tag)
         battles_raw = await client.get_battle_log(tag)
-    return _build_profile_payload(profile, battles_raw)
+    return _build_profile_payload(profile, battles_raw, cache.snapshot)
 
 
 def _norm(tag: str) -> str:

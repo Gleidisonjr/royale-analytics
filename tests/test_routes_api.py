@@ -31,11 +31,14 @@ def _fake_snapshot() -> CacheSnapshot:
     return CacheSnapshot(
         cards_ref=CARDS_REF,
         card_stats=pd.DataFrame({
-            "card_id":      ["26000000", "26000001", "28000000"],
-            "card_name":    ["Knight", "Archers", "Fireball"],
-            "win_rate":     [0.55, 0.48, float("nan")],  # NaN precisa virar null
-            "usage_rate":   [0.30, 0.22, 0.10],
-            "games_played": [5000, 3000, 150],
+            "card_id":        ["26000000", "26000001", "28000000"],
+            "card_name":      ["Knight", "Archers", "Fireball"],
+            "win_rate":       [0.55, 0.48, float("nan")],  # NaN precisa virar null
+            "usage_rate":     [0.30, 0.22, 0.10],
+            "games_played":   [5000, 3000, 150],
+            "wilson_ci_low":  [0.54, 0.47, 0.05],
+            "wilson_ci_high": [0.56, 0.49, 0.30],
+            "_coluna_interna": [1, 2, 3],  # não está no schema — não pode vazar na resposta
         }),
         meta_scatter=pd.DataFrame({
             "card_id":      ["26000000", "26000001"],
@@ -154,6 +157,14 @@ def test_meta_cards_valida_query_params(client):
     assert client.get("/api/meta/cards", params={"sort_by": "hack"}).status_code == 422
 
 
+def test_meta_cards_contrato_do_schema(client):
+    """O response_model (1.2) deixa passar campos do contrato e barra colunas internas."""
+    r = client.get("/api/meta/cards", params={"min_games": 1})
+    knight = next(c for c in r.json() if c["card_id"] == "26000000")
+    assert knight["wilson_ci_low"] == pytest.approx(0.54)   # campo do contrato passa
+    assert "_coluna_interna" not in knight                   # coluna interna não vaza
+
+
 # ── /api/decks ────────────────────────────────────────────────────────────────
 
 def test_decks_top_monta_deck_completo(client):
@@ -172,6 +183,7 @@ def test_decks_synergies(client):
     pair = r.json()[0]
     assert pair["card_a_name"] == "Knight"
     assert pair["card_b_name"] == "Fireball"
+    assert pair["card_a_icon"].endswith("knight.png")
     assert pair["lift"] == 1.12
 
 
@@ -193,6 +205,59 @@ def test_matchup_matrix_com_cache_vazio_nao_quebra(client_vazio):
     assert r.json()["ready"] is False
 
 
+def test_matchup_cards_ordena_por_elixir_e_nome(client):
+    r = client.get("/api/matchup/cards")
+    assert r.status_code == 200
+    cards = r.json()["cards"]
+    assert [c["name"] for c in cards] == ["Archers", "Knight", "Fireball"]  # (elixir, nome)
+    assert cards[0]["rarity"] == "common"
+    assert cards[0]["max_level"] == 14          # default quando o ref não traz maxLevel
+    assert cards[0]["is_evolution"] is False
+
+
+def test_matchup_compare_usa_cache_e_inverte_par(client):
+    r = client.get("/api/matchup/compare", params={
+        "my_cards": "26000000,26000001",
+        "opp_cards": "28000000",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    by_pair = {(p["my_card"], p["opp_card"]): p for p in body["pairs"]}
+    assert by_pair[("26000000", "28000000")]["win_rate"] == 0.61          # par direto
+    assert by_pair[("26000001", "28000000")]["win_rate"] == pytest.approx(0.46)  # 1 - 0.54 (par invertido)
+    assert body["expected_wr"] == pytest.approx(0.535)
+    assert body["total_encounters"] == 800
+
+
+def test_matchup_compare_sem_cartas_da_400(client):
+    r = client.get("/api/matchup/compare", params={"my_cards": " ", "opp_cards": "28000000"})
+    assert r.status_code == 400
+
+
+def test_matchup_counters(client):
+    r = client.get("/api/matchup/counters/26000000")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["card_name"] == "Knight"
+    assert body["beats"][0]["id"] == "28000000"
+    assert body["beats"][0]["name"] == "Fireball"
+    assert body["beaten_by"] == []              # ninguém vence o Knight no dataset fake
+    assert "elixir" not in body["beats"][0]     # contrato: counters não expõem elixir/rarity
+
+
+def test_matchup_counters_sem_stats_da_503(client_vazio):
+    assert client_vazio.get("/api/matchup/counters/26000000").status_code == 503
+
+
+# ── /api/live (sem banco no ambiente de teste) ────────────────────────────────
+
+def test_live_stats_sem_banco_mantem_payload_enxuto(client):
+    """Sem dados, o payload histórico tem só 2 chaves — exclude_unset preserva isso."""
+    r = client.get("/api/live/stats")
+    assert r.status_code == 200
+    assert r.json() == {"total_snapshots": 0, "hours_window": 48}
+
+
 # ── Cache vazio (pré-primeira-coleta) — nada pode dar 500 ─────────────────────
 
 @pytest.mark.parametrize("path", [
@@ -200,12 +265,22 @@ def test_matchup_matrix_com_cache_vazio_nao_quebra(client_vazio):
     "/api/meta/summary",
     "/api/meta/cards",
     "/api/meta/scatter",
+    "/api/meta/cards/by-arena",
+    "/api/meta/cards/by-trophy",
+    "/api/meta/arenas",
     "/api/meta/crowns",
     "/api/meta/elixir",
     "/api/meta/levels/status",
+    "/api/meta/levels/cards",
+    "/api/meta/levels/deck",
+    "/api/meta/levels/collection",
     "/api/decks/top",
     "/api/decks/synergies",
     "/api/matchup/status",
+    "/api/matchup/cards",
+    "/api/live/stats",
+    "/api/live/top-decks",
+    "/api/live/top-cards",
 ])
 def test_endpoints_com_cache_vazio_respondem_200(client_vazio, path):
     r = client_vazio.get(path)
