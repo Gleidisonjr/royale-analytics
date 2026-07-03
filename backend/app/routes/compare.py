@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from collection.api_client import NotFoundError, RoyaleAPIError
+from collection.api_client import NotFoundError
 from app.player_service import compare_players
 
 router = APIRouter(prefix="/api/compare", tags=["compare"])
@@ -16,5 +16,4 @@ async def get_compare(
         return await compare_players(tag_a, tag_b)
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Um ou ambos jogadores não encontrados")
-    except RoyaleAPIError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+    # Demais RoyaleAPIError sobem para o handler global (app/errors.py)

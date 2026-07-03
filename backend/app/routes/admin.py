@@ -6,16 +6,46 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import os
+import secrets
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy import text
 
 from db.database import engine, is_db_available
 
-router = APIRouter(prefix="/api/admin", tags=["admin"])
 log = logging.getLogger(__name__)
+
+
+def _require_admin(x_admin_token: str | None = Header(default=None)) -> None:
+    """
+    Proteção opt-in: se a env ADMIN_TOKEN estiver definida, todos os endpoints
+    /api/admin exigem o header `X-Admin-Token` com o mesmo valor.
+    Sem ADMIN_TOKEN configurado, o comportamento atual (aberto) é mantido.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "")
+    if expected and not secrets.compare_digest(x_admin_token or "", expected):
+        raise HTTPException(status_code=401, detail="X-Admin-Token ausente ou inválido")
+
+
+router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(_require_admin)])
+
+
+def _admin_error(exc: Exception, traceback_str: str | None = None) -> dict:
+    """
+    Resposta de erro padronizada dos endpoints admin.
+    Detalhes (mensagem/traceback) só são expostos quando ADMIN_TOKEN está
+    configurado — ou seja, quando os endpoints estão protegidos. Sem token,
+    o cliente recebe mensagem genérica e o detalhe fica nos logs.
+    """
+    if os.getenv("ADMIN_TOKEN", ""):
+        out = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        if traceback_str:
+            out["traceback"] = traceback_str
+        return out
+    return {"ok": False, "error": "Erro interno — veja os logs do servidor."}
 
 
 def _current_season_start() -> date:
@@ -90,7 +120,7 @@ def season_info():
 def system_status():
     """Retorna visão consolidada do estado do sistema em um único request."""
     from app.cache import cache
-    from app.github_archive import get_db_usage
+    from app.github_archive import get_db_usage, get_last_archive_status
     from app.scheduler import scheduler
 
     battle_count = 0
@@ -125,6 +155,7 @@ def system_status():
         "battle_count": battle_count,
         "cache": cache_info,
         "scheduler": {"running": scheduler_running, "next_crawl": next_crawl},
+        "archive": get_last_archive_status(),
     }
 
 
@@ -213,8 +244,9 @@ async def get_server_ip():
         async with httpx.AsyncClient(timeout=10) as client:
             r = await client.get("https://api.ipify.org?format=json")
             ip = r.json().get("ip", "desconhecido")
-    except Exception as e:
-        ip = f"erro: {e}"
+    except Exception:
+        log.exception("[server-ip] Falha ao consultar ipify")
+        ip = "erro — veja os logs do servidor"
     return {
         "outbound_ip": ip,
         "note": "Adicione este IP no portal developer.clashroyale.com para autorizar a coleta do Railway",
@@ -274,7 +306,7 @@ def vacuum_db():
         }
     except Exception as exc:
         log.exception("[VACUUM] Erro")
-        return {"error": str(exc)}
+        return _admin_error(exc)
 
 
 @router.post("/prune-players", summary="Remove snapshots antigos de jogadores (mantém só o mais recente por tag)")
@@ -316,7 +348,7 @@ def prune_players():
         }
     except Exception as exc:
         log.exception("[prune-players] Erro")
-        return {"error": str(exc)}
+        return _admin_error(exc)
 
 
 @router.get("/table-sizes", summary="Tamanho de cada tabela e índice no banco")
@@ -367,7 +399,7 @@ def vacuum_full():
                     results[tbl] = "ok"
                     log.info("[vacuum-full] %s concluído", tbl)
                 except Exception as exc:
-                    results[tbl] = str(exc)
+                    results[tbl] = f"falhou: {type(exc).__name__}"
                     log.warning("[vacuum-full] %s falhou: %s", tbl, exc)
             cur.close()
         finally:
@@ -387,7 +419,7 @@ def vacuum_full():
         }
     except Exception as exc:
         log.exception("[vacuum-full] Erro")
-        return {"error": str(exc)}
+        return _admin_error(exc)
 
 
 @router.post("/emergency-prune", summary="EMERGÊNCIA: deleta batalhas antigas e libera espaço no disco")
@@ -440,7 +472,7 @@ def emergency_prune(days: int = Query(default=7, ge=1, le=365)):
         }
     except Exception as exc:
         log.exception("[emergency-prune] Erro")
-        return {"error": str(exc)}
+        return _admin_error(exc)
 
 
 @router.post("/archive-debug", summary="Roda archive sincronamente e retorna resultado ou traceback")
@@ -467,8 +499,9 @@ def archive_debug(
         from app.github_archive import archive_old_battles
         result = archive_old_battles(engine, before_date=cutoff)
         return {"ok": True, "result": result}
-    except Exception:
-        return {"ok": False, "traceback": traceback.format_exc()}
+    except Exception as exc:
+        log.exception("[archive-debug] Erro")
+        return _admin_error(exc, traceback_str=traceback.format_exc())
 
 
 @router.get("/test-github", summary="Testa conexão com o repositório GitHub de archive")
@@ -610,7 +643,10 @@ def migrate_to_partitions():
         with engine.begin() as conn:
             conn.execute(text("DROP TABLE battles_legacy CASCADE"))
 
-        usage_after = get_db_usage()
+        # Bugfix: get_db_usage exige o engine e não estava importada neste escopo —
+        # a chamada antiga levantava NameError logo após uma migração bem-sucedida.
+        from app.github_archive import get_db_usage
+        usage_after = get_db_usage(engine)
         return {
             "ok":               True,
             "rows_copied":      rows_copied,
@@ -620,8 +656,9 @@ def migrate_to_partitions():
             "message":          "Migração concluída. battles_legacy dropada — espaço liberado.",
         }
 
-    except Exception:
-        return {"ok": False, "traceback": traceback.format_exc()}
+    except Exception as exc:
+        log.exception("[migrate-to-partitions] Erro")
+        return _admin_error(exc, traceback_str=traceback.format_exc())
 
 
 @router.post("/repair-partition-indexes", summary="Recria índices UNIQUE nas partições de battles")
@@ -658,7 +695,8 @@ def repair_partition_indexes():
             """))
         return {"ok": True, "message": "Índice UNIQUE recriado em battles e todas as partições"}
     except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+        log.exception("[repair-partition-indexes] Erro")
+        return _admin_error(exc)
 
 
 
@@ -690,7 +728,8 @@ async def test_token():
             "response_preview": r.text[:300],
         }
     except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+        log.exception("[test-token] Erro")
+        return _admin_error(exc)
 
 
 @router.post("/ensure-partitions", summary="Cria partições diárias para os próximos 30 dias")

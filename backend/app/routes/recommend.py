@@ -12,7 +12,7 @@ from typing import List
 
 from app.cache import cache
 from analytics.deck_recommender import recommend_decks
-from collection.api_client import NotFoundError, RoyaleAPIError, RoyaleClient
+from collection.api_client import NotFoundError, RoyaleClient
 
 router = APIRouter(prefix="/api/recommend", tags=["recommend"])
 
@@ -70,8 +70,7 @@ async def recommend_for_player(tag: str, n: int = 10, min_games: int = 20):
             profile = await client.get_player(clean_tag)
     except NotFoundError:
         raise HTTPException(status_code=404, detail=f"Jogador #{clean_tag} não encontrado")
-    except RoyaleAPIError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+    # Demais RoyaleAPIError sobem para o handler global (app/errors.py)
 
     raw_cards = profile.get("cards", [])
     if not raw_cards:

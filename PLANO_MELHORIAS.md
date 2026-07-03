@@ -65,8 +65,16 @@
   - Testes: `tests/test_cache_snapshot.py` (8 testes, incl. stress de concorrência com 4 leitores + 1 escritor). Suite: 22/22.
 - **1.2** Criar `schemas/` com Pydantic response models para todos os endpoints públicos + `services/cards.py` centralizando enriquecimento de carta e `_safe()` (1 definição em vez de 6).
 - **1.3** Refatorar `trends.py` e `admin.py` em módulos service + rota fina; extrair SQL para um repositório de queries com parâmetros validados (eliminar f-strings em SQL).
-- **1.4** Erros: exception handler global do FastAPI, respostas de erro padronizadas, parar de vazar `str(exc)`.
-- **1.5** Archive: retry com backoff exponencial + status da última execução exposto em `/api/admin/status` (sucesso/falha/pendências).
+- **1.4** ✅ (02/07/2026) Erros: exception handler global do FastAPI, respostas de erro padronizadas, parar de vazar `str(exc)`.
+  - Novo `app/errors.py`: handlers globais para a família `RoyaleAPIError` (NotFound→404, RateLimit→429, resto→502) e catch-all 500 genérico com traceback só no log; formato `{"detail", "code"}`; headers CORS adicionados à mão no 500 (o ServerErrorMiddleware fica fora do CORSMiddleware).
+  - `player.py`/`compare.py`/`recommend.py`: removidos os `HTTPException(502, str(e))` — erro upstream sobe para o handler global; 404 customizados mantidos.
+  - `admin.py`: proteção **opt-in** via env `ADMIN_TOKEN` (header `X-Admin-Token`; sem a env, comportamento aberto atual é mantido); helper `_admin_error()` — detalhes/tracebacks de erro só aparecem na resposta quando o admin está protegido, senão mensagem genérica + log; corrigidos 9 pontos que vazavam `str(exc)`/traceback completo.
+  - Testes: `tests/test_error_handlers.py` (11 testes).
+- **1.5** ✅ (02/07/2026) Archive: retry com backoff exponencial + status da última execução exposto em `/api/admin/status`.
+  - `github_archive.py`: `_push_to_github` agora usa tenacity — até 4 tentativas com backoff 2s→30s para falhas transitórias (rede, 5xx, 429, 409 com SHA rebuscado); erros definitivos (401/403/422) falham na hora. Invariante preservado: dia só é deletado do banco após todos os uploads confirmados.
+  - `archive_old_battles` virou wrapper que registra `_last_run` (status ok/partial/skipped/error/running, timestamps, duração, batalhas arquivadas/deletadas, `failed_days`); exposto como campo `archive` em `GET /api/admin/status`. Em memória — zera a cada deploy.
+  - Bugfix de brinde: `migrate-to-partitions` chamava `get_db_usage()` sem import e sem `engine` — `NameError` garantido ao fim de uma migração bem-sucedida.
+  - Testes: `tests/test_github_archive.py` (9 testes, GitHub mockado). Suite: 42/42.
 - **1.6** Testes + CI: FastAPI TestClient para as rotas principais (com cache fake), testes do archive com GitHub mockado, testes do partition_manager; adicionar `ruff` + `mypy` ao CI.
 
 ### Fase 2 — UX do frontend (sua prioridade nº 2)

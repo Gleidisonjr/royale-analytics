@@ -21,10 +21,25 @@ from datetime import date, datetime, timedelta
 
 import httpx
 from sqlalchemy import text
+from tenacity import (
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 log = logging.getLogger(__name__)
 
 _GITHUB_API = "https://api.github.com"
+
+# Status da última execução do archive (em memória — zera a cada deploy).
+# Exposto em GET /api/admin/status para monitorar se o job das 03:00 UTC rodou.
+_last_run: dict = {"status": "never_ran"}
+
+
+def get_last_archive_status() -> dict:
+    """Retorna o status da última execução do archive neste processo."""
+    return dict(_last_run)
 
 
 def _env_int(name: str, default: int) -> int:
@@ -133,8 +148,24 @@ def _ensure_repo_initialized(repo: str, token: str) -> bool:
         return False
 
 
-def _push_to_github(repo: str, path: str, data: bytes, token: str, message: str) -> bool:
-    """Cria ou atualiza um arquivo no GitHub via Contents API (limite: ~50MB por arquivo)."""
+class _RetryablePushError(Exception):
+    """Falha transitória de upload (rede, 5xx, 429, 409) — vale repetir com backoff."""
+
+
+@retry(
+    retry=retry_if_exception_type(_RetryablePushError),
+    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=2, min=2, max=30),
+    reraise=True,
+)
+def _push_attempt(repo: str, path: str, data: bytes, token: str, message: str) -> None:
+    """
+    Uma tentativa de PUT na Contents API. Levanta:
+    - _RetryablePushError para falhas transitórias (o decorator repete até 4x
+      com backoff exponencial 2s → 30s);
+    - RuntimeError para erros definitivos (401/403/422 — repetir não resolve).
+    O SHA é rebuscado a cada tentativa para não estagnar num 409 (conflito).
+    """
     payload: dict = {
         "message": message,
         "content": base64.b64encode(data).decode("ascii"),
@@ -151,13 +182,27 @@ def _push_to_github(repo: str, path: str, data: bytes, token: str, message: str)
             json=payload,
             timeout=300.0,
         )
-        if r.status_code not in (200, 201):
-            log.error("[GitHub Archive] PUT %s → %s: %s", path, r.status_code, r.text[:300])
-            return False
+    except httpx.HTTPError as exc:
+        log.warning("[GitHub Archive] PUT %s falhou (rede: %s) — retry com backoff", path, exc)
+        raise _RetryablePushError(f"rede: {exc}") from exc
+
+    if r.status_code in (200, 201):
+        return
+    if r.status_code == 409 or r.status_code == 429 or r.status_code >= 500:
+        log.warning("[GitHub Archive] PUT %s → HTTP %s — retry com backoff", path, r.status_code)
+        raise _RetryablePushError(f"HTTP {r.status_code}")
+    # 4xx definitivo (token inválido, sem permissão, payload rejeitado)
+    raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
+
+
+def _push_to_github(repo: str, path: str, data: bytes, token: str, message: str) -> bool:
+    """Cria ou atualiza um arquivo no GitHub via Contents API, com retry automático."""
+    try:
+        _push_attempt(repo, path, data, token, message)
         log.info("[GitHub Archive] %s enviado com sucesso (%d KB)", path, len(data) // 1024)
         return True
     except Exception as exc:
-        log.error("[GitHub Archive] PUT %s → %s", path, exc)
+        log.error("[GitHub Archive] PUT %s falhou definitivamente: %s", path, exc)
         return False
 
 
@@ -218,7 +263,55 @@ def archive_old_battles(engine, before_date: date) -> dict:
     bem abaixo do limite de 100 MB da GitHub Contents API.
 
     Estrutura: data/battles/{ano}/{mes:02d}/{dia:02d}/battles_{data}_T{hh}.ndjson.gz
+
+    Registra o resultado em `_last_run` (visível em GET /api/admin/status).
     """
+    global _last_run
+    started = datetime.utcnow()
+    _last_run = {
+        "status": "running",
+        "started_at": started.isoformat(),
+        "before_date": str(before_date),
+    }
+    try:
+        result = _archive_old_battles(engine, before_date)
+    except Exception as exc:
+        _last_run = {
+            "status": "error",
+            "started_at": started.isoformat(),
+            "finished_at": datetime.utcnow().isoformat(),
+            "before_date": str(before_date),
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+        raise
+
+    if result.get("skipped"):
+        status = "skipped"
+    elif result.get("error"):
+        status = "error"
+    elif result.get("failed_days"):
+        status = "partial"  # alguns dias não subiram — ficam no banco para a próxima
+    else:
+        status = "ok"
+
+    finished = datetime.utcnow()
+    _last_run = {
+        "status": status,
+        "started_at": started.isoformat(),
+        "finished_at": finished.isoformat(),
+        "duration_s": round((finished - started).total_seconds(), 1),
+        "before_date": str(before_date),
+        "archived_days": result.get("archived_days", 0),
+        "failed_days": result.get("failed_days", 0),
+        "archived_battles": result.get("archived_battles", 0),
+        "deleted_battles": result.get("deleted_battles", 0),
+        "reason": result.get("reason") or result.get("error"),
+    }
+    return result
+
+
+def _archive_old_battles(engine, before_date: date) -> dict:
+    """Implementação do archive — use `archive_old_battles` (registra status)."""
     token = os.getenv("GITHUB_TOKEN", "")
     repo  = os.getenv("GITHUB_ARCHIVE_REPO", "")
     if not token or not repo:
@@ -239,10 +332,11 @@ def archive_old_battles(engine, before_date: date) -> dict:
 
     if not days:
         log.info("[GitHub Archive] Nenhuma batalha a arquivar antes de %s", before_date)
-        return {"archived_days": 0, "archived_battles": 0, "deleted_battles": 0, "files": []}
+        return {"archived_days": 0, "failed_days": 0, "archived_battles": 0, "deleted_battles": 0, "files": []}
 
     total_archived = 0
     total_deleted  = 0
+    failed_days    = 0
     files: list[dict] = []
 
     for day in days:
@@ -318,7 +412,8 @@ def archive_old_battles(engine, before_date: date) -> dict:
             log.info("[GitHub Archive] %s %s: %d batalhas, %d KB gz", day_start, tag, row_count, size_kb)
 
         if not day_ok:
-            continue  # não deleta o dia se alguma janela falhou
+            failed_days += 1
+            continue  # não deleta o dia se alguma janela falhou — fica para a próxima execução
 
         # Remove o dia do DB após todos os uploads OK.
         # Com tabela particionada: DROP TABLE (libera OS imediatamente, sem VACUUM).
@@ -338,11 +433,12 @@ def archive_old_battles(engine, before_date: date) -> dict:
         log.info("[GitHub Archive] %s: %d batalhas arquivadas, %d removidas do DB", day_start, day_count, deleted)
 
     log.info(
-        "[GitHub Archive] Concluído: %d arquivos, %d batalhas arquivadas, %d deletadas",
-        len(files), total_archived, total_deleted,
+        "[GitHub Archive] Concluído: %d arquivos, %d batalhas arquivadas, %d deletadas, %d dias com falha",
+        len(files), total_archived, total_deleted, failed_days,
     )
     return {
         "archived_days":    len({f["path"].rsplit("/", 1)[0] for f in files}),
+        "failed_days":      failed_days,
         "archived_battles": total_archived,
         "deleted_battles":  total_deleted,
         "files":            files,
