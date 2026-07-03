@@ -418,7 +418,7 @@ def _archive_old_battles(engine, before_date: date) -> dict:
         # Remove o dia do DB após todos os uploads OK.
         # Com tabela particionada: DROP TABLE (libera OS imediatamente, sem VACUUM).
         # Sem particionamento (legado): DELETE convencional.
-        from app.partition_manager import is_partitioned, drop_partition
+        from app.partition_manager import drop_partition, is_partitioned
         with engine.begin() as conn:
             if is_partitioned(engine):
                 drop_partition(conn, day_start)

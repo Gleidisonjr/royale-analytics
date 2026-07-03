@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
-from collection.api_client import NotFoundError
 from app.player_service import fetch_player_profile
+from collection.api_client import NotFoundError
 
 router = APIRouter(prefix="/api/player", tags=["player"])
 
@@ -21,8 +21,9 @@ async def get_player_progression(tag: str):
     """Historical trophy snapshots for a player from the players table."""
     clean_tag = f"#{tag.lstrip('#').upper()}"
     try:
-        from db.database import engine
         from sqlalchemy import text
+
+        from db.database import engine
         if engine is None:
             return {"available": False, "snapshots": []}
 
@@ -61,8 +62,9 @@ def get_player_archetype(tag: str):
     _empty = {"tag": clean_tag, "archetype": "Indefinido", "color": "#94a3b8",
                "avg_elixir": None, "win_rate": None, "battles": 0}
     try:
-        from db.database import engine
         from sqlalchemy import text
+
+        from db.database import engine
         if engine is None:
             return _empty
 
@@ -85,11 +87,16 @@ def get_player_archetype(tag: str):
         avg_elixir = float(row["avg_elixir"]) if row["avg_elixir"] else None
         win_rate   = float(row["win_rate"])   if row["win_rate"]   else None
 
-        if   avg_elixir is None:  archetype, color = "Indefinido",  "#94a3b8"
-        elif avg_elixir < 3.0:    archetype, color = "Ultra Ciclo", "#3b82f6"
-        elif avg_elixir < 3.5:    archetype, color = "Ciclo",       "#10b981"
-        elif avg_elixir < 4.2:    archetype, color = "Controle",    "#f59e0b"
-        else:                     archetype, color = "Beatdown",     "#ef4444"
+        if avg_elixir is None:
+            archetype, color = "Indefinido", "#94a3b8"
+        elif avg_elixir < 3.0:
+            archetype, color = "Ultra Ciclo", "#3b82f6"
+        elif avg_elixir < 3.5:
+            archetype, color = "Ciclo", "#10b981"
+        elif avg_elixir < 4.2:
+            archetype, color = "Controle", "#f59e0b"
+        else:
+            archetype, color = "Beatdown", "#ef4444"
 
         return {
             "tag":        clean_tag,

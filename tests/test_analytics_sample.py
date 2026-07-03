@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from analytics.card_stats import card_win_rate_overall
-from analytics.data_loader import SAMPLE_BATTLES, load_battles, load_cards_ref, resolve_battles_path
+from analytics.data_loader import load_battles, load_cards_ref, resolve_battles_path
 from analytics.deck_stats import crown_distribution
 
 SAMPLE = Path(__file__).parent.parent / "data" / "sample" / "battles_sample.ndjson"

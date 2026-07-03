@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from analytics.card_stats import card_win_rate_overall, _expand_decks
+from analytics.card_stats import _expand_decks
 from analytics.data_loader import load_battles
 
 

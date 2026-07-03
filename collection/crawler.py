@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent))  # para api_client quando importado como módulo
 
 from dotenv import load_dotenv
+
 load_dotenv(Path(__file__).parent.parent / ".env")
 
 from api_client import NotFoundError, RoyaleAPIError, RoyaleClient
@@ -238,8 +239,9 @@ def db_insert_battles(records: list[dict]) -> int:
     if not records:
         return 0
 
-    from db.models import Battle
     from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    from db.models import Battle
 
     rows = []
     for r in records:
@@ -283,8 +285,9 @@ def db_insert_players(records: list[dict]) -> int:
     eng = _db_engine()
     if eng is None or not records:
         return 0
-    from db.models import Player
     from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    from db.models import Player
 
     rows = []
     for r in records:
@@ -341,8 +344,9 @@ def db_insert_current_decks(records: list[dict]) -> int:
     eng = _db_engine()
     if eng is None or not records:
         return 0
-    from db.models import CurrentDeck
     from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    from db.models import CurrentDeck
 
     rows = []
     for r in records:
@@ -396,8 +400,9 @@ def mark_visited(new_tags: list[str]) -> None:
     eng = _db_engine()
     if eng is not None:
         try:
-            from sqlalchemy import text
             from datetime import datetime
+
+            from sqlalchemy import text
             with eng.begin() as conn:
                 conn.execute(
                     text(

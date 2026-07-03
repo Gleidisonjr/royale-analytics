@@ -1,6 +1,5 @@
 """Tema visual consistente para todos os gráficos do Royale Analytics."""
 
-import matplotlib.pyplot as plt
 import matplotlib as mpl
 
 ROYALE_BLUE   = "#0A2463"

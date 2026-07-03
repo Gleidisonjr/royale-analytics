@@ -35,9 +35,9 @@ KEEP_DAYS        = int(os.getenv("KEEP_DAYS", "3"))  # dias de batalhas mantidos
 # ─── Jobs ─────────────────────────────────────────────────────────────────────
 
 async def _crawl_job() -> None:
-    from collection.crawler import run_crawler, db_battle_count
     from app.cache import cache
     from app.github_archive import get_db_usage
+    from collection.crawler import db_battle_count, run_crawler
     from db.database import engine
 
     try:
@@ -63,8 +63,9 @@ async def _rolling_archive_job() -> None:
     Com tabela particionada: DROP TABLE por dia (sem VACUUM — libera OS instantaneamente).
     Roda diariamente às 3h UTC.
     """
-    from db.database import engine, is_db_available
     from sqlalchemy import text
+
+    from db.database import engine, is_db_available
 
     if not is_db_available():
         return
@@ -73,7 +74,7 @@ async def _rolling_archive_job() -> None:
     log.info("[Archive] Iniciando archive de batalhas anteriores a %s (keep_days=%d)", cutoff, KEEP_DAYS)
 
     # ── 0. Garante partições para os próximos 30 dias ─────────────────────────
-    from app.partition_manager import is_partitioned, ensure_partitions
+    from app.partition_manager import ensure_partitions, is_partitioned
     if is_partitioned(engine):
         try:
             with engine.begin() as conn:

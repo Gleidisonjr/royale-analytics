@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Query, HTTPException
 import math
+
 import pandas as pd
+from fastapi import APIRouter, HTTPException, Query
 
 from app.cache import cache
 

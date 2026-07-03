@@ -8,10 +8,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from typing import Any
 
-from collection.api_client import RoyaleClient, NotFoundError, RoyaleAPIError
 from app.cache import cache
+from collection.api_client import RoyaleClient
 
 
 def _safe(val):

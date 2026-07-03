@@ -6,18 +6,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
-import numpy as np
-import seaborn as sns
+import matplotlib.pyplot as plt
 import pandas as pd
+import seaborn as sns
 
-from analytics.card_stats import top_cards, usage_vs_winrate, card_win_rate_by_trophy
+from analytics.card_stats import card_win_rate_by_trophy, top_cards, usage_vs_winrate
 from analytics.data_loader import load_battles, load_cards_ref
 from viz.style import (
-    apply_theme, add_watermark,
-    ROYALE_GOLD, ROYALE_BLUE, ROYALE_RED, ROYALE_GREEN,
-    ROYALE_GRAY, ROYALE_LIGHT, PALETTE, CARD_RARITY_COLORS,
+    CARD_RARITY_COLORS,
+    ROYALE_BLUE,
+    ROYALE_GOLD,
+    ROYALE_GRAY,
+    ROYALE_GREEN,
+    ROYALE_LIGHT,
+    ROYALE_RED,
+    add_watermark,
+    apply_theme,
 )
 
 OUT_DIR = Path(__file__).parent.parent / "data" / "processed"

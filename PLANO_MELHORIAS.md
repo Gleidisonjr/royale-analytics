@@ -75,7 +75,11 @@
   - `archive_old_battles` virou wrapper que registra `_last_run` (status ok/partial/skipped/error/running, timestamps, duração, batalhas arquivadas/deletadas, `failed_days`); exposto como campo `archive` em `GET /api/admin/status`. Em memória — zera a cada deploy.
   - Bugfix de brinde: `migrate-to-partitions` chamava `get_db_usage()` sem import e sem `engine` — `NameError` garantido ao fim de uma migração bem-sucedida.
   - Testes: `tests/test_github_archive.py` (9 testes, GitHub mockado). Suite: 42/42.
-- **1.6** Testes + CI: FastAPI TestClient para as rotas principais (com cache fake), testes do archive com GitHub mockado, testes do partition_manager; adicionar `ruff` + `mypy` ao CI.
+- **1.6** ✅ (02/07/2026) Testes + CI: TestClient das rotas principais com cache fake + `ruff` configurado e integrado à CI.
+  - Testes: `tests/test_routes_api.py` (13 testes) — publica um `CacheSnapshot` sintético via `cache._publish()` (aproveitando o 1.1) e exercita as rotas sem banco/lifespan/rede: enriquecimento e ordenação de `/api/meta/cards`, NaN→null no JSON, filtro `min_games`, validação 422 de query params, montagem de deck completo em `/api/decks/top` (incl. `avg_elixir`), sinergias, matriz de matchup, e teste parametrizado garantindo que 10 endpoints respondem 200 com cache vazio (estado pré-primeira-coleta). Suite: 62/62.
+  - Lint: novo `ruff.toml` (regras E4/E7/E9, F, I, W; py311; per-file-ignores documentados para E402 intencional em tests/scripts/cache.py); `ruff>=0.8.0` em `requirements-dev.txt`; passo "Ruff (lint)" adicionado ao job backend da CI antes do compileall.
+  - 76 achados corrigidos: 16 imports mortos, 52 blocos de imports ordenados (isort), f-strings sem placeholder, one-liners `if x: y` expandidos (`player.py`), lambda→def (`card_level_stats.py`), variáveis mortas (`to_delete` em `admin.py` — economizou um COUNT(*); `ref` em `trends.py`), `import os` local redundante removido do `test-token`.
+  - `mypy` ficou de fora por ora — entra melhor junto com o 1.2 (schemas Pydantic dão a base de tipos); testes do `partition_manager` também adiados para quando o módulo for refatorado no 1.3.
 
 ### Fase 2 — UX do frontend (sua prioridade nº 2)
 - **2.1** Error handling global: ErrorBoundary + componente `<ErrorState onRetry>` padrão + toasts (sonner). Aplicar em todas as páginas roteadas.

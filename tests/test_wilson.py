@@ -1,5 +1,6 @@
-from analytics.stats_utils import wilson_ci, add_wilson_columns
 import pandas as pd
+
+from analytics.stats_utils import add_wilson_columns, wilson_ci
 
 
 def test_wilson_ci_bounds():

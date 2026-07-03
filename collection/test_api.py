@@ -1,6 +1,7 @@
 """Teste de conexão e mapeamento dos dados disponíveis na API."""
 import asyncio
 import sys
+
 sys.stdout.reconfigure(encoding="utf-8")
 from api_client import RoyaleClient
 

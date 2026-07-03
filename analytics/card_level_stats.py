@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from analytics.data_loader import load_battles, load_cards_ref
+from analytics.data_loader import load_battles
 from analytics.stats_utils import add_wilson_columns
 
 MAX_CARD_LEVEL = 16
@@ -107,7 +107,9 @@ def deck_avg_level_win_rate(df: pd.DataFrame | None = None, min_games: int = 100
     if not _has_level_columns(df):
         return pd.DataFrame()
 
-    is_list = lambda x: isinstance(x, list) and len(x) > 0
+    def is_list(x) -> bool:
+        return isinstance(x, list) and len(x) > 0
+
     mask = df["winner_card_levels"].apply(is_list) & df["loser_card_levels"].apply(is_list)
     sub  = df[mask]
     if sub.empty:
@@ -143,8 +145,9 @@ def card_collection_distribution() -> pd.DataFrame:
     Returns: card_id (str), card_level (int), count (int), pct (float).
     """
     try:
-        from db.database import engine
         from sqlalchemy import text
+
+        from db.database import engine
         if engine is None:
             return pd.DataFrame()
 

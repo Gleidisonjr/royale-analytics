@@ -16,8 +16,9 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "backend"))
 
-from collection.api_client import NotFoundError, RateLimitError, RoyaleAPIError  # noqa: E402
 from app.errors import register_exception_handlers  # noqa: E402
+
+from collection.api_client import NotFoundError, RateLimitError, RoyaleAPIError  # noqa: E402
 
 ORIGIN = "http://localhost:5173"
 
@@ -91,7 +92,6 @@ def test_500_sem_cors_para_origem_desconhecida(client):
 # ── Proteção opt-in do admin (ADMIN_TOKEN) ────────────────────────────────────
 
 def test_admin_aberto_sem_token_configurado(monkeypatch):
-    from fastapi import HTTPException
     from app.routes.admin import _require_admin
 
     monkeypatch.delenv("ADMIN_TOKEN", raising=False)
@@ -100,8 +100,8 @@ def test_admin_aberto_sem_token_configurado(monkeypatch):
 
 
 def test_admin_bloqueia_com_token_errado(monkeypatch):
-    from fastapi import HTTPException
     from app.routes.admin import _require_admin
+    from fastapi import HTTPException
 
     monkeypatch.setenv("ADMIN_TOKEN", "s3gr3d0")
     with pytest.raises(HTTPException) as exc_info:

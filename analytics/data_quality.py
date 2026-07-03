@@ -6,7 +6,6 @@ Executa como script: python -m analytics.data_quality
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 import pandas as pd
 
@@ -85,10 +84,10 @@ def check_crowns(df: pd.DataFrame) -> None:
     _section("VALIDADE DAS COROAS")
     invalid = df[df["winner_crowns"] <= df["loser_crowns"]]
     print(f"  Batalhas onde winner_crowns <= loser_crowns: {len(invalid):,}")
-    print(f"  (deveria ser 0 — empates foram filtrados no crawler)")
+    print("  (deveria ser 0 — empates foram filtrados no crawler)")
 
     dist = df["winner_crowns"].value_counts().sort_index()
-    print(f"  Distribuição de coroas do vencedor:")
+    print("  Distribuição de coroas do vencedor:")
     for crowns, cnt in dist.items():
         bar = "█" * int(cnt / len(df) * 40)
         print(f"    {crowns} coroas: {cnt:>7,}  {cnt/len(df):.1%}  {bar}")

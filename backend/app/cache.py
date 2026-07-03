@@ -27,29 +27,30 @@ logger = logging.getLogger(__name__)
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from dotenv import load_dotenv
+
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 import pandas as pd
 
-from analytics.data_loader import load_battles, load_cards_ref
-from analytics.card_stats import (
-    card_win_rate_overall,
-    card_win_rate_by_arena,
-    card_win_rate_by_trophy,
-    usage_vs_winrate,
-)
-from analytics.deck_stats import (
-    deck_win_rates,
-    card_synergies,
-    crown_distribution,
-    elixir_win_rate,
-)
-from analytics.data_quality import run_full_audit
 from analytics.card_level_stats import (
+    card_collection_distribution,
     card_win_rate_by_level,
     deck_avg_level_win_rate,
     level_data_available,
-    card_collection_distribution,
+)
+from analytics.card_stats import (
+    card_win_rate_by_arena,
+    card_win_rate_by_trophy,
+    card_win_rate_overall,
+    usage_vs_winrate,
+)
+from analytics.data_loader import load_battles, load_cards_ref
+from analytics.data_quality import run_full_audit
+from analytics.deck_stats import (
+    card_synergies,
+    crown_distribution,
+    deck_win_rates,
+    elixir_win_rate,
 )
 
 # Máximo de tempo que o cache do banco é considerado fresco
@@ -79,9 +80,10 @@ def _db_cache_available() -> bool:
 def _save_to_db(key: str, df: pd.DataFrame, battles_count: int) -> None:
     """Serializa um DataFrame e salva no analytics_cache."""
     try:
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
         from db.database import engine
         from db.models import AnalyticsCache
-        from sqlalchemy.dialects.postgresql import insert as pg_insert
 
         data = json.loads(df.to_json(orient="records"))
         stmt = pg_insert(AnalyticsCache.__table__).values(
@@ -103,9 +105,10 @@ def _save_to_db(key: str, df: pd.DataFrame, battles_count: int) -> None:
 def _load_from_db(key: str, current_battles: int) -> pd.DataFrame | None:
     """Carrega do banco se cache estiver fresco (TTL + battles_count similar)."""
     try:
+        from sqlalchemy import select
+
         from db.database import engine
         from db.models import AnalyticsCache
-        from sqlalchemy import select
 
         with engine.connect() as conn:
             row = conn.execute(
@@ -292,13 +295,19 @@ class AppCache:
 
     def _build_from_sql(self, cards_ref: dict) -> CacheSnapshot:
         from analytics.sql_analytics import (
-            get_battle_count, summary_stats,
-            card_win_rate_overall_sql, card_win_rate_by_arena_sql,
-            card_win_rate_by_trophy_sql, usage_vs_winrate_sql,
-            crown_distribution_sql, elixir_win_rate_sql,
-            deck_win_rates_sql, card_synergies_sql,
-            level_data_available_sql, card_win_rate_by_level_sql,
+            card_synergies_sql,
+            card_win_rate_by_arena_sql,
+            card_win_rate_by_level_sql,
+            card_win_rate_by_trophy_sql,
+            card_win_rate_overall_sql,
+            crown_distribution_sql,
             deck_avg_level_win_rate_sql,
+            deck_win_rates_sql,
+            elixir_win_rate_sql,
+            get_battle_count,
+            level_data_available_sql,
+            summary_stats,
+            usage_vs_winrate_sql,
         )
 
         n = get_battle_count()

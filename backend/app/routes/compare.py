@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from collection.api_client import NotFoundError
 from app.player_service import compare_players
+from collection.api_client import NotFoundError
 
 router = APIRouter(prefix="/api/compare", tags=["compare"])
 

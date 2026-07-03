@@ -1,9 +1,10 @@
 import sys
+
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
 
-from analytics.data_loader import load_battles, battles_summary
 from analytics.card_stats import top_cards
+from analytics.data_loader import battles_summary, load_battles
 from analytics.deck_stats import crown_distribution, elixir_win_rate
 
 print("=== DATASET ===")

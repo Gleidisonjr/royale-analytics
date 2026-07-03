@@ -1,6 +1,6 @@
+
 from fastapi import APIRouter, Query
 from sqlalchemy import text
-from typing import Optional
 
 from app.cache import cache
 from db.database import engine
@@ -327,7 +327,6 @@ def get_meta_by_trophy():
             ORDER BY tier, appearances DESC
         """)).mappings().fetchall()
 
-    ref = cache.cards_ref
     result: dict = {}
     for r in rows:
         tier = r["tier"]

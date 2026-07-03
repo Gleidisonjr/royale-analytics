@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Query
 import math
+
+from fastapi import APIRouter, Query
 
 from app.cache import cache
 

@@ -1,10 +1,11 @@
-import os
 import asyncio
-import httpx
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
-from dotenv import load_dotenv
-
+import os
 from pathlib import Path
+
+import httpx
+from dotenv import load_dotenv
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
+
 load_dotenv(Path(__file__).parent.parent / ".env", override=True)
 
 BASE_URL = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")

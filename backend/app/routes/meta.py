@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Query
-from typing import Optional
 import math
+from typing import Optional
+
+from fastapi import APIRouter, Query
 
 from app.cache import cache
 

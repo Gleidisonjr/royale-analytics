@@ -15,7 +15,6 @@ import pandas as pd
 from analytics.data_loader import load_battles, load_cards_ref
 from analytics.stats_utils import add_wilson_columns
 
-
 # ── Expansão de decks ─────────────────────────────────────────────────────────
 
 def expand_decks(df: pd.DataFrame) -> pd.DataFrame:

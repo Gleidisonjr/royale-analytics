@@ -257,8 +257,9 @@ async def get_server_ip():
 @router.post("/reload-cache", summary="Força recarga do cache de analytics imediatamente")
 async def reload_cache(background: BackgroundTasks):
     """Recarrega o cache de cards, matchups e stats sem esperar o ciclo automático."""
-    from app.cache import cache
     import asyncio
+
+    from app.cache import cache
     background.add_task(asyncio.to_thread, cache.load)
     return {"status": "started", "message": "Cache recarregando em background"}
 
@@ -437,7 +438,7 @@ def emergency_prune(days: int = Query(default=7, ge=1, le=365)):
 
         with engine.connect() as conn:
             before_db  = conn.execute(text("SELECT pg_database_size(current_database()) AS s")).mappings().fetchone()["s"]
-            to_delete  = conn.execute(text("SELECT COUNT(*) AS n FROM battles WHERE battle_time < :cutoff"), {"cutoff": cutoff}).mappings().fetchone()["n"]
+            # (contagem prévia de linhas a deletar removida — `deleted` já vem do rowcount)
             total      = conn.execute(text("SELECT COUNT(*) AS n FROM battles")).mappings().fetchone()["n"]
 
         with engine.begin() as conn:
@@ -480,8 +481,8 @@ def archive_debug(
     before_date: str | None = Query(None, description="Corte ISO YYYY-MM-DD. Padrão: hoje - 7 dias"),
 ):
     """Versão síncrona do archive para diagnóstico — retorna resultado completo ou stack trace."""
-    import traceback
     import os
+    import traceback
     if not is_db_available():
         return {"error": "DB unavailable"}
     token = os.getenv("GITHUB_TOKEN", "")
@@ -529,9 +530,11 @@ def migrate_to_partitions():
     """
     import traceback
     from datetime import date, timedelta
-    from db.database import engine
-    from app.partition_manager import is_partitioned
+
     from sqlalchemy import text
+
+    from app.partition_manager import is_partitioned
+    from db.database import engine
 
     try:
         if is_partitioned(engine):
@@ -712,7 +715,7 @@ def reset_visited():
 @router.get("/test-token", summary="Testa o ROYALE_API_TOKEN contra a API da Supercell")
 async def test_token():
     """Faz uma chamada real à API da Supercell e retorna o status HTTP + resposta para diagnosticar problemas de token/IP."""
-    import httpx, os
+    import httpx  # `os` já vem do topo do módulo
     token = os.getenv("ROYALE_API_TOKEN", "")
     base  = os.getenv("ROYALE_API_BASE_URL", "https://api.clashroyale.com/v1")
     if not token:
@@ -735,9 +738,9 @@ async def test_token():
 @router.post("/ensure-partitions", summary="Cria partições diárias para os próximos 30 dias")
 def ensure_partitions_endpoint():
     """Garante que existam partições de ontem até 30 dias no futuro. Idempotente."""
+
+    from app.partition_manager import ensure_partitions, is_partitioned
     from db.database import engine
-    from app.partition_manager import is_partitioned, ensure_partitions
-    from sqlalchemy import text
 
     if not is_partitioned(engine):
         return {"ok": False, "message": "battles não é particionada — rode /migrate-to-partitions primeiro"}

@@ -6,12 +6,13 @@ Rotas de recomendação de decks.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
 from typing import List
 
-from app.cache import cache
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
 from analytics.deck_recommender import recommend_decks
+from app.cache import cache
 from collection.api_client import NotFoundError, RoyaleClient
 
 router = APIRouter(prefix="/api/recommend", tags=["recommend"])

@@ -11,7 +11,6 @@ import pandas as pd
 
 from analytics.data_loader import load_battles
 
-
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _deck_key(deck: list[str]) -> str:

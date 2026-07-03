@@ -64,8 +64,9 @@ def load_battles_from_db() -> pd.DataFrame:
     import sys
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-    from db.database import engine
     from sqlalchemy import text
+
+    from db.database import engine
 
     print(f"Carregando até {MAX_BATTLES:,} batalhas do PostgreSQL...")
     with engine.connect() as conn:
@@ -138,7 +139,7 @@ def battles_summary(df: pd.DataFrame) -> None:
     print(f"PerÃ­odo           : {df['battle_time'].min().date()} â†’ {df['battle_time'].max().date()}")
     print(f"Semanas           : {df['week'].nunique()}")
     print(f"Arenas Ãºnicas     : {df['arena_name'].nunique()}")
-    print(f"Faixas de trofeus :")
+    print("Faixas de trofeus :")
     for label, cnt in df["trophy_range"].value_counts().sort_index().items():
         print(f"  {label:<8} {cnt:>7,}  ({cnt/total:.1%})")
     print(f"Elixir mÃ©dio winner: {df['winner_elixir_avg'].mean():.3f}")

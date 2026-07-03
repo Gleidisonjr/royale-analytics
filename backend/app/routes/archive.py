@@ -1,10 +1,9 @@
-import os
 import logging
-from functools import lru_cache
+import os
 from time import time
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 router = APIRouter(prefix="/api/archive", tags=["archive"])
 log = logging.getLogger(__name__)
