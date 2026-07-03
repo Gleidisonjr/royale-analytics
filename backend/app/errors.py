@@ -68,7 +68,10 @@ def register_exception_handlers(app: FastAPI, allowed_origins: list[str]) -> Non
         # senão o browser esconde o 500 do frontend como "erro de CORS".
         headers: dict[str, str] = {}
         origin = request.headers.get("origin")
-        if origin and origin in allowed_origins:
-            headers["Access-Control-Allow-Origin"] = origin
-            headers["Vary"] = "Origin"
+        if origin:
+            if "*" in allowed_origins:
+                headers["Access-Control-Allow-Origin"] = "*"
+            elif origin in allowed_origins:
+                headers["Access-Control-Allow-Origin"] = origin
+                headers["Vary"] = "Origin"
         return _error_json(500, "Erro interno do servidor.", "internal_error", headers=headers)
