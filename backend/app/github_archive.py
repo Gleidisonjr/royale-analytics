@@ -365,7 +365,7 @@ def _archive_old_battles(engine, before_date: date) -> dict:
             buf       = io.BytesIO()
             row_count = 0
 
-            with engine.connect() as conn:
+            with engine.begin() as conn:
                 result = conn.execution_options(stream_results=True).execute(text("""
                     SELECT
                         battle_time, game_mode, arena_id, arena_name,
