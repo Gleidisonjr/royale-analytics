@@ -331,21 +331,32 @@ def prune_players():
                 WHERE id NOT IN (
                     SELECT DISTINCT ON (tag) id
                     FROM players
-                    ORDER BY tag, battle_time DESC
+                    ORDER BY tag, collected_at DESC
+                )
+            """)).rowcount
+
+        with engine.begin() as conn:
+            deleted_decks = conn.execute(text("""
+                DELETE FROM current_decks
+                WHERE id NOT IN (
+                    SELECT DISTINCT ON (player_tag) id
+                    FROM current_decks
+                    ORDER BY player_tag, collected_at DESC
                 )
             """)).rowcount
 
         with engine.connect() as conn:
             total_after = conn.execute(text("SELECT COUNT(*) AS n FROM players")).mappings().fetchone()["n"]
 
-        log.info("[prune-players] %d snapshots deletados, %d únicos mantidos", deleted, unique_tags)
+        log.info("[prune-players] %d snapshots deletados, %d únicos mantidos; %d current_decks deletados", deleted, unique_tags, deleted_decks)
         return {
-            "ok":           True,
-            "before":       total_before,
-            "after":        total_after,
-            "deleted":      deleted,
-            "unique_tags":  unique_tags,
-            "note":         "Execute POST /api/admin/vacuum para recuperar o espaço em disco.",
+            "ok":              True,
+            "players_before":  total_before,
+            "players_after":   total_after,
+            "players_deleted": deleted,
+            "decks_deleted":   deleted_decks,
+            "unique_tags":     unique_tags,
+            "note":            "Execute POST /api/admin/vacuum para recuperar o espaço em disco.",
         }
     except Exception as exc:
         log.exception("[prune-players] Erro")
