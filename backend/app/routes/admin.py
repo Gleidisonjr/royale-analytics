@@ -310,57 +310,54 @@ def vacuum_db():
         return _admin_error(exc)
 
 
+def _do_prune_players() -> None:
+    """Background: deleta snapshots antigos de players e current_decks, depois faz VACUUM FULL."""
+    try:
+        with engine.begin() as conn:
+            deleted_p = conn.execute(text("""
+                WITH keep AS (
+                    SELECT DISTINCT ON (tag) id FROM players ORDER BY tag, collected_at DESC
+                )
+                DELETE FROM players WHERE id NOT IN (SELECT id FROM keep)
+            """)).rowcount
+        log.info("[prune-players] %d snapshots de players deletados", deleted_p)
+
+        with engine.begin() as conn:
+            deleted_d = conn.execute(text("""
+                WITH keep AS (
+                    SELECT DISTINCT ON (player_tag) id FROM current_decks ORDER BY player_tag, collected_at DESC
+                )
+                DELETE FROM current_decks WHERE id NOT IN (SELECT id FROM keep)
+            """)).rowcount
+        log.info("[prune-players] %d snapshots de current_decks deletados", deleted_d)
+
+        import psycopg2
+        raw = engine.raw_connection()
+        try:
+            raw.set_isolation_level(0)
+            cur = raw.cursor()
+            cur.execute("VACUUM FULL players")
+            cur.execute("VACUUM FULL current_decks")
+            cur.close()
+        finally:
+            raw.set_isolation_level(psycopg2.extensions.ISOLATION_LEVEL_DEFAULT)
+            raw.close()
+        log.info("[prune-players] VACUUM FULL concluído em players e current_decks")
+    except Exception:
+        log.exception("[prune-players] Erro no background")
+
+
 @router.post("/prune-players", summary="Remove snapshots antigos de jogadores (mantém só o mais recente por tag)")
-def prune_players():
+def prune_players(background_tasks: BackgroundTasks):
     """
     A tabela players acumula múltiplos snapshots por jogador (um por coleta).
-    Este endpoint mantém apenas o snapshot mais recente de cada tag, liberando
-    a maior parte do espaço do banco. Rode VACUUM depois para recuperar o disco.
+    Roda em background — pode levar vários minutos. Inclui VACUUM FULL automático.
+    Monitore com GET /api/admin/table-sizes.
     """
     if not is_db_available():
         return {"error": "DB unavailable"}
-
-    try:
-        with engine.connect() as conn:
-            total_before = conn.execute(text("SELECT COUNT(*) AS n FROM players")).mappings().fetchone()["n"]
-            unique_tags  = conn.execute(text("SELECT COUNT(DISTINCT tag) AS n FROM players")).mappings().fetchone()["n"]
-
-        with engine.begin() as conn:
-            deleted = conn.execute(text("""
-                DELETE FROM players
-                WHERE id NOT IN (
-                    SELECT DISTINCT ON (tag) id
-                    FROM players
-                    ORDER BY tag, collected_at DESC
-                )
-            """)).rowcount
-
-        with engine.begin() as conn:
-            deleted_decks = conn.execute(text("""
-                DELETE FROM current_decks
-                WHERE id NOT IN (
-                    SELECT DISTINCT ON (player_tag) id
-                    FROM current_decks
-                    ORDER BY player_tag, collected_at DESC
-                )
-            """)).rowcount
-
-        with engine.connect() as conn:
-            total_after = conn.execute(text("SELECT COUNT(*) AS n FROM players")).mappings().fetchone()["n"]
-
-        log.info("[prune-players] %d snapshots deletados, %d únicos mantidos; %d current_decks deletados", deleted, unique_tags, deleted_decks)
-        return {
-            "ok":              True,
-            "players_before":  total_before,
-            "players_after":   total_after,
-            "players_deleted": deleted,
-            "decks_deleted":   deleted_decks,
-            "unique_tags":     unique_tags,
-            "note":            "Execute POST /api/admin/vacuum para recuperar o espaço em disco.",
-        }
-    except Exception as exc:
-        log.exception("[prune-players] Erro")
-        return _admin_error(exc)
+    background_tasks.add_task(_do_prune_players)
+    return {"status": "started", "note": "Prune rodando em background. Monitore com GET /api/admin/table-sizes."}
 
 
 @router.get("/table-sizes", summary="Tamanho de cada tabela e índice no banco")
