@@ -366,7 +366,7 @@ def _archive_old_battles(engine, before_date: date) -> dict:
             row_count = 0
 
             with engine.begin() as conn:
-                result = conn.execution_options(stream_results=True).execute(text("""
+                rows = conn.execute(text("""
                     SELECT
                         battle_time, game_mode, arena_id, arena_name,
                         winner_tag, winner_starting_trophies, winner_trophy_change,
@@ -378,15 +378,19 @@ def _archive_old_battles(engine, before_date: date) -> dict:
                     FROM battles
                     WHERE battle_time >= :start AND battle_time < :end
                     ORDER BY battle_time
-                """), {"start": win_start, "end": win_end})
-                with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9) as gz:
-                    for row in result.yield_per(2000):
-                        r = dict(row._mapping)
-                        for k, v in r.items():
-                            if isinstance(v, datetime):
-                                r[k] = v.isoformat()
-                        gz.write(json.dumps(r, ensure_ascii=False).encode() + b"\n")
-                        row_count += 1
+                """), {"start": win_start, "end": win_end}).mappings().fetchall()
+
+            row_count = len(rows)
+            if row_count == 0:
+                continue
+
+            with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9) as gz:
+                for row in rows:
+                    r = dict(row)
+                    for k, v in r.items():
+                        if isinstance(v, datetime):
+                            r[k] = v.isoformat()
+                    gz.write(json.dumps(r, ensure_ascii=False).encode() + b"\n")
 
             if row_count == 0:
                 continue  # janela vazia — sem arquivo
