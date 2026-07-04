@@ -29,7 +29,7 @@ scheduler: object | None = None  # set by start_scheduler(), importable by admin
 
 CRAWL_DELTA      = 10_000   # batalhas extras por execução
 DB_PAUSE_PCT     = int(os.getenv("DB_PAUSE_PCT", "75"))  # configuravel via Railway env
-KEEP_DAYS        = int(os.getenv("KEEP_DAYS", "3"))  # dias de batalhas mantidos no banco
+KEEP_DAYS        = int(os.getenv("KEEP_DAYS", "1"))  # dias de batalhas mantidos no banco
 
 
 # ─── Jobs ─────────────────────────────────────────────────────────────────────

@@ -194,7 +194,7 @@ async def archive_now(
         except ValueError:
             return {"error": f"before_date inválido: {before_date!r} — use YYYY-MM-DD"}
     else:
-        keep_days = int(os.getenv("KEEP_DAYS", "3"))
+        keep_days = int(os.getenv("KEEP_DAYS", "1"))
         cutoff = date.today() - timedelta(days=keep_days)
 
     from app.github_archive import archive_old_battles
