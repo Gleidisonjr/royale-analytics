@@ -310,6 +310,32 @@ def vacuum_db():
         return _admin_error(exc)
 
 
+@router.post("/truncate-snapshots", summary="EMERGÊNCIA: apaga players e current_decks completamente (repopulam no próximo crawl)")
+def truncate_snapshots():
+    """TRUNCATE imediato em players e current_decks. Dados se repopulam em <3h pelo crawler."""
+    if not is_db_available():
+        return {"error": "DB unavailable"}
+    try:
+        import psycopg2
+        raw = engine.raw_connection()
+        try:
+            raw.set_isolation_level(0)
+            cur = raw.cursor()
+            cur.execute("TRUNCATE TABLE players RESTART IDENTITY")
+            cur.execute("TRUNCATE TABLE current_decks RESTART IDENTITY")
+            cur.execute("VACUUM FULL players")
+            cur.execute("VACUUM FULL current_decks")
+            cur.close()
+        finally:
+            raw.set_isolation_level(psycopg2.extensions.ISOLATION_LEVEL_DEFAULT)
+            raw.close()
+        log.info("[truncate-snapshots] players e current_decks truncados e vacuumados")
+        return {"ok": True, "note": "players e current_decks esvaziados. Repopulam no próximo crawl (<3h)."}
+    except Exception as exc:
+        log.exception("[truncate-snapshots] Erro")
+        return _admin_error(exc)
+
+
 def _do_prune_players() -> None:
     """Background: deleta snapshots antigos de players e current_decks, depois faz VACUUM FULL."""
     try:
