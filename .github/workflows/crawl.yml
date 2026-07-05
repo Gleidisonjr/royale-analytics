@@ -39,4 +39,6 @@ jobs:
           PLAYERS_PER_RUN:     ${{ inputs.players_per_run || '400' }}
           MAX_CONCURRENT:      "20"
           MAX_VISITED:         "300000"
+          CRAWLER_PROXY_URL:   ${{ secrets.CRAWLER_PROXY_URL }}
+          CRAWLER_PROXY_KEY:   ${{ secrets.CRAWLER_PROXY_KEY }}
         run: python scripts/github_crawler.py

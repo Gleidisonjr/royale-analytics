@@ -54,6 +54,11 @@ MAX_VISITED     = int(os.getenv("MAX_VISITED", "300000"))
 MIN_TROPHIES    = 5_000
 STATE_PATH      = "data/crawler_state.json"
 
+# Proxy Railway — usado quando GitHub Actions não tem IP whitelisted na Supercell API
+PROXY_URL   = os.getenv("CRAWLER_PROXY_URL", "").rstrip("/")
+PROXY_KEY   = os.getenv("CRAWLER_PROXY_KEY", "")
+PROXY_BATCH = 50  # tags por chamada ao proxy
+
 LADDER_MODES = {"Ladder", "Ranked", "ladder", "Ranked1v1_NewArena"}
 
 SEED_LOCATIONS = [
@@ -453,10 +458,8 @@ async def collect_seeds(client: RoyaleClient) -> list[str]:
     return unique
 
 
-async def process_player(client: RoyaleClient, tag: str) -> tuple[list[dict], list[str]]:
-    """Coleta batalhas de um jogador. Retorna (batalhas_normalizadas, tags_oponentes)."""
-    raw_battles = await client.get_battle_log(tag)
-
+def process_raw_battles(tag: str, raw_battles: list) -> tuple[list[dict], list[str]]:
+    """Normaliza batalhas brutas. Retorna (batalhas_normalizadas, tags_oponentes)."""
     battles:  list[dict] = []
     opp_tags: list[str]  = []
     for raw in raw_battles:
@@ -464,17 +467,32 @@ async def process_player(client: RoyaleClient, tag: str) -> tuple[list[dict], li
         if b is None:
             continue
         battles.append(b)
-        # Determina oponente para expansão BFS
         if b["winner_tag"] == tag:
-            opp_tag     = b["loser_tag"]
+            opp_tag      = b["loser_tag"]
             opp_trophies = b.get("loser_starting_trophies", 0) or 0
         else:
-            opp_tag     = b["winner_tag"]
+            opp_tag      = b["winner_tag"]
             opp_trophies = b.get("winner_starting_trophies", 0) or 0
         if opp_tag and opp_trophies >= MIN_TROPHIES:
             opp_tags.append(opp_tag)
-
     return battles, opp_tags
+
+
+async def process_player(client: RoyaleClient, tag: str) -> tuple[list[dict], list[str]]:
+    """Coleta batalhas de um jogador via API direta."""
+    raw_battles = await client.get_battle_log(tag)
+    return process_raw_battles(tag, raw_battles)
+
+
+def fetch_batch_via_proxy(tags: list[str]) -> dict[str, list]:
+    """Busca battlelogs de vários jogadores via Railway proxy (sync)."""
+    r = requests.post(
+        f"{PROXY_URL}/internal/proxy/battlelogs",
+        json={"tags": tags, "key": PROXY_KEY},
+        timeout=120,
+    )
+    r.raise_for_status()
+    return r.json()["results"]
 
 
 async def run_crawler() -> None:
@@ -506,22 +524,43 @@ async def run_crawler() -> None:
 
         log.info("Processando %d jogadores | fronteira restante: %d", len(batch), len(frontier))
 
-        # Processa em sub-batches de MAX_CONCURRENT
         all_battles: list[dict] = []
         seen_keys:   set[str]   = set()
         t0 = time.time()
 
+        use_proxy = bool(PROXY_URL and PROXY_KEY)
+        if use_proxy:
+            log.info("Modo proxy Railway ativado: %s", PROXY_URL)
+
         for i in range(0, len(batch), MAX_CONCURRENT):
             sub = batch[i:i + MAX_CONCURRENT]
-            results = await asyncio.gather(
-                *[process_player(client, t) for t in sub],
-                return_exceptions=True,
-            )
-            for tag, result in zip(sub, results):
-                if isinstance(result, Exception):
-                    log.debug("Erro em %s: %s", tag, result)
-                    continue
-                battles, opp_tags = result
+
+            if use_proxy:
+                # Chama Railway proxy em sub-batches de PROXY_BATCH
+                sub_results: list[tuple[str, list[dict], list[str]]] = []
+                for j in range(0, len(sub), PROXY_BATCH):
+                    chunk = sub[j:j + PROXY_BATCH]
+                    try:
+                        raw_map = await asyncio.to_thread(fetch_batch_via_proxy, chunk)
+                        for tag in chunk:
+                            battles, opp_tags = process_raw_battles(tag, raw_map.get(tag, []))
+                            sub_results.append((tag, battles, opp_tags))
+                    except Exception as exc:
+                        log.warning("Proxy falhou para chunk: %s", exc)
+                        for tag in chunk:
+                            sub_results.append((tag, [], []))
+            else:
+                # API direta
+                gathered = await asyncio.gather(
+                    *[process_player(client, t) for t in sub],
+                    return_exceptions=True,
+                )
+                sub_results = [
+                    (tag, *result) if not isinstance(result, Exception) else (tag, [], [])
+                    for tag, result in zip(sub, gathered)
+                ]
+
+            for tag, battles, opp_tags in sub_results:
                 for b in battles:
                     key = f"{b['winner_tag']}|{b['battle_time']}"
                     if key not in seen_keys:

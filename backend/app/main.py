@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.cache import cache
 from app.errors import register_exception_handlers
-from app.routes import admin, archive, compare, decks, live_meta, matchup, meta, player, recommend, trends
+from app.routes import admin, archive, compare, decks, live_meta, matchup, meta, player, proxy, recommend, trends
 
 log = logging.getLogger(__name__)
 
@@ -111,6 +111,7 @@ app.include_router(live_meta.router)
 app.include_router(trends.router)
 app.include_router(admin.router)
 app.include_router(archive.router)
+app.include_router(proxy.router)
 
 
 @app.get("/")
