@@ -62,6 +62,14 @@ SEED_LOCATIONS = [
     57000007, 57000168, 57000214, 57000099,
 ]
 
+# Tags hardcoded usadas quando rankings retornam 403
+_HARDCODED_SEEDS = ["#228U9ROCJG"]
+SEED_TAGS = [
+    t.strip()
+    for t in os.getenv("SEED_TAGS", "").split(",")
+    if t.strip()
+] + _HARDCODED_SEEDS
+
 
 # ── GitHub helpers (sync) ──────────────────────────────────────────────────────
 
@@ -434,6 +442,11 @@ async def collect_seeds(client: RoyaleClient) -> list[str]:
         country_tags = await client.get_rankings(loc, limit=200)
         tags.extend(country_tags)
         await asyncio.sleep(0.3)
+
+    # Fallback: seeds hardcoded quando rankings retornam 403
+    if not tags:
+        log.info("Rankings indisponíveis — usando %d seeds hardcoded", len(SEED_TAGS))
+        tags.extend(SEED_TAGS)
 
     unique = list(dict.fromkeys(tags))
     log.info("Total seeds únicos: %d", len(unique))
