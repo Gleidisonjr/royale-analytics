@@ -1,7 +1,8 @@
 """
-Coleta automática de dados via APScheduler.
-- Coleta BFS a cada 3 horas (pausa se DB > 70%)
-- Archive diário às 3h UTC: arquiva no GitHub e mantém só os últimos KEEP_DAYS dias no DB
+Scheduler Railway — apenas cache reload periódico.
+Coleta e archive foram migrados para GitHub Actions (zero custo).
+  crawl.yml        — roda a cada 6h e escreve em royale-analytics-data
+  build-analytics.yml — roda 1x/dia e publica JSONs em data/analytics/
 """
 
 from __future__ import annotations
@@ -115,27 +116,16 @@ async def _rolling_archive_job() -> None:
 
 def start_scheduler() -> object | None:
     if not HAS_APSCHEDULER:
-        log.warning("APScheduler não instalado — coleta automática desativada.")
+        log.warning("APScheduler não instalado — scheduler desativado.")
         return None
 
     _sched = AsyncIOScheduler(timezone="UTC")
 
-    _sched.add_job(
-        _crawl_job,
-        IntervalTrigger(hours=3),
-        id="auto_crawl",
-        replace_existing=True,
-        max_instances=1,
-    )
-    _sched.add_job(
-        _rolling_archive_job,
-        CronTrigger(hour=3, minute=0, timezone="UTC"),
-        id="rolling_archive",
-        replace_existing=True,
-        max_instances=1,
-    )
+    # Crawl e archive rodando no GitHub Actions — Railway não coleta mais.
+    # Mantemos apenas o scheduler para futuras tarefas de manutenção leves.
+
     _sched.start()
-    log.info("Scheduler iniciado — crawl 3h · archive diário 03h UTC")
+    log.info("Scheduler iniciado (coleta via GitHub Actions)")
     import sys as _sys
     _sys.modules[__name__].scheduler = _sched
     return _sched

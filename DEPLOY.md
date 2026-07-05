@@ -1,16 +1,22 @@
-# Deploy na Railway
+# Deploy
 
 ## Arquitetura
 
 ```
-Railway Project
-├── Service: api        (FastAPI — Dockerfile.api)
-├── Service: collector  (APScheduler — Dockerfile.collector)
-└── Plugin:  PostgreSQL (banco gerenciado, sempre ligado)
+GitHub Actions (zero custo)
+├── crawl.yml          — coleta a cada 6h → royale-analytics-data (NDJSON.GZ)
+└── build-analytics.yml— reconstrói JSONs de analytics 1x/dia
+
+Railway (só a API)
+└── Service: api       (FastAPI — Dockerfile.api)
+    └── lê data/analytics/ do GitHub no startup
+
+Frontend (Vercel / Railway static)
+└── frontend/          (React/Vite)
 ```
 
-O **collector** coleta batalhas/jogadores a cada 3h e grava no PostgreSQL.  
-A **api** serve os dados para o frontend. Ambos compartilham o mesmo banco.
+A coleta e o processamento rodam **gratuitamente** no GitHub Actions.  
+A API Railway apenas serve cache lido do GitHub — sem banco, sem collector.
 
 ---
 

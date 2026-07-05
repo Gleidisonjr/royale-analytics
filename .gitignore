@@ -41,6 +41,8 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/
+.agents/
+skills-lock.json
 
 # Logs
 *.log

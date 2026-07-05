@@ -281,6 +281,18 @@ class AppCache:
     def load(self) -> None:
         logger.info("Carregando e validando dataset...")
         cards_ref = load_cards_ref()
+
+        # 1ª prioridade: analytics pré-computados no GitHub (cobre histórico completo)
+        snap = self._try_build_from_github(cards_ref)
+        if snap is not None:
+            self._publish(snap)
+            if snap.loaded and not snap.matchup_ready:
+                use_sql = _db_cache_available()
+                target  = self._compute_matchup_sql if use_sql else self._compute_matchup
+                threading.Thread(target=target, args=(snap,), daemon=True).start()
+            return
+
+        # Fallback: computa do DB ou NDJSON local
         use_sql = _db_cache_available()
         snap = self._build_from_sql(cards_ref) if use_sql else self._build_from_pandas(cards_ref)
 
@@ -290,6 +302,111 @@ class AppCache:
         if snap.loaded:
             target = self._compute_matchup_sql if use_sql else self._compute_matchup
             threading.Thread(target=target, args=(snap,), daemon=True).start()
+
+    # ── GitHub pre-computed path ──────────────────────────────────────────────
+
+    def _try_build_from_github(self, cards_ref: dict) -> CacheSnapshot | None:
+        """
+        Tenta carregar analytics pré-computados do GitHub.
+        Retorna None se indisponível, expirado ou em caso de erro.
+        TTL controlado por GITHUB_ANALYTICS_TTL_HOURS (padrão 72h).
+        """
+        import os as _os
+
+        import requests
+
+        token = _os.getenv("GITHUB_TOKEN")
+        repo  = _os.getenv("GITHUB_ARCHIVE_REPO", "Gleidisonjr/royale-analytics-data")
+        if not token or not repo:
+            return None
+
+        ttl_hours = int(_os.getenv("GITHUB_ANALYTICS_TTL_HOURS", "72"))
+        base      = f"https://raw.githubusercontent.com/{repo}/main/data/analytics"
+        headers   = {"Authorization": f"token {token}"}
+
+        try:
+            # Verifica freshness pelo meta.json
+            meta_resp = requests.get(f"{base}/meta.json", headers=headers, timeout=10)
+            if meta_resp.status_code != 200:
+                logger.info("GitHub analytics não encontrado (meta.json ausente), usando SQL.")
+                return None
+
+            meta       = meta_resp.json()
+            raw_ts     = meta.get("computed_at", "")
+            computed_at = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+            age         = datetime.now(computed_at.tzinfo) - computed_at
+
+            if age.total_seconds() > ttl_hours * 3600:
+                logger.info("GitHub analytics expirado (%s), usando SQL.", age)
+                return None
+
+            n = meta.get("total_battles", 0)
+            logger.info(
+                "Carregando analytics pré-computados do GitHub (%d batalhas, idade %s)...",
+                n, age,
+            )
+
+            def fetch_df(name: str) -> pd.DataFrame:
+                r = requests.get(f"{base}/{name}.json", headers=headers, timeout=30)
+                if r.status_code != 200:
+                    return pd.DataFrame()
+                data = r.json()
+                return pd.DataFrame(data) if isinstance(data, list) else pd.DataFrame()
+
+            def enrich_card_names(df: pd.DataFrame) -> pd.DataFrame:
+                if not df.empty and "card_id" in df.columns and "card_name" in df.columns:
+                    df = df.copy()
+                    df["card_name"] = df["card_id"].map(
+                        lambda cid: cards_ref.get(str(cid), {}).get("name", str(cid))
+                    )
+                return df
+
+            summary_resp = requests.get(f"{base}/summary.json", headers=headers, timeout=10)
+            summary      = summary_resp.json() if summary_resp.status_code == 200 else dict(_EMPTY_SUMMARY)
+
+            levels_avail = summary.get("levels_available", False)
+
+            card_stats           = enrich_card_names(fetch_df("card_stats"))
+            card_stats_by_arena  = enrich_card_names(fetch_df("card_stats_by_arena"))
+            card_stats_by_trophy = enrich_card_names(fetch_df("card_stats_by_trophy"))
+            meta_scatter         = enrich_card_names(fetch_df("meta_scatter"))
+            top_decks            = fetch_df("top_decks")
+            synergies            = fetch_df("synergies")
+            crown_dist           = fetch_df("crown_dist")
+            elixir_eff           = fetch_df("elixir_eff")
+            card_stats_by_level  = enrich_card_names(fetch_df("card_stats_by_level")) if levels_avail else pd.DataFrame()
+            deck_level_wr        = fetch_df("deck_level_wr") if levels_avail else pd.DataFrame()
+
+            # Matchup — carrega inline (já está pré-computado)
+            matchup_df    = fetch_df("matchup_matrix")
+            matchup_ready = not matchup_df.empty
+
+            logger.info("GitHub analytics carregados — %d batalhas.", n)
+
+            return CacheSnapshot(
+                cards_ref=cards_ref,
+                card_stats=card_stats,
+                card_stats_by_arena=card_stats_by_arena,
+                card_stats_by_trophy=card_stats_by_trophy,
+                meta_scatter=meta_scatter,
+                top_decks=top_decks,
+                synergies=synergies,
+                crown_dist=crown_dist,
+                elixir_eff=elixir_eff,
+                card_stats_by_level=card_stats_by_level,
+                deck_level_wr=deck_level_wr,
+                levels_available=levels_avail,
+                collection_dist_available=False,
+                summary=summary,
+                matchup_stats=matchup_df if matchup_ready else None,
+                matchup_ready=matchup_ready,
+                loaded=True,
+                loaded_at=datetime.utcnow(),
+            )
+
+        except Exception:
+            logger.exception("Falha ao carregar analytics do GitHub, usando fallback.")
+            return None
 
     # ── SQL path (PostgreSQL disponível) ──────────────────────────────────────
 
