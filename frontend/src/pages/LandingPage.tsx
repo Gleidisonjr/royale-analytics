@@ -3,14 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useInView, animate } from "framer-motion";
 import {
-  ArrowRight, ExternalLink, Moon, Sun, Swords,
+  ArrowRight, ExternalLink, Swords,
   Database, TrendingUp, Zap, BarChart2, CircleDollarSign,
-  TrendingDown, CheckCircle2,
+  TrendingDown, CheckCircle2, Moon, Sun,
 } from "lucide-react";
 import { metaApi } from "../lib/api";
 import type { CardStat } from "../lib/api";
 
-/* ── Helpers ────────────────────────────────────────────────────────── */
+/* ── Icons ──────────────────────────────────────────────────────────── */
 
 function IconGithub({ size = 16 }: { size?: number }) {
   return (
@@ -27,6 +27,8 @@ function IconLinkedin({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+
+/* ── Helpers ────────────────────────────────────────────────────────── */
 
 function NumberTicker({ to, suffix = "", decimals = 0 }: { to: number; suffix?: string; decimals?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -56,11 +58,11 @@ function Reveal({ children, delay = 0, y = 24 }: { children: React.ReactNode; de
 }
 
 function getTier(wr: number): { tier: string; color: string; bg: string } {
-  if (wr >= .57) return { tier: "S", color: "#7C3AED", bg: "#F5F3FF" };
-  if (wr >= .545) return { tier: "A", color: "#059669", bg: "#ECFDF5" };
-  if (wr >= .515) return { tier: "B", color: "#2563EB", bg: "#EFF6FF" };
-  if (wr >= .49) return { tier: "C", color: "#D97706", bg: "#FFFBEB" };
-  return { tier: "D", color: "#DC2626", bg: "#FEF2F2" };
+  if (wr >= .57)  return { tier: "S", color: "#a78bfa", bg: "rgba(167,139,250,0.12)" };
+  if (wr >= .545) return { tier: "A", color: "#34d399", bg: "rgba(52,211,153,0.12)" };
+  if (wr >= .515) return { tier: "B", color: "#60a5fa", bg: "rgba(96,165,250,0.12)" };
+  if (wr >= .49)  return { tier: "C", color: "#fbbf24", bg: "rgba(251,191,36,0.12)" };
+  return { tier: "D", color: "#f87171", bg: "rgba(248,113,113,0.12)" };
 }
 
 const ELIXIR_COLOR: Record<number, string> = {
@@ -77,11 +79,13 @@ function MarqueeStrip({ cards, reverse = false }: { cards: CardStat[]; reverse?:
           <div key={i} style={{
             display: "flex", alignItems: "center", gap: 7,
             padding: "5px 12px 5px 8px", borderRadius: 8,
-            border: "1px solid var(--lp-border)", background: "var(--lp-white)",
-            flexShrink: 0, fontSize: 12, fontWeight: 500, color: "var(--lp-muted)",
+            border: "1px solid rgba(255,255,255,0.08)",
+            background: "rgba(255,255,255,0.05)",
+            flexShrink: 0, fontSize: 12, fontWeight: 500,
+            color: "rgba(248,250,252,0.65)",
           }}>
             <img src={c.icon_url} alt="" width={20} height={20}
-              style={{ filter: "drop-shadow(0 1px 3px rgba(0,0,0,.12))" }} draggable={false} />
+              style={{ filter: "drop-shadow(0 1px 4px rgba(0,0,0,.4))" }} draggable={false} />
             {c.card_name}
           </div>
         ))}
@@ -90,7 +94,7 @@ function MarqueeStrip({ cards, reverse = false }: { cards: CardStat[]; reverse?:
   );
 }
 
-/* ── Mini mockups para a galeria de paginas ─────────────────────────── */
+/* ── Mini mockups ────────────────────────────────────────────────── */
 
 function MockupCardMeta({ cards }: { cards: CardStat[] }) {
   const top = cards.slice(0, 4);
@@ -101,9 +105,9 @@ function MockupCardMeta({ cards }: { cards: CardStat[] }) {
           <span style={{ fontSize: 9, color: "#94A3B8", fontFamily: "monospace", width: 10 }}>{i + 1}</span>
           <img src={c.icon_url} width={18} height={18} style={{ filter: "drop-shadow(0 1px 3px rgba(0,0,0,.15))" }} />
           <div style={{ flex: 1, height: 4, borderRadius: 99, background: "#E2E8F0" }}>
-            <div style={{ height: "100%", width: `${Math.max(20, (c.win_rate - .45) / .15 * 100)}%`, borderRadius: 99, background: "#059669" }} />
+            <div style={{ height: "100%", width: `${Math.max(20, (c.win_rate - .45) / .15 * 100)}%`, borderRadius: 99, background: "linear-gradient(90deg,#7c3aed,#a855f7)" }} />
           </div>
-          <span style={{ fontSize: 9, fontWeight: 700, color: "#059669", fontFamily: "monospace", flexShrink: 0 }}>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#7c3aed", fontFamily: "monospace", flexShrink: 0 }}>
             {(c.win_rate * 100).toFixed(1)}%
           </span>
         </div>
@@ -113,17 +117,15 @@ function MockupCardMeta({ cards }: { cards: CardStat[] }) {
 }
 
 function MockupMatrix() {
-  const vals = [
-    [62, 55, 48], [44, 58, 61], [52, 39, 57],
-  ];
+  const vals = [[62, 55, 48], [44, 58, 61], [52, 39, 57]];
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 3, padding: "16px 20px" }}>
       {vals.flat().map((v, i) => (
         <div key={i} style={{
           height: 28, borderRadius: 5, display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 9, fontWeight: 700, fontFamily: "monospace",
-          background: v > 56 ? "#DCFCE7" : v > 50 ? "#FEF9C3" : "#FEE2E2",
-          color: v > 56 ? "#166534" : v > 50 ? "#854D0E" : "#991B1B",
+          background: v > 56 ? "rgba(52,211,153,0.15)" : v > 50 ? "rgba(251,191,36,0.15)" : "rgba(248,113,113,0.15)",
+          color: v > 56 ? "#34d399" : v > 50 ? "#fbbf24" : "#f87171",
         }}>{v}%</div>
       ))}
     </div>
@@ -132,10 +134,10 @@ function MockupMatrix() {
 
 function MockupTierList() {
   const tiers = [
-    { t: "S", c: "#7C3AED", bg: "#EDE9FE", dots: 3 },
-    { t: "A", c: "#059669", bg: "#DCFCE7", dots: 4 },
-    { t: "B", c: "#2563EB", bg: "#DBEAFE", dots: 5 },
-    { t: "C", c: "#D97706", bg: "#FEF3C7", dots: 3 },
+    { t: "S", c: "#a78bfa", bg: "rgba(167,139,250,0.15)", dots: 3 },
+    { t: "A", c: "#34d399", bg: "rgba(52,211,153,0.15)", dots: 4 },
+    { t: "B", c: "#60a5fa", bg: "rgba(96,165,250,0.15)", dots: 5 },
+    { t: "C", c: "#fbbf24", bg: "rgba(251,191,36,0.15)", dots: 3 },
   ];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "12px 16px" }}>
@@ -144,7 +146,7 @@ function MockupTierList() {
           <div style={{ width: 20, height: 20, borderRadius: 5, background: bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800, color: c, flexShrink: 0 }}>{t}</div>
           <div style={{ display: "flex", gap: 3 }}>
             {Array.from({ length: dots }).map((_, i) => (
-              <div key={i} style={{ width: 16, height: 16, borderRadius: "50%", background: bg, border: `1.5px solid ${c}33` }} />
+              <div key={i} style={{ width: 16, height: 16, borderRadius: "50%", background: bg, border: `1.5px solid ${c}44` }} />
             ))}
           </div>
         </div>
@@ -161,18 +163,18 @@ function MockupTrending({ cards }: { cards: CardStat[] }) {
     <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 5 }}>
       {risers.map((c, i) => (
         <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <TrendingUp size={10} style={{ color: "#059669", flexShrink: 0 }} />
+          <TrendingUp size={10} style={{ color: "#34d399", flexShrink: 0 }} />
           <img src={c.icon_url} width={14} height={14} />
           <span style={{ fontSize: 9, fontWeight: 600, color: "#0F172A", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.card_name}</span>
-          <span style={{ fontSize: 9, fontWeight: 700, color: "#059669", fontFamily: "monospace", flexShrink: 0 }}>{["+2.1%","+1.7%"][i] ?? "+1.0%"}</span>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#34d399", fontFamily: "monospace", flexShrink: 0 }}>{["+2.1%","+1.7%"][i] ?? "+1.0%"}</span>
         </div>
       ))}
       {fallers.map((c, i) => (
         <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <TrendingDown size={10} style={{ color: "#DC2626", flexShrink: 0 }} />
+          <TrendingDown size={10} style={{ color: "#f87171", flexShrink: 0 }} />
           <img src={c.icon_url} width={14} height={14} />
           <span style={{ fontSize: 9, fontWeight: 600, color: "#0F172A", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.card_name}</span>
-          <span style={{ fontSize: 9, fontWeight: 700, color: "#DC2626", fontFamily: "monospace", flexShrink: 0 }}>{["-1.4%","-1.1%"][i] ?? "-0.8%"}</span>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#f87171", fontFamily: "monospace", flexShrink: 0 }}>{["-1.4%","-1.1%"][i] ?? "-0.8%"}</span>
         </div>
       ))}
     </div>
@@ -212,16 +214,12 @@ export function LandingPage() {
     return getTier(c.win_rate).tier === tierFilter;
   });
 
-  const navBg = scrolled
-    ? dark ? "rgba(15,23,42,.97)" : "rgba(255,255,255,.97)"
-    : "transparent";
-
   const PAGES = [
     {
       title: "Card Meta",
       label: "Ranking · Win Rate",
-      desc: "168 cartas rankeadas por win rate real com Wilson CI. Veja qual carta domina cada faixa de trofeus.",
-      accentColor: "#7C3AED", lightBg: "#F5F3FF",
+      desc: "168 cartas rankeadas por win rate real com Wilson CI.",
+      accentColor: "#a78bfa", lightBg: "rgba(167,139,250,0.08)",
       route: "/dashboard",
       mockup: <MockupCardMeta cards={topCards} />,
     },
@@ -229,23 +227,23 @@ export function LandingPage() {
       title: "Matchup Matrix",
       label: "Confrontos Diretos",
       desc: "Carta A vence carta B em X% dos confrontos. Calculado sobre milhoes de batalhas reais.",
-      accentColor: "#0891B2", lightBg: "#ECFEFF",
+      accentColor: "#38bdf8", lightBg: "rgba(56,189,248,0.08)",
       route: "/matchups",
       mockup: <MockupMatrix />,
     },
     {
       title: "Tier List",
       label: "Classificacao · S A B C D",
-      desc: "Sem achismo, sem YouTubers. Classificacao por win rate real. Filtre por arena ou trofeus.",
-      accentColor: "#D97706", lightBg: "#FFFBEB",
+      desc: "Sem achismo. Classificacao por win rate real. Filtre por arena.",
+      accentColor: "#fbbf24", lightBg: "rgba(251,191,36,0.08)",
       route: "/tier-list",
       mockup: <MockupTierList />,
     },
     {
       title: "Card Trending",
       label: "Risers e Fallers",
-      desc: "Quais cartas estao subindo ou caindo no meta agora. Atualizado a cada 2 horas.",
-      accentColor: "#059669", lightBg: "#ECFDF5",
+      desc: "Quais cartas estao subindo ou caindo no meta agora.",
+      accentColor: "#34d399", lightBg: "rgba(52,211,153,0.08)",
       route: "/trending",
       mockup: <MockupTrending cards={topCards} />,
     },
@@ -254,7 +252,7 @@ export function LandingPage() {
   return (
     <>
       <style>{`
-        /* tokens mapeados para o sistema de cores do dashboard (index.css) */
+        /* ── tokens ─────────────────────────────────────────────── */
         .lp {
           --lp-bg:      var(--bg);
           --lp-alt:     var(--surface-2);
@@ -263,47 +261,82 @@ export function LandingPage() {
           --lp-muted:   var(--text-3);
           --lp-border:  var(--border);
           --lp-white:   var(--surface);
-          --lp-blue:    var(--purple);
-          --lp-blue-hv: var(--purple-hi);
-          --lp-blue-lt: var(--purple-light);
+          --lp-purple:  #7c3aed;
           --lp-mono:    ui-monospace,'SF Mono',Menlo,monospace;
+          --lp-grad:    linear-gradient(135deg, #7c3aed, #6d28d9);
+          --lp-glow:    0 4px 24px rgba(124,58,237,0.45), 0 1px 4px rgba(0,0,0,0.2);
         }
-        /* dark mode herdado automaticamente do .dark global do index.css */
 
+        /* ── buttons ─────────────────────────────────────────────── */
         .lp-btn {
           display: inline-flex; align-items: center; gap: 8px;
-          padding: 12px 24px; border-radius: 8px;
+          padding: 12px 24px; border-radius: 10px;
           font-size: 15px; font-weight: 600; cursor: pointer;
-          text-decoration: none; border: none; transition: all .15s;
+          text-decoration: none; border: none; transition: all .2s;
         }
-        .lp-btn:active { transform: scale(.98); }
-        .lp-btn-primary { background: var(--lp-blue); color: #fff; }
-        .lp-btn-primary:hover { background: var(--lp-blue-hv); }
-        .lp-btn-outline { background: transparent; color: var(--lp-ink); border: 1.5px solid var(--lp-border); }
-        .lp-btn-outline:hover { border-color: var(--lp-ink2); background: var(--lp-alt); }
+        .lp-btn:active { transform: scale(.97); }
 
+        .lp-btn-gradient {
+          background: linear-gradient(135deg, #7c3aed, #6d28d9);
+          color: #fff;
+          box-shadow: 0 4px 20px rgba(124,58,237,0.45), 0 1px 4px rgba(0,0,0,0.15);
+        }
+        .lp-btn-gradient:hover {
+          box-shadow: 0 8px 32px rgba(124,58,237,0.55), 0 2px 8px rgba(0,0,0,0.2);
+          transform: translateY(-1px);
+        }
+
+        .lp-btn-glass {
+          background: rgba(255,255,255,0.08);
+          color: rgba(248,250,252,0.9);
+          border: 1px solid rgba(255,255,255,0.15) !important;
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+        }
+        .lp-btn-glass:hover {
+          background: rgba(255,255,255,0.13);
+          border-color: rgba(255,255,255,0.25) !important;
+        }
+
+        .lp-btn-outline {
+          background: transparent; color: var(--lp-ink);
+          border: 1.5px solid var(--lp-border);
+        }
+        .lp-btn-outline:hover {
+          border-color: var(--lp-purple);
+          color: var(--lp-purple);
+          background: rgba(124,58,237,0.04);
+        }
+
+        /* ── page cards ──────────────────────────────────────────── */
         .lp-page-card {
           border: 1px solid var(--lp-border);
-          border-radius: 14px; overflow: hidden;
+          border-radius: 16px; overflow: hidden;
           background: var(--lp-white);
-          transition: box-shadow .2s, transform .2s;
+          transition: box-shadow .25s, transform .25s, border-color .25s;
           cursor: pointer;
         }
-        .lp-page-card:hover { box-shadow: 0 12px 40px rgba(0,0,0,.1); transform: translateY(-3px); }
+        .lp-page-card:hover {
+          box-shadow: 0 16px 48px rgba(0,0,0,.1), 0 4px 16px rgba(124,58,237,.08);
+          transform: translateY(-4px);
+          border-color: rgba(124,58,237,.2);
+        }
 
+        /* ── card items ──────────────────────────────────────────── */
         .lp-card-item {
-          border: 1px solid var(--lp-border); border-radius: 12px;
+          border: 1px solid var(--lp-border); border-radius: 14px;
           background: var(--lp-white); padding: 12px 10px 10px;
           display: flex; flex-direction: column; align-items: center; gap: 5px;
           transition: box-shadow .2s, border-color .2s, transform .2s;
           cursor: default;
         }
         .lp-card-item:hover {
-          box-shadow: 0 6px 24px rgba(0,0,0,.08);
-          border-color: var(--lp-blue);
-          transform: translateY(-2px);
+          box-shadow: 0 8px 28px rgba(124,58,237,.12);
+          border-color: rgba(124,58,237,.25);
+          transform: translateY(-3px);
         }
 
+        /* ── pills + filters ─────────────────────────────────────── */
         .lp-pill {
           display: inline-flex; align-items: center; padding: 3px 9px;
           border-radius: 99px; font-size: 10px; font-weight: 700;
@@ -311,22 +344,40 @@ export function LandingPage() {
         }
 
         .lp-filter-tab {
-          padding: 6px 14px; border-radius: 99px; font-size: 13px;
+          padding: 7px 16px; border-radius: 99px; font-size: 13px;
           font-weight: 600; cursor: pointer; border: 1.5px solid var(--lp-border);
           background: transparent; color: var(--lp-muted);
-          transition: all .15s; white-space: nowrap;
+          transition: all .2s; white-space: nowrap;
         }
-        .lp-filter-tab:hover { border-color: var(--lp-blue); color: var(--lp-blue); }
+        .lp-filter-tab:hover { border-color: var(--lp-purple); color: var(--lp-purple); background: rgba(124,58,237,.04); }
         .lp-filter-tab.active {
-          background: var(--lp-blue); border-color: var(--lp-blue);
-          color: #fff;
+          background: linear-gradient(135deg, #7c3aed, #6d28d9);
+          border-color: transparent; color: #fff;
+          box-shadow: 0 2px 12px rgba(124,58,237,.35);
         }
 
+        /* ── tech highlight cards ────────────────────────────────── */
+        .lp-tech-card {
+          background: var(--lp-white);
+          border: 1px solid var(--lp-border);
+          border-radius: 14px; padding: 22px;
+          height: 100%; box-sizing: border-box;
+          transition: box-shadow .2s, border-color .2s, transform .2s;
+        }
+        .lp-tech-card:hover {
+          box-shadow: 0 8px 32px rgba(0,0,0,.07);
+          border-color: rgba(124,58,237,.15);
+          transform: translateY(-2px);
+        }
+
+        /* ── animations ──────────────────────────────────────────── */
         @keyframes mq-l { from{transform:translateX(0)} to{transform:translateX(-33.333%)} }
         @keyframes mq-r { from{transform:translateX(-33.333%)} to{transform:translateX(0)} }
-        @keyframes pulse-g { 0%,100%{opacity:.4;transform:scale(1)} 50%{opacity:1;transform:scale(1.3)} }
+        @keyframes pulse-g { 0%,100%{opacity:.5;transform:scale(1)} 50%{opacity:1;transform:scale(1.35)} }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
         .mq-row:hover div { animation-play-state: paused }
 
+        /* ── responsive ──────────────────────────────────────────── */
         @media(max-width:900px){
           .lp-hero-grid { grid-template-columns: 1fr !important; }
           .lp-hero-right { display: none !important; }
@@ -335,12 +386,15 @@ export function LandingPage() {
           .lp-pages-grid { grid-template-columns: 1fr 1fr !important; }
           .lp-cards-grid { grid-template-columns: repeat(4,1fr) !important; }
           .lp-steps-grid { grid-template-columns: 1fr !important; }
+          .lp-tech-grid  { grid-template-columns: 1fr 1fr !important; }
+          .lp-who-grid   { grid-template-columns: 1fr !important; }
         }
         @media(max-width:640px){
           .lp-pages-grid { grid-template-columns: 1fr !important; }
           .lp-cards-grid { grid-template-columns: repeat(3,1fr) !important; }
           .lp-stats-row  { grid-template-columns: repeat(2,1fr) !important; }
           .lp-nav-links  { display: none !important; }
+          .lp-tech-grid  { grid-template-columns: 1fr !important; }
         }
         @media(max-width:400px){
           .lp-cards-grid { grid-template-columns: repeat(2,1fr) !important; }
@@ -352,56 +406,96 @@ export function LandingPage() {
         color: "var(--lp-ink)", background: "var(--lp-bg)",
       }}>
 
-        {/* ── NAV ──────────────────────────────────────────────────── */}
+        {/* ── NAV ─────────────────────────────────────────────────── */}
         <nav style={{
           position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
-          height: 58, padding: "0 32px",
+          height: 60, padding: "0 32px",
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          background: navBg,
-          borderBottom: scrolled ? "1px solid var(--lp-border)" : "1px solid transparent",
-          backdropFilter: scrolled ? "blur(20px)" : "none",
-          WebkitBackdropFilter: scrolled ? "blur(20px)" : "none",
+          background: scrolled ? "rgba(6,11,22,0.92)" : "transparent",
+          borderBottom: scrolled ? "1px solid rgba(255,255,255,0.07)" : "1px solid transparent",
+          backdropFilter: scrolled ? "blur(24px)" : "none",
+          WebkitBackdropFilter: scrolled ? "blur(24px)" : "none",
           transition: "background .3s, border-color .3s",
         }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <div style={{ width: 30, height: 30, borderRadius: 8, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{
+              width: 32, height: 32, borderRadius: 9,
+              background: "linear-gradient(135deg, #7c3aed, #6d28d9)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              boxShadow: "0 2px 12px rgba(124,58,237,0.5)",
+            }}>
               <Swords size={14} color="#fff" strokeWidth={2.5} />
             </div>
-            <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: "-.02em" }}>
-              Royale<span style={{ color: "var(--lp-blue)" }}>Analytics</span>
+            <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: "-.02em", color: "#f8fafc" }}>
+              Royale<span style={{ color: "#a78bfa" }}>Analytics</span>
             </span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <div className="lp-nav-links" style={{ display: "flex", alignItems: "center", gap: 22 }}>
+            <div className="lp-nav-links" style={{ display: "flex", alignItems: "center", gap: 24 }}>
               {[
                 { href: "https://github.com/Gleidisonjr", icon: <IconGithub size={14} />, label: "GitHub" },
                 { href: "https://www.linkedin.com/in/gleidisonjr/", icon: <IconLinkedin size={14} />, label: "LinkedIn" },
                 { href: "https://api-production-c53d.up.railway.app/docs", label: "API Docs" },
               ].map(({ href, icon, label }) => (
                 <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                  style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 14, fontWeight: 500, color: "var(--lp-muted)", textDecoration: "none", transition: "color .15s" }}
-                  onMouseEnter={e => (e.currentTarget.style.color = "var(--lp-ink)")}
-                  onMouseLeave={e => (e.currentTarget.style.color = "var(--lp-muted)")}>
+                  style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 14, fontWeight: 500, color: "rgba(248,250,252,0.55)", textDecoration: "none", transition: "color .15s" }}
+                  onMouseEnter={e => (e.currentTarget.style.color = "rgba(248,250,252,0.9)")}
+                  onMouseLeave={e => (e.currentTarget.style.color = "rgba(248,250,252,0.55)")}>
                   {icon} {label}
                 </a>
               ))}
             </div>
             <button onClick={() => setDark(d => !d)}
-              style={{ width: 34, height: 34, borderRadius: 8, border: "1.5px solid var(--lp-border)", background: "transparent", color: "var(--lp-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              style={{ width: 36, height: 36, borderRadius: 9, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(255,255,255,0.07)", color: "rgba(248,250,252,0.7)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all .2s" }}
+              onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.12)"; e.currentTarget.style.color = "#f8fafc"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.07)"; e.currentTarget.style.color = "rgba(248,250,252,0.7)"; }}>
               {dark ? <Sun size={14} /> : <Moon size={14} />}
             </button>
-            <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary" style={{ padding: "8px 18px", fontSize: 13 }}>
+            <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-gradient" style={{ padding: "9px 18px", fontSize: 13 }}>
               Abrir App <ArrowRight size={13} />
             </button>
           </div>
         </nav>
 
         {/* ── HERO ─────────────────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-bg)", paddingTop: 58, minHeight: "100dvh", display: "flex", alignItems: "center" }}>
-          <div style={{ maxWidth: 1200, margin: "0 auto", padding: "88px 32px 80px", width: "100%" }}>
+        <section style={{
+          background: "#060b16",
+          paddingTop: 60,
+          minHeight: "100dvh",
+          display: "flex", alignItems: "center",
+          position: "relative", overflow: "hidden",
+        }}>
+          {/* Glow orbs */}
+          <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+            <div style={{
+              position: "absolute", top: "10%", left: "-8%",
+              width: 800, height: 800, borderRadius: "50%",
+              background: "radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 65%)",
+              filter: "blur(40px)",
+            }} />
+            <div style={{
+              position: "absolute", top: "35%", right: "-6%",
+              width: 600, height: 600, borderRadius: "50%",
+              background: "radial-gradient(circle, rgba(59,130,246,0.1) 0%, transparent 65%)",
+              filter: "blur(40px)",
+            }} />
+            <div style={{
+              position: "absolute", bottom: "5%", left: "40%",
+              width: 400, height: 400, borderRadius: "50%",
+              background: "radial-gradient(circle, rgba(167,139,250,0.08) 0%, transparent 65%)",
+              filter: "blur(30px)",
+            }} />
+            {/* Dot grid */}
+            <div style={{
+              position: "absolute", inset: 0,
+              backgroundImage: "radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px)",
+              backgroundSize: "28px 28px",
+            }} />
+          </div>
 
-            <div className="lp-hero-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "center" }}>
+          <div style={{ maxWidth: 1200, margin: "0 auto", padding: "88px 32px 80px", width: "100%", position: "relative" }}>
+            <div className="lp-hero-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 60, alignItems: "center" }}>
 
               {/* Left: text */}
               <div className="lp-hero-text">
@@ -409,11 +503,14 @@ export function LandingPage() {
                   style={{ marginBottom: 28 }}>
                   <span style={{
                     display: "inline-flex", alignItems: "center", gap: 7,
-                    padding: "5px 12px", borderRadius: 99,
-                    background: "var(--lp-blue-lt)", border: "1px solid #BFDBFE",
-                    fontSize: 12, fontWeight: 600, color: "var(--lp-blue)",
+                    padding: "6px 14px", borderRadius: 99,
+                    background: "rgba(255,255,255,0.07)",
+                    backdropFilter: "blur(8px)",
+                    WebkitBackdropFilter: "blur(8px)",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                    fontSize: 12, fontWeight: 600, color: "rgba(248,250,252,0.85)",
                   }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#059669", flexShrink: 0, animation: "pulse-g 2s ease-in-out infinite" }} />
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#10b981", flexShrink: 0, animation: "pulse-g 2s ease-in-out infinite" }} />
                     Atualizado ao vivo · {(total / 1_000_000).toFixed(2)}M batalhas
                   </span>
                 </motion.div>
@@ -421,16 +518,21 @@ export function LandingPage() {
                 <motion.h1
                   initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: .65, delay: .06, ease: [0.16, 1, 0.3, 1] }}
-                  style={{ fontSize: "clamp(2.4rem,4.5vw,3.8rem)", fontWeight: 800, lineHeight: 1.08, letterSpacing: "-.04em", margin: "0 0 20px", color: "var(--lp-ink)" }}>
+                  style={{ fontSize: "clamp(2.4rem,4.5vw,3.8rem)", fontWeight: 800, lineHeight: 1.08, letterSpacing: "-.04em", margin: "0 0 20px", color: "#f8fafc" }}>
                   Analise o meta do<br />
-                  <span style={{ color: "var(--lp-blue)" }}>Clash Royale</span>
+                  <span style={{
+                    background: "linear-gradient(135deg, #c4b5fd, #a78bfa, #7c3aed)",
+                    WebkitBackgroundClip: "text",
+                    backgroundClip: "text",
+                    WebkitTextFillColor: "transparent",
+                  }}>Clash Royale</span>
                   <br />com dados reais.
                 </motion.h1>
 
                 <motion.p
                   initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: .55, delay: .16 }}
-                  style={{ fontSize: 17, lineHeight: 1.74, color: "var(--lp-muted)", margin: "0 0 36px", maxWidth: 460 }}>
+                  style={{ fontSize: 17, lineHeight: 1.76, color: "rgba(248,250,252,0.55)", margin: "0 0 36px", maxWidth: 460 }}>
                   168 cartas rankeadas por win rate real. Matchup matrix. Tier list. Perfil de jogador.
                   Tudo baseado em dados, sem opinioes.
                 </motion.p>
@@ -438,81 +540,82 @@ export function LandingPage() {
                 <motion.div className="lp-hero-ctas"
                   initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: .4, delay: .26 }}
-                  style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 24 }}>
-                  <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary" style={{ fontSize: 16, padding: "14px 28px" }}>
+                  style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 }}>
+                  <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-gradient" style={{ fontSize: 16, padding: "14px 28px" }}>
                     Explorar o Dashboard <ArrowRight size={17} />
                   </button>
-                  <a href="https://api-production-c53d.up.railway.app/docs" target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn-outline" style={{ fontSize: 16, padding: "14px 22px" }}>
+                  <a href="https://api-production-c53d.up.railway.app/docs" target="_blank" rel="noopener noreferrer"
+                    className="lp-btn lp-btn-glass" style={{ fontSize: 16, padding: "14px 22px" }}>
                     <ExternalLink size={15} /> API Docs
                   </a>
                 </motion.div>
 
                 <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .4 }}
-                  style={{ fontSize: 12, color: "var(--lp-muted)", display: "flex", alignItems: "center", gap: 6 }}>
-                  <CheckCircle2 size={13} style={{ color: "#059669" }} />
+                  style={{ fontSize: 12, color: "rgba(248,250,252,0.35)", display: "flex", alignItems: "center", gap: 6 }}>
+                  <CheckCircle2 size={13} style={{ color: "#10b981" }} />
                   Sem cadastro · Sem paywall · 100% gratuito
                 </motion.p>
               </div>
 
-              {/* Right: dashboard preview */}
+              {/* Right: glassmorphism dashboard preview */}
               <motion.div className="lp-hero-right"
                 initial={{ opacity: 0, y: 32, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: .75, delay: .18, ease: [0.16, 1, 0.3, 1] }}
                 style={{ position: "relative" }}>
 
-                {/* Main frame */}
                 <div style={{
-                  border: "1px solid var(--lp-border)", borderRadius: 16, overflow: "hidden",
-                  boxShadow: "0 32px 80px rgba(0,0,0,.12), 0 4px 16px rgba(0,0,0,.06)",
-                  background: "var(--lp-white)",
+                  borderRadius: 20, overflow: "hidden",
+                  background: "rgba(255,255,255,0.05)",
+                  backdropFilter: "blur(24px)",
+                  WebkitBackdropFilter: "blur(24px)",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  boxShadow: "0 40px 100px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04), inset 0 1px 0 rgba(255,255,255,0.08)",
                 }}>
                   {/* Browser chrome */}
-                  <div style={{ background: "var(--lp-alt)", borderBottom: "1px solid var(--lp-border)", padding: "10px 16px", display: "flex", alignItems: "center", gap: 6 }}>
+                  <div style={{ background: "rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.07)", padding: "10px 16px", display: "flex", alignItems: "center", gap: 6 }}>
                     {["#FF5F57", "#FFBD2E", "#28CA42"].map(c => (
-                      <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c }} />
+                      <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c, opacity: 0.8 }} />
                     ))}
-                    <div style={{ flex: 1, marginLeft: 8, height: 22, borderRadius: 5, background: "var(--lp-border)", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 10, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)" }}>
+                    <div style={{ flex: 1, marginLeft: 8, height: 22, borderRadius: 6, background: "rgba(255,255,255,0.05)", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 10, color: "rgba(255,255,255,0.3)", fontFamily: "var(--lp-mono)" }}>
                       royaleanalytics.vercel.app/dashboard
                     </div>
                   </div>
 
-                  {/* Dashboard content preview */}
-                  <div style={{ padding: "16px 16px 12px" }}>
+                  <div style={{ padding: "16px 16px 14px" }}>
                     {/* Mini nav */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, paddingBottom: 10, borderBottom: "1px solid var(--lp-border)" }}>
-                      <div style={{ width: 20, height: 20, borderRadius: 5, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, paddingBottom: 10, borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+                      <div style={{ width: 20, height: 20, borderRadius: 5, background: "linear-gradient(135deg,#7c3aed,#6d28d9)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 6px rgba(124,58,237,0.5)" }}>
                         <Swords size={9} color="#fff" strokeWidth={3} />
                       </div>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--lp-ink)", letterSpacing: "-.01em" }}>RoyaleAnalytics</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.9)", letterSpacing: "-.01em" }}>RoyaleAnalytics</span>
                       <div style={{ flex: 1 }} />
-                      <div style={{ fontSize: 9, fontWeight: 600, color: "#059669", background: "#ECFDF5", padding: "2px 7px", borderRadius: 99 }}>Ao vivo</div>
+                      <div style={{ fontSize: 9, fontWeight: 600, color: "#10b981", background: "rgba(16,185,129,0.15)", padding: "2px 7px", borderRadius: 99, border: "1px solid rgba(16,185,129,0.2)" }}>Ao vivo</div>
                     </div>
 
-                    {/* Stats row */}
+                    {/* Stats */}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 14 }}>
                       {[
                         { v: `${(total/1_000_000).toFixed(1)}M`, l: "Batalhas" },
                         { v: "168", l: "Cartas" },
-                        { v: "<50ms", l: "Latencia" },
+                        { v: "<50ms", l: "Latência" },
                       ].map(({ v, l }) => (
-                        <div key={l} style={{ background: "var(--lp-alt)", borderRadius: 8, padding: "8px 10px", textAlign: "center" }}>
-                          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--lp-ink)", letterSpacing: "-.02em", fontFamily: "var(--lp-mono)" }}>{v}</div>
-                          <div style={{ fontSize: 9, color: "var(--lp-muted)", marginTop: 2 }}>{l}</div>
+                        <div key={l} style={{ background: "rgba(255,255,255,0.04)", borderRadius: 8, padding: "8px 10px", textAlign: "center", border: "1px solid rgba(255,255,255,0.06)" }}>
+                          <div style={{ fontSize: 13, fontWeight: 800, color: "rgba(255,255,255,0.9)", letterSpacing: "-.02em", fontFamily: "var(--lp-mono)" }}>{v}</div>
+                          <div style={{ fontSize: 9, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>{l}</div>
                         </div>
                       ))}
                     </div>
 
-                    {/* Top cards mini table */}
-                    <div style={{ fontSize: 9, fontWeight: 700, color: "var(--lp-muted)", textTransform: "uppercase", letterSpacing: ".1em", marginBottom: 8, fontFamily: "var(--lp-mono)" }}>
+                    <div style={{ fontSize: 9, fontWeight: 700, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", letterSpacing: ".1em", marginBottom: 8, fontFamily: "var(--lp-mono)" }}>
                       Top cartas · win rate
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                       {topCards.slice(0, 5).map((c, i) => (
-                        <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", borderRadius: 6, background: i === 0 ? "var(--lp-blue-lt)" : "transparent" }}>
-                          <span style={{ fontSize: 9, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", width: 10 }}>{i + 1}</span>
+                        <div key={c.card_id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", borderRadius: 6, background: i === 0 ? "rgba(124,58,237,0.2)" : "transparent" }}>
+                          <span style={{ fontSize: 9, color: "rgba(255,255,255,0.25)", fontFamily: "var(--lp-mono)", width: 10 }}>{i + 1}</span>
                           <img src={c.icon_url} width={16} height={16} />
-                          <span style={{ fontSize: 10, fontWeight: 600, color: "var(--lp-ink)", flex: 1 }}>{c.card_name}</span>
-                          <span style={{ fontSize: 10, fontWeight: 700, color: "#059669", fontFamily: "var(--lp-mono)" }}>
+                          <span style={{ fontSize: 10, fontWeight: 600, color: "rgba(255,255,255,0.85)", flex: 1 }}>{c.card_name}</span>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: "#10b981", fontFamily: "var(--lp-mono)" }}>
                             {(c.win_rate * 100).toFixed(1)}%
                           </span>
                           <div style={{ width: 16, height: 16, borderRadius: 4, background: ELIXIR_COLOR[c.elixir] ?? "#7c3aed", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 800, color: "#fff", fontFamily: "var(--lp-mono)" }}>
@@ -525,24 +628,48 @@ export function LandingPage() {
                 </div>
 
                 {/* Floating badge */}
-                <div style={{
-                  position: "absolute", bottom: -12, right: -12,
-                  background: "#fff", border: "1px solid var(--lp-border)",
-                  borderRadius: 12, padding: "8px 14px",
-                  boxShadow: "0 8px 24px rgba(0,0,0,.08)",
-                  display: "flex", alignItems: "center", gap: 8,
-                }}>
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#059669", animation: "pulse-g 2s ease-in-out infinite" }} />
-                  <span style={{ fontSize: 11, fontWeight: 600, color: "var(--lp-ink)" }}>Dados em tempo real</span>
-                </div>
+                <motion.div
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                  style={{
+                    position: "absolute", bottom: -18, right: -18,
+                    background: "rgba(255,255,255,0.09)",
+                    backdropFilter: "blur(14px)",
+                    WebkitBackdropFilter: "blur(14px)",
+                    border: "1px solid rgba(255,255,255,0.14)",
+                    borderRadius: 14, padding: "10px 16px",
+                    boxShadow: "0 8px 32px rgba(0,0,0,0.35)",
+                    display: "flex", alignItems: "center", gap: 8,
+                  }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#10b981", animation: "pulse-g 2s ease-in-out infinite" }} />
+                  <span style={{ fontSize: 11, fontWeight: 600, color: "rgba(255,255,255,0.9)" }}>Dados em tempo real</span>
+                </motion.div>
+
+                {/* Stats badge top-left */}
+                <motion.div
+                  animate={{ y: [0, 5, 0] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+                  style={{
+                    position: "absolute", top: -14, left: -14,
+                    background: "rgba(124,58,237,0.15)",
+                    backdropFilter: "blur(14px)",
+                    WebkitBackdropFilter: "blur(14px)",
+                    border: "1px solid rgba(124,58,237,0.3)",
+                    borderRadius: 12, padding: "8px 14px",
+                    boxShadow: "0 4px 20px rgba(124,58,237,0.25)",
+                    display: "flex", alignItems: "center", gap: 6,
+                  }}>
+                  <BarChart2 size={12} style={{ color: "#a78bfa" }} />
+                  <span style={{ fontSize: 11, fontWeight: 600, color: "#c4b5fd" }}>Wilson CI · 168 cartas</span>
+                </motion.div>
               </motion.div>
             </div>
           </div>
         </section>
 
-        {/* ── MARQUEE ──────────────────────────────────────────────── */}
+        {/* ── MARQUEE (dark bridge) ──────────────────────────────── */}
         {row1.length > 0 && (
-          <section style={{ background: "var(--lp-alt)", padding: "18px 0", borderTop: "1px solid var(--lp-border)", borderBottom: "1px solid var(--lp-border)" }}>
+          <section style={{ background: "#0a0f1a", padding: "18px 0", borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
               <MarqueeStrip cards={row1} />
               <MarqueeStrip cards={row2.length > 0 ? row2 : row1} reverse />
@@ -550,8 +677,8 @@ export function LandingPage() {
           </section>
         )}
 
-        {/* ── STATS BAND ───────────────────────────────────────────── */}
-        <section style={{ background: "#0F172A" }}>
+        {/* ── STATS BAND ─────────────────────────────────────────── */}
+        <section style={{ background: "#0f172a" }}>
           <div className="lp-stats-row" style={{ maxWidth: 1100, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4,1fr)" }}>
             {[
               { label: "BATALHAS ANALISADAS", value: <NumberTicker to={total / 1_000_000} suffix="M" decimals={2} /> },
@@ -560,13 +687,19 @@ export function LandingPage() {
               { label: "CUSTO DE INFRA",      value: <span>~R$25</span> },
             ].map(({ label, value }, i) => (
               <div key={label} style={{
-                padding: "52px 24px", textAlign: "center",
-                borderRight: i < 3 ? "1px solid rgba(255,255,255,.07)" : "none",
+                padding: "56px 24px", textAlign: "center",
+                borderRight: i < 3 ? "1px solid rgba(255,255,255,0.06)" : "none",
               }}>
-                <p style={{ fontSize: "clamp(2rem,3.5vw,3rem)", fontWeight: 800, margin: 0, color: "#fff", fontFamily: "var(--lp-mono)", letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums" }}>
+                <p style={{
+                  fontSize: "clamp(2rem,3.5vw,3rem)", fontWeight: 800, margin: 0,
+                  background: "linear-gradient(135deg, #f8fafc, #c4b5fd)",
+                  WebkitBackgroundClip: "text", backgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  fontFamily: "var(--lp-mono)", letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums",
+                }}>
                   {value}
                 </p>
-                <p style={{ fontSize: 9, color: "rgba(255,255,255,.3)", marginTop: 10, letterSpacing: ".16em", textTransform: "uppercase", fontFamily: "var(--lp-mono)" }}>
+                <p style={{ fontSize: 9, color: "rgba(255,255,255,0.25)", marginTop: 12, letterSpacing: ".16em", textTransform: "uppercase", fontFamily: "var(--lp-mono)" }}>
                   {label}
                 </p>
               </div>
@@ -574,14 +707,20 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── COMO FUNCIONA ─────────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-bg)", padding: "96px 32px" }}>
+        {/* ── COMO FUNCIONA ──────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-bg)", padding: "100px 32px" }}>
           <div style={{ maxWidth: 1100, margin: "0 auto" }}>
             <Reveal>
-              <div style={{ textAlign: "center", marginBottom: 56 }}>
-                <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 12 }}>
+              <div style={{ textAlign: "center", marginBottom: 60 }}>
+                <span style={{
+                  display: "inline-block", fontSize: 11, fontWeight: 700, letterSpacing: ".14em",
+                  textTransform: "uppercase", fontFamily: "var(--lp-mono)",
+                  background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+                  WebkitBackgroundClip: "text", backgroundClip: "text",
+                  WebkitTextFillColor: "transparent", marginBottom: 14,
+                }}>
                   COMO FUNCIONA
-                </p>
+                </span>
                 <h2 style={{ fontSize: "clamp(1.8rem,3.2vw,2.8rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 14px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
                   De dados brutos a insights em 3 etapas
                 </h2>
@@ -594,35 +733,50 @@ export function LandingPage() {
             <div className="lp-steps-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20 }}>
               {[
                 {
-                  num: "01", icon: Database, color: "#7C3AED", bg: "#F5F3FF",
+                  num: "01", icon: Database, color: "#7c3aed", gradFrom: "#7c3aed", gradTo: "#a855f7",
                   title: "Coletamos os dados",
                   desc: "Crawler BFS percorre o grafo social de jogadores via API oficial da Supercell, coletando batalhas de todos os niveis de jogo.",
                   detail: "Supercell API · Crawler BFS · PostgreSQL",
                 },
                 {
-                  num: "02", icon: BarChart2, color: "#7C3AED", bg: "#F5F3FF",
+                  num: "02", icon: BarChart2, color: "#6d28d9", gradFrom: "#6d28d9", gradTo: "#7c3aed",
                   title: "Analisamos com estatistica",
-                  desc: "Wilson Score CI elimina vies de amostras pequenas. SQL com window functions e CTEs. Sem pandas, sem gambiarra em producao.",
+                  desc: "Wilson Score CI elimina vies de amostras pequenas. SQL com window functions e CTEs. Sem pandas em producao.",
                   detail: "Wilson CI · SQL puro · Cache 2h",
                 },
                 {
-                  num: "03", icon: Zap, color: "#059669", bg: "#ECFDF5",
+                  num: "03", icon: Zap, color: "#059669", gradFrom: "#059669", gradTo: "#10b981",
                   title: "Voce visualiza ao vivo",
-                  desc: "React SPA com TanStack Query busca dados pre-computados da FastAPI. Latencia abaixo de 50ms. Atualiza automaticamente a cada 2 horas.",
+                  desc: "React SPA com TanStack Query busca dados pre-computados da FastAPI. Latencia abaixo de 50ms. Atualiza automaticamente.",
                   detail: "FastAPI · React · TanStack Query",
                 },
-              ].map(({ num, icon: Icon, color, bg, title, desc, detail }) => (
+              ].map(({ num, icon: Icon, color, gradFrom, gradTo, title, desc, detail }) => (
                 <Reveal key={num} delay={+num * .04}>
-                  <div style={{ background: "var(--lp-white)", border: "1px solid var(--lp-border)", borderRadius: 14, padding: "28px 28px 24px", height: "100%", boxSizing: "border-box" }}>
+                  <div style={{
+                    background: "var(--lp-white)", border: "1px solid var(--lp-border)",
+                    borderRadius: 16, padding: "28px 28px 24px", height: "100%", boxSizing: "border-box",
+                    transition: "box-shadow .25s, transform .25s, border-color .25s",
+                  }}
+                    onMouseEnter={e => { e.currentTarget.style.boxShadow = `0 12px 40px rgba(0,0,0,.07)`; e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.borderColor = `${color}33`; }}
+                    onMouseLeave={e => { e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = "var(--lp-border)"; }}>
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20 }}>
-                      <div style={{ width: 44, height: 44, borderRadius: 12, background: bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <Icon size={20} style={{ color }} strokeWidth={1.8} />
+                      <div style={{
+                        width: 46, height: 46, borderRadius: 13,
+                        background: `linear-gradient(135deg, ${gradFrom}22, ${gradTo}11)`,
+                        border: `1px solid ${gradFrom}22`,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                      }}>
+                        <Icon size={21} style={{ color }} strokeWidth={1.8} />
                       </div>
-                      <span style={{ fontSize: 32, fontWeight: 800, color: "var(--lp-border)", fontFamily: "var(--lp-mono)", letterSpacing: "-.04em", lineHeight: 1 }}>{num}</span>
+                      <span style={{ fontSize: 36, fontWeight: 800, color: "var(--lp-border)", fontFamily: "var(--lp-mono)", letterSpacing: "-.04em", lineHeight: 1 }}>{num}</span>
                     </div>
                     <h3 style={{ fontSize: 16, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 10px", letterSpacing: "-.02em" }}>{title}</h3>
                     <p style={{ fontSize: 13, color: "var(--lp-muted)", lineHeight: 1.72, margin: "0 0 16px" }}>{desc}</p>
-                    <span style={{ fontSize: 10, fontFamily: "var(--lp-mono)", color, background: bg, padding: "3px 9px", borderRadius: 99, letterSpacing: ".06em" }}>
+                    <span style={{
+                      fontSize: 10, fontFamily: "var(--lp-mono)", color,
+                      background: `${color}12`, padding: "4px 10px", borderRadius: 99,
+                      letterSpacing: ".06em", border: `1px solid ${color}20`,
+                    }}>
                       {detail}
                     </span>
                   </div>
@@ -632,14 +786,20 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── GALERIA DE PAGINAS ────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-alt)", padding: "96px 32px" }}>
+        {/* ── GALERIA DE PAGINAS ─────────────────────────────────── */}
+        <section style={{ background: "var(--lp-alt)", padding: "100px 32px" }}>
           <div style={{ maxWidth: 1100, margin: "0 auto" }}>
             <Reveal>
-              <div style={{ textAlign: "center", marginBottom: 48 }}>
-                <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 12 }}>
+              <div style={{ textAlign: "center", marginBottom: 52 }}>
+                <span style={{
+                  display: "inline-block", fontSize: 11, fontWeight: 700, letterSpacing: ".14em",
+                  textTransform: "uppercase", fontFamily: "var(--lp-mono)",
+                  background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+                  WebkitBackgroundClip: "text", backgroundClip: "text",
+                  WebkitTextFillColor: "transparent", marginBottom: 14,
+                }}>
                   PAGINAS DISPONIVEIS
-                </p>
+                </span>
                 <h2 style={{ fontSize: "clamp(1.8rem,3.2vw,2.8rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 14px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
                   14 paginas de analise
                 </h2>
@@ -653,21 +813,17 @@ export function LandingPage() {
               {PAGES.map(({ title, label, desc, accentColor, lightBg, route, mockup }, i) => (
                 <Reveal key={title} delay={i * .06}>
                   <div className="lp-page-card" onClick={() => nav(route)}>
-                    {/* Visual header */}
-                    <div style={{ background: lightBg, borderBottom: "1px solid var(--lp-border)", minHeight: 130, display: "flex", flexDirection: "column" }}>
-                      {/* Chromebar */}
-                      <div style={{ padding: "8px 12px", borderBottom: `1px solid ${accentColor}22`, display: "flex", alignItems: "center", gap: 5 }}>
+                    <div style={{ background: lightBg, borderBottom: `1px solid ${accentColor}20`, minHeight: 130, display: "flex", flexDirection: "column" }}>
+                      <div style={{ padding: "8px 12px", borderBottom: `1px solid ${accentColor}18`, display: "flex", alignItems: "center", gap: 5 }}>
                         {["#FF5F57","#FFBD2E","#28CA42"].map(c => (
-                          <div key={c} style={{ width: 7, height: 7, borderRadius: "50%", background: c }} />
+                          <div key={c} style={{ width: 7, height: 7, borderRadius: "50%", background: c, opacity: 0.8 }} />
                         ))}
                         <span style={{ fontSize: 8, color: accentColor, fontFamily: "var(--lp-mono)", fontWeight: 700, marginLeft: 4, letterSpacing: ".06em" }}>
                           {label.toUpperCase()}
                         </span>
                       </div>
-                      {/* Mockup content */}
                       <div style={{ flex: 1 }}>{mockup}</div>
                     </div>
-                    {/* Card body */}
                     <div style={{ padding: "16px 18px 18px" }}>
                       <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 6px", letterSpacing: "-.02em" }}>{title}</h3>
                       <p style={{ fontSize: 12, color: "var(--lp-muted)", lineHeight: 1.65, margin: "0 0 14px" }}>{desc}</p>
@@ -682,32 +838,47 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── CTA BANNER ───────────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-blue)", padding: "48px 32px", textAlign: "center" }}>
+        {/* ── CTA BANNER ─────────────────────────────────────────── */}
+        <section style={{
+          background: "linear-gradient(135deg, #4c1d95, #7c3aed, #6d28d9)",
+          padding: "56px 32px", textAlign: "center",
+          position: "relative", overflow: "hidden",
+        }}>
+          <div style={{
+            position: "absolute", inset: 0, pointerEvents: "none",
+            backgroundImage: "radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }} />
           <Reveal>
-            <h2 style={{ fontSize: "clamp(1.4rem,2.5vw,2rem)", fontWeight: 800, color: "#fff", margin: "0 0 10px", letterSpacing: "-.03em" }}>
+            <h2 style={{ fontSize: "clamp(1.4rem,2.5vw,2rem)", fontWeight: 800, color: "#fff", margin: "0 0 10px", letterSpacing: "-.03em", position: "relative" }}>
               Os dados estao atualizados agora.
             </h2>
-            <p style={{ fontSize: 15, color: "rgba(255,255,255,.7)", margin: "0 0 24px" }}>
+            <p style={{ fontSize: 15, color: "rgba(255,255,255,0.65)", margin: "0 0 28px", position: "relative" }}>
               {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas reais processadas.` : "3.26M+ batalhas reais processadas."} Explore sem cadastro.
             </p>
             <button onClick={() => nav("/dashboard")}
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "13px 28px", borderRadius: 8, background: "#fff", color: "var(--lp-blue)", fontSize: 15, fontWeight: 700, border: "none", cursor: "pointer", transition: "opacity .15s" }}
-              onMouseEnter={e => (e.currentTarget.style.opacity = ".88")}
-              onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
+              style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 8, padding: "14px 30px", borderRadius: 10, background: "#fff", color: "#6d28d9", fontSize: 15, fontWeight: 700, border: "none", cursor: "pointer", transition: "all .2s", boxShadow: "0 4px 20px rgba(0,0,0,0.2)" }}
+              onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 8px 30px rgba(0,0,0,0.25)"; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "0 4px 20px rgba(0,0,0,0.2)"; }}>
               Explorar agora <ArrowRight size={16} />
             </button>
           </Reveal>
         </section>
 
-        {/* ── CARTAS SHOWCASE ──────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-bg)", padding: "96px 32px" }}>
+        {/* ── CARTAS SHOWCASE ────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-bg)", padding: "100px 32px" }}>
           <div style={{ maxWidth: 1200, margin: "0 auto" }}>
             <Reveal>
-              <div style={{ textAlign: "center", marginBottom: 36 }}>
-                <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 12 }}>
+              <div style={{ textAlign: "center", marginBottom: 40 }}>
+                <span style={{
+                  display: "inline-block", fontSize: 11, fontWeight: 700, letterSpacing: ".14em",
+                  textTransform: "uppercase", fontFamily: "var(--lp-mono)",
+                  background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+                  WebkitBackgroundClip: "text", backgroundClip: "text",
+                  WebkitTextFillColor: "transparent", marginBottom: 14,
+                }}>
                   CATALOGO DE CARTAS
-                </p>
+                </span>
                 <h2 style={{ fontSize: "clamp(1.8rem,3.2vw,2.8rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 14px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
                   168 cartas. Cada uma analisada.
                 </h2>
@@ -717,62 +888,42 @@ export function LandingPage() {
               </div>
             </Reveal>
 
-            {/* Filter tabs */}
             <Reveal delay={.05}>
-              <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 32 }}>
+              <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 36 }}>
                 {(["Todos", "S", "A", "B", "C", "D"] as const).map(f => {
-                  const tierMeta: Record<string, { color: string; label: string }> = {
-                    Todos: { color: "var(--lp-blue)", label: "Todos" },
-                    S: { color: "#7C3AED", label: "S Tier" },
-                    A: { color: "#059669", label: "A Tier" },
-                    B: { color: "#2563EB", label: "B Tier" },
-                    C: { color: "#D97706", label: "C Tier" },
-                    D: { color: "#DC2626", label: "D Tier" },
+                  const meta: Record<string, string> = {
+                    Todos: "Todos", S: "S Tier", A: "A Tier", B: "B Tier", C: "C Tier", D: "D Tier",
                   };
                   return (
                     <button
                       key={f}
                       onClick={() => setTierFilter(f)}
                       className={`lp-filter-tab${tierFilter === f ? " active" : ""}`}>
-                      {tierMeta[f].label}
+                      {meta[f]}
                     </button>
                   );
                 })}
               </div>
             </Reveal>
 
-            {/* Cards grid */}
             <div className="lp-cards-grid" style={{ display: "grid", gridTemplateColumns: "repeat(8,1fr)", gap: 8 }}>
               {filteredCards.map((card, i) => {
                 const { tier, color, bg } = getTier(card.win_rate);
                 return (
                   <Reveal key={card.card_id} delay={Math.min(i * .015, .3)}>
                     <div className="lp-card-item">
-                      {/* Tier + access badges */}
                       <div style={{ display: "flex", justifyContent: "space-between", width: "100%", marginBottom: 2 }}>
-                        <span className="lp-pill" style={{ background: bg, color, fontSize: 9 }}>
-                          {tier}
-                        </span>
-                        <span className="lp-pill" style={{ background: "#ECFDF5", color: "#059669", fontSize: 9 }}>
-                          Gratis
-                        </span>
+                        <span className="lp-pill" style={{ background: bg, color, fontSize: 9 }}>{tier}</span>
+                        <span className="lp-pill" style={{ background: "rgba(16,185,129,0.12)", color: "#059669", fontSize: 9 }}>Gratis</span>
                       </div>
-
-                      {/* Card image */}
                       <img src={card.icon_url} alt={card.card_name} width={42} height={42}
                         style={{ filter: "drop-shadow(0 3px 8px rgba(0,0,0,.18))", flexShrink: 0 }} />
-
-                      {/* Win rate */}
-                      <span style={{ fontSize: 13, fontWeight: 800, color: "#059669", fontFamily: "var(--lp-mono)", fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em" }}>
+                      <span style={{ fontSize: 13, fontWeight: 800, color, fontFamily: "var(--lp-mono)", fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em" }}>
                         {(card.win_rate * 100).toFixed(1)}%
                       </span>
-
-                      {/* Name */}
                       <span style={{ fontSize: 9, fontWeight: 600, color: "var(--lp-muted)", textAlign: "center", lineHeight: 1.3, wordBreak: "break-word" }}>
                         {card.card_name}
                       </span>
-
-                      {/* Elixir */}
                       <div style={{
                         width: 18, height: 18, borderRadius: 4,
                         background: ELIXIR_COLOR[card.elixir] ?? "#7c3aed",
@@ -788,11 +939,11 @@ export function LandingPage() {
             </div>
 
             {allCards && (
-              <div style={{ textAlign: "center", marginTop: 32 }}>
-                <p style={{ fontSize: 12, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", marginBottom: 16 }}>
-                  Exibindo {filteredCards.length} de {allCards.length} cartas carregadas · <a href="#" onClick={e => { e.preventDefault(); nav("/dashboard"); }} style={{ color: "var(--lp-blue)", textDecoration: "none" }}>ver analise completa</a>
+              <div style={{ textAlign: "center", marginTop: 36 }}>
+                <p style={{ fontSize: 12, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", marginBottom: 18 }}>
+                  Exibindo {filteredCards.length} de {allCards.length} cartas · <a href="#" onClick={e => { e.preventDefault(); nav("/dashboard"); }} style={{ color: "var(--lp-purple)", textDecoration: "none" }}>ver analise completa</a>
                 </p>
-                <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary">
+                <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-gradient">
                   Ver todas as 168 cartas <ArrowRight size={15} />
                 </button>
               </div>
@@ -800,33 +951,52 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── PARA QUEM E ──────────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-alt)", padding: "96px 32px" }}>
-          <div style={{ maxWidth: 900, margin: "0 auto" }}>
+        {/* ── PARA QUEM E ────────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-alt)", padding: "100px 32px" }}>
+          <div style={{ maxWidth: 960, margin: "0 auto" }}>
             <Reveal>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "start" }}>
+              <div className="lp-who-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "start" }}>
                 <div>
-                  <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 14 }}>
+                  <span style={{
+                    display: "inline-block", fontSize: 11, fontWeight: 700, letterSpacing: ".14em",
+                    textTransform: "uppercase", fontFamily: "var(--lp-mono)",
+                    background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+                    WebkitBackgroundClip: "text", backgroundClip: "text",
+                    WebkitTextFillColor: "transparent", marginBottom: 16,
+                  }}>
                     PARA QUEM E
-                  </p>
-                  <h2 style={{ fontSize: "clamp(1.6rem,2.8vw,2.4rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 16px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
+                  </span>
+                  <h2 style={{ fontSize: "clamp(1.6rem,2.8vw,2.4rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 16px", color: "var(--lp-ink)", lineHeight: 1.12 }}>
                     Se voce joga Clash Royale e quer entender o meta com dados reais, isso e pra voce.
                   </h2>
-                  <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-primary" style={{ marginTop: 8 }}>
+                  <button onClick={() => nav("/dashboard")} className="lp-btn lp-btn-gradient" style={{ marginTop: 8 }}>
                     Comecar agora <ArrowRight size={15} />
                   </button>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {[
-                    { icon: "🏆", title: "Jogadores competitivos", desc: "Que querem saber qual deck tem maior win rate antes de jogar." },
-                    { icon: "📊", title: "Analistas e criadores", desc: "Que precisam de dados para embasar tier lists e guias." },
-                    { icon: "🔬", title: "Entusiastas de Data Science", desc: "Que querem ver como um pipeline completo funciona na pratica." },
-                    { icon: "👨‍💻", title: "Recrutadores tech", desc: "Que avaliam portfolio full-stack com API, banco de dados e frontend." },
-                    { icon: "🎮", title: "Curiosos sobre o meta", desc: "Que querem saber qual carta domina a arena hoje." },
-                  ].map(({ icon, title, desc }) => (
-                    <div key={title} style={{ display: "flex", gap: 14, padding: "16px 18px", background: "var(--lp-white)", borderRadius: 10, border: "1px solid var(--lp-border)" }}>
-                      <span style={{ fontSize: 20, flexShrink: 0, lineHeight: 1 }}>{icon}</span>
+                    { icon: TrendingUp, color: "#7c3aed", title: "Jogadores competitivos", desc: "Que querem saber qual deck tem maior win rate antes de jogar." },
+                    { icon: BarChart2, color: "#0891b2", title: "Analistas e criadores", desc: "Que precisam de dados para embasar tier lists e guias." },
+                    { icon: Database, color: "#059669", title: "Entusiastas de Data Science", desc: "Que querem ver como um pipeline completo funciona na pratica." },
+                    { icon: Zap, color: "#d97706", title: "Recrutadores tech", desc: "Que avaliam portfolio full-stack com API, banco de dados e frontend." },
+                    { icon: Swords, color: "#dc2626", title: "Curiosos sobre o meta", desc: "Que querem saber qual carta domina a arena hoje." },
+                  ].map(({ icon: Icon, color, title, desc }) => (
+                    <div key={title} style={{
+                      display: "flex", gap: 14, padding: "14px 16px",
+                      background: "var(--lp-white)", borderRadius: 12,
+                      border: "1px solid var(--lp-border)",
+                      transition: "box-shadow .2s, border-color .2s, transform .2s",
+                    }}
+                      onMouseEnter={e => { e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,.06)"; e.currentTarget.style.borderColor = `${color}30`; e.currentTarget.style.transform = "translateX(3px)"; }}
+                      onMouseLeave={e => { e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.borderColor = "var(--lp-border)"; e.currentTarget.style.transform = "none"; }}>
+                      <div style={{
+                        width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+                        background: `${color}12`, border: `1px solid ${color}20`,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                      }}>
+                        <Icon size={15} style={{ color }} strokeWidth={1.8} />
+                      </div>
                       <div>
                         <p style={{ fontSize: 13, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 3px" }}>{title}</p>
                         <p style={{ fontSize: 12, color: "var(--lp-muted)", margin: 0, lineHeight: 1.6 }}>{desc}</p>
@@ -839,33 +1009,45 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── TECH HIGHLIGHTS ──────────────────────────────────────── */}
-        <section style={{ background: "var(--lp-bg)", padding: "80px 32px" }}>
+        {/* ── TECH HIGHLIGHTS ────────────────────────────────────── */}
+        <section style={{ background: "var(--lp-bg)", padding: "84px 32px" }}>
           <div style={{ maxWidth: 1100, margin: "0 auto" }}>
             <Reveal>
-              <p style={{ fontSize: 12, fontWeight: 700, color: "var(--lp-blue)", letterSpacing: ".12em", textTransform: "uppercase", fontFamily: "var(--lp-mono)", marginBottom: 14, textAlign: "center" }}>
-                ENGENHARIA
-              </p>
-              <h2 style={{ fontSize: "clamp(1.6rem,2.8vw,2.4rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 8px", color: "var(--lp-ink)", lineHeight: 1.1, textAlign: "center" }}>
-                Construido de ponta a ponta
-              </h2>
-              <p style={{ fontSize: 15, color: "var(--lp-muted)", textAlign: "center", margin: "0 0 48px" }}>Backend, frontend, pipeline e infra. Por uma pessoa.</p>
+              <div style={{ textAlign: "center", marginBottom: 52 }}>
+                <span style={{
+                  display: "inline-block", fontSize: 11, fontWeight: 700, letterSpacing: ".14em",
+                  textTransform: "uppercase", fontFamily: "var(--lp-mono)",
+                  background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+                  WebkitBackgroundClip: "text", backgroundClip: "text",
+                  WebkitTextFillColor: "transparent", marginBottom: 14,
+                }}>
+                  ENGENHARIA
+                </span>
+                <h2 style={{ fontSize: "clamp(1.6rem,2.8vw,2.4rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 8px", color: "var(--lp-ink)", lineHeight: 1.1 }}>
+                  Construido de ponta a ponta
+                </h2>
+                <p style={{ fontSize: 15, color: "var(--lp-muted)" }}>Backend, frontend, pipeline e infra. Por uma pessoa.</p>
+              </div>
             </Reveal>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12 }}>
+            <div className="lp-tech-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14 }}>
               {[
-                { icon: BarChart2,        c: "#7C3AED", bg: "#F5F3FF", t: "Wilson CI",         d: "Ranking robusto que corrige vies estatistico de amostras pequenas e grandes." },
-                { icon: Database,         c: "#6D28D9", bg: "#EDE9FE", t: "SQL puro",           d: "Window functions, CTEs e particionamento. Sem pandas em producao." },
-                { icon: Zap,              c: "#D97706", bg: "#FFFBEB", t: "Cache 2h",           d: "Queries pre-computadas no startup. Latencia abaixo de 50ms." },
-                { icon: CircleDollarSign, c: "#059669", bg: "#ECFDF5", t: "~R$25/mes",         d: "Railway Pro + Vercel Free. Infra completa dentro dos limites do plano." },
-              ].map(({ icon: Icon, c, bg, t, d }) => (
-                <Reveal key={t} delay={.05}>
-                  <div style={{ background: "var(--lp-white)", border: "1px solid var(--lp-border)", borderRadius: 12, padding: "20px", height: "100%", boxSizing: "border-box" }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 10, background: bg, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-                      <Icon size={17} style={{ color: c }} strokeWidth={1.8} />
+                { icon: BarChart2,        color: "#7c3aed", t: "Wilson CI",    d: "Ranking robusto que corrige vies estatistico de amostras pequenas e grandes." },
+                { icon: Database,         color: "#6d28d9", t: "SQL puro",     d: "Window functions, CTEs e particionamento. Sem pandas em producao." },
+                { icon: Zap,              color: "#d97706", t: "Cache 2h",     d: "Queries pre-computadas no startup. Latencia abaixo de 50ms." },
+                { icon: CircleDollarSign, color: "#059669", t: "~R$25/mes",   d: "Railway Pro + Vercel Free. Infra completa dentro dos limites do plano." },
+              ].map(({ icon: Icon, color, t, d }, i) => (
+                <Reveal key={t} delay={i * .05}>
+                  <div className="lp-tech-card">
+                    <div style={{
+                      width: 42, height: 42, borderRadius: 12,
+                      background: `${color}12`, border: `1px solid ${color}20`,
+                      display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16,
+                    }}>
+                      <Icon size={18} style={{ color }} strokeWidth={1.8} />
                     </div>
-                    <p style={{ fontSize: 14, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 6px" }}>{t}</p>
-                    <p style={{ fontSize: 12, color: "var(--lp-muted)", margin: 0, lineHeight: 1.65 }}>{d}</p>
+                    <p style={{ fontSize: 14, fontWeight: 700, color: "var(--lp-ink)", margin: "0 0 7px" }}>{t}</p>
+                    <p style={{ fontSize: 12, color: "var(--lp-muted)", margin: 0, lineHeight: 1.68 }}>{d}</p>
                   </div>
                 </Reveal>
               ))}
@@ -873,48 +1055,60 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── AUTHOR + CTA ─────────────────────────────────────────── */}
-        <section style={{ background: "#0F172A", padding: "96px 32px" }}>
-          <div style={{ maxWidth: 580, margin: "0 auto", textAlign: "center" }}>
+        {/* ── AUTHOR + FINAL CTA ──────────────────────────────────── */}
+        <section style={{ background: "#060b16", padding: "100px 32px", position: "relative", overflow: "hidden" }}>
+          <div style={{
+            position: "absolute", top: "20%", left: "50%", transform: "translateX(-50%)",
+            width: 700, height: 400, borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(124,58,237,0.12) 0%, transparent 70%)",
+            filter: "blur(40px)", pointerEvents: "none",
+          }} />
+          <div style={{ maxWidth: 580, margin: "0 auto", textAlign: "center", position: "relative" }}>
             <Reveal>
-              <div style={{ width: 64, height: 64, borderRadius: 18, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 800, color: "#fff", margin: "0 auto 24px", letterSpacing: "-.02em" }}>
+              <div style={{
+                width: 68, height: 68, borderRadius: 20,
+                background: "linear-gradient(135deg, #7c3aed, #6d28d9)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 22, fontWeight: 800, color: "#fff",
+                margin: "0 auto 24px",
+                boxShadow: "0 8px 32px rgba(124,58,237,0.5)",
+              }}>
                 GJ
               </div>
 
-              <h2 style={{ fontSize: "clamp(1.6rem,2.6vw,2.2rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 12px", color: "#fff" }}>
+              <h2 style={{ fontSize: "clamp(1.6rem,2.6vw,2.2rem)", fontWeight: 800, letterSpacing: "-.04em", margin: "0 0 12px", color: "#f8fafc" }}>
                 Gleidison Jr
               </h2>
-              <p style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(255,255,255,.5)", margin: "0 auto 32px", maxWidth: 420 }}>
+              <p style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(248,250,252,0.45)", margin: "0 auto 32px", maxWidth: 420 }}>
                 Desenvolvedor apaixonado por Data Science e engenharia de software.
                 Royale Analytics foi construido do zero para demonstrar pipeline de dados, APIs RESTful e visualizacao.
               </p>
 
-              <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginBottom: 52 }}>
+              <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginBottom: 56 }}>
                 {[
-                  { href: "https://www.linkedin.com/in/gleidisonjr/", bg: "#0A66C2", icon: <IconLinkedin size={14} />, label: "LinkedIn" },
-                  { href: "https://github.com/Gleidisonjr", bg: "rgba(255,255,255,.1)", icon: <IconGithub size={14} />, label: "GitHub" },
-                  { href: "https://github.com/Gleidisonjr/royale-analytics", bg: "rgba(255,255,255,.1)", icon: <ExternalLink size={13} />, label: "Codigo-fonte" },
-                ].map(({ href, bg, icon, label }) => (
+                  { href: "https://www.linkedin.com/in/gleidisonjr/", bg: "#0A66C2", shadow: "rgba(10,102,194,0.4)", icon: <IconLinkedin size={14} />, label: "LinkedIn" },
+                  { href: "https://github.com/Gleidisonjr", bg: "rgba(255,255,255,0.08)", shadow: "transparent", icon: <IconGithub size={14} />, label: "GitHub" },
+                  { href: "https://github.com/Gleidisonjr/royale-analytics", bg: "rgba(255,255,255,0.08)", shadow: "transparent", icon: <ExternalLink size={13} />, label: "Codigo-fonte" },
+                ].map(({ href, bg, shadow, icon, label }) => (
                   <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-                    style={{ display: "flex", alignItems: "center", gap: 7, padding: "9px 18px", borderRadius: 8, background: bg, color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none", border: "1px solid rgba(255,255,255,.1)", transition: "opacity .15s" }}
-                    onMouseEnter={e => (e.currentTarget.style.opacity = ".7")}
-                    onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
+                    style={{ display: "flex", alignItems: "center", gap: 7, padding: "10px 18px", borderRadius: 10, background: bg, color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none", border: "1px solid rgba(255,255,255,0.1)", transition: "all .2s", boxShadow: shadow !== "transparent" ? `0 2px 12px ${shadow}` : "none" }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.opacity = ".85"; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.opacity = "1"; }}>
                     {icon} {label}
                   </a>
                 ))}
               </div>
 
-              <div style={{ paddingTop: 44, borderTop: "1px solid rgba(255,255,255,.08)" }}>
-                <h3 style={{ fontSize: "clamp(1.3rem,2vw,1.8rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 8px", color: "#fff" }}>
+              <div style={{ paddingTop: 48, borderTop: "1px solid rgba(255,255,255,0.07)" }}>
+                <h3 style={{ fontSize: "clamp(1.3rem,2vw,1.8rem)", fontWeight: 800, letterSpacing: "-.03em", margin: "0 0 10px", color: "#f8fafc" }}>
                   Pronto para explorar os dados?
                 </h3>
-                <p style={{ fontSize: 10, color: "rgba(255,255,255,.3)", margin: "0 0 28px", fontFamily: "var(--lp-mono)", letterSpacing: ".14em", textTransform: "uppercase" }}>
+                <p style={{ fontSize: 10, color: "rgba(255,255,255,0.25)", margin: "0 0 28px", fontFamily: "var(--lp-mono)", letterSpacing: ".14em", textTransform: "uppercase" }}>
                   {summary ? `${(summary.total_battles / 1_000_000).toFixed(2)}M batalhas reais` : "3.26M+ batalhas reais"} · Sem conta · Sem cadastro
                 </p>
                 <button onClick={() => nav("/dashboard")}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "14px 32px", borderRadius: 8, background: "#fff", color: "#0F172A", fontSize: 16, fontWeight: 700, border: "none", cursor: "pointer", transition: "opacity .15s" }}
-                  onMouseEnter={e => (e.currentTarget.style.opacity = ".88")}
-                  onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
+                  className="lp-btn lp-btn-gradient"
+                  style={{ fontSize: 16, padding: "15px 34px" }}>
                   Abrir o Dashboard <ArrowRight size={17} />
                 </button>
               </div>
@@ -922,17 +1116,21 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* ── FOOTER ───────────────────────────────────────────────── */}
-        <footer style={{ background: "var(--lp-alt)", padding: "20px 32px", borderTop: "1px solid var(--lp-border)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <div style={{ width: 22, height: 22, borderRadius: 6, background: "var(--lp-blue)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {/* ── FOOTER ──────────────────────────────────────────────── */}
+        <footer style={{
+          background: "var(--lp-alt)", padding: "22px 32px",
+          borderTop: "1px solid var(--lp-border)",
+          display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10,
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 24, height: 24, borderRadius: 7, background: "linear-gradient(135deg,#7c3aed,#6d28d9)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Swords size={10} color="#fff" strokeWidth={2.5} />
             </div>
             <span style={{ fontSize: 11, color: "var(--lp-muted)", fontFamily: "var(--lp-mono)", letterSpacing: ".06em" }}>
               Royale Analytics · Not affiliated with Supercell · © 2026
             </span>
           </div>
-          <div style={{ display: "flex", gap: 20 }}>
+          <div style={{ display: "flex", gap: 22 }}>
             {[
               { href: "https://github.com/Gleidisonjr/royale-analytics", label: "Codigo-fonte" },
               { href: "https://api-production-c53d.up.railway.app/docs", label: "API Docs" },

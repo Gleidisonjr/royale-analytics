@@ -80,7 +80,7 @@ export default function App() {
         {/* Top Bar */}
         <header
           className="sticky top-0 z-50 flex items-center h-14 px-4 gap-4"
-          style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}
+          style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
         >
           {/* Mobile hamburger */}
           <button
@@ -124,13 +124,15 @@ export default function App() {
           {summary && (
             <div
               className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
-              style={{ background: "var(--surface-2)", color: "var(--text-2)", border: "1px solid var(--border)" }}
+              style={{ background: "var(--surface-2)", color: "var(--text-2)", border: "1px solid var(--border)", transition: "border-color .2s" }}
+              onMouseEnter={e => (e.currentTarget.style.borderColor = "rgba(124,58,237,0.3)")}
+              onMouseLeave={e => (e.currentTarget.style.borderColor = "var(--border)")}
             >
-              <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: "var(--green)" }} />
-              {battleCount} batalhas
+              <span className="w-1.5 h-1.5 rounded-full inline-block animate-pulse" style={{ background: "var(--green)" }} />
+              <span style={{ fontVariantNumeric: "tabular-nums" }}>{battleCount} batalhas</span>
               {summary.period_end && (
                 <>
-                  <span style={{ opacity: 0.4 }}>{"·"}</span>
+                  <span style={{ opacity: 0.35 }}>{"·"}</span>
                   <span>
                     {new Date(summary.period_end).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
                   </span>
@@ -198,21 +200,22 @@ export default function App() {
                       ${collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"}
                     `}
                     style={active ? {
-                      background: "var(--purple-light)",
+                      background: "linear-gradient(135deg, var(--purple-light), rgba(124,58,237,0.06))",
                       color: "var(--purple)",
                       borderLeft: collapsed ? "none" : "2px solid var(--purple)",
                       paddingLeft: collapsed ? undefined : "10px",
+                      boxShadow: "inset 0 1px 0 rgba(124,58,237,0.08)",
                     } : {
                       color: "var(--text-2)",
                     }}
-                    onMouseEnter={e => { if (!active) e.currentTarget.style.background = "var(--surface-2)"; }}
-                    onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}
+                    onMouseEnter={e => { if (!active) { e.currentTarget.style.background = "var(--surface-2)"; e.currentTarget.style.color = "var(--text-1)"; } }}
+                    onMouseLeave={e => { if (!active) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-2)"; } }}
                   >
-                    <Icon size={17} strokeWidth={active ? 2.5 : 2} style={{ flexShrink: 0 }} />
+                    <Icon size={17} strokeWidth={active ? 2.5 : 2} style={{ flexShrink: 0, color: active ? "var(--purple)" : "inherit" }} />
                     {!collapsed && (
                       <div className="text-left min-w-0">
-                        <p className="text-[13px] font-medium leading-tight truncate">{label}</p>
-                        <p className="text-[11px] leading-tight mt-0.5 truncate" style={{ color: active ? "var(--purple)" : "var(--text-3)", opacity: 0.85 }}>
+                        <p className="text-[13px] font-semibold leading-tight truncate">{label}</p>
+                        <p className="text-[11px] leading-tight mt-0.5 truncate" style={{ color: active ? "var(--purple)" : "var(--text-3)", opacity: active ? 0.75 : 0.85 }}>
                           {description}
                         </p>
                       </div>
