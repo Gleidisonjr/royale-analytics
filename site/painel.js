@@ -133,7 +133,8 @@ function ficha() {
 
 /* ---------- matriz de confrontos ---------- */
 function corDivergente(t) {
-  const k = Math.max(-1, Math.min(1, (t - .5) / .12)), a = [38, 49, 77], b = k >= 0 ? [58, 124, 255] : [240, 72, 72], f = Math.abs(k);
+  const css = getComputedStyle(document.documentElement), cor = n => css.getPropertyValue(n).split(',').map(Number);
+  const k = Math.max(-1, Math.min(1, (t - .5) / .12)), a = cor('--mz-neutro'), b = cor(k >= 0 ? '--mz-pos' : '--mz-neg'), f = Math.abs(k);
   return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * f)).join(',')})`;
 }
 function matriz() {
