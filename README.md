@@ -1,139 +1,98 @@
 # Royale Analytics
 
-**Plataforma de Data Science aplicada ao Clash Royale** — análise de 3.26M+ batalhas reais coletadas via API oficial da Supercell.
+[![Testes](https://github.com/Gleidisonjr/royale-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/Gleidisonjr/royale-analytics/actions/workflows/ci.yml)
 
-🔗 **[royale-analytics.vercel.app](https://royale-analytics.vercel.app)** · [API Docs](https://servico-desligado.example/docs) · [LinkedIn](https://www.linkedin.com/in/gleidisonjr/) · [GitHub](https://github.com/Gleidisonjr)
+**[Abrir o painel](https://gleidisonjr.github.io/royale-analytics/)** · [Batalhas brutas](https://github.com/Gleidisonjr/royale-analytics-data) · [Consultas SQL](analises/)
 
----
+O que faz um deck vencer no Clash Royale, medido em **5,6 milhões de batalhas** de 3 milhões de jogadores,
+coletadas da API oficial entre 1º de abril e 17 de novembro de 2026.
 
-## O que é este projeto?
+[![Abertura do painel](site/painel.png)](https://gleidisonjr.github.io/royale-analytics/)
 
-Clash Royale é um jogo mobile competitivo com 100M+ jogadores. Cada partida envolve dois jogadores escolhendo um deck de 8 cartas (de 168 disponíveis) e tentando destruir a torre do adversário.
+## O que os dados mostram
 
-Royale Analytics coleta batalhas do ladder competitivo, armazena em PostgreSQL e calcula métricas de meta-game com rigor estatístico — o mesmo tipo de análise aplicado em esportes profissionais.
+- **Popular não é o mesmo que forte.** Arrows é a carta mais usada (27% dos decks) e vence 52%. Hog Rider e The Log, com menos uso, passam de 55%.
+- **Nível ajuda, mas menos do que parece.** Com um nível médio de vantagem, o deck de nível maior vence 53,8% das vezes; com dois, 57%. É preciso abrir cinco níveis para chegar a 65%. O pareamento é por troféus, então quem chega à mesma faixa com cartas mais fracas costuma jogar melhor.
+- **Deck pesado perde mais.** Decks de 3,25 de elixir vencem 52,9%. A partir de 4,25 a taxa cai abaixo de 50%, e decks de 5,75 ganham 30%.
+- **Quase todo deck é único.** São 3,1 milhões de decks distintos e 74% apareceram uma única vez. Os 100 mais usados somam 11% das partidas.
+- **Carta nova vence menos porque está em nível baixo.** Em partidas com níveis equilibrados, cartas como Phoenix e Goblin Machine sobem cinco pontos.
 
-## Funcionalidades
+## Como funciona
 
-| Módulo | Descrição |
+```mermaid
+flowchart LR
+  A[API da Supercell] -->|robô a cada 6 h<br>GitHub Actions| B[(royale-analytics-data<br>NDJSON compactado)]
+  B -->|pipeline/carga.py| C[(DuckDB)]
+  C -->|analises/*.sql| D[pipeline/exporta.py]
+  D --> E[site/dados.json]
+  E --> F[Painel no GitHub Pages]
+```
+
+| Etapa | O que faz | Onde |
+|---|---|---|
+| Coleta | Robô em Python parte dos melhores do ranking e segue de adversário em adversário (busca em largura), guardando o histórico de cada jogador. Rodou 588 vezes no GitHub Actions, sem servidor | [`coleta/`](coleta/) |
+| Armazenamento | Um arquivo NDJSON compactado a cada seis horas, em repositório público | [royale-analytics-data](https://github.com/Gleidisonjr/royale-analytics-data) |
+| Carga | DuckDB lê os 895 arquivos em menos de um minuto, remove repetições e classifica cada batalha por faixa de troféus e período | [`pipeline/carga.py`](pipeline/carga.py) |
+| Análises | Onze consultas SQL, uma por pergunta | [`analises/`](analises/) |
+| Painel | HTML, CSS e JavaScript sem framework; gráficos em SVG | [`site/`](site/) |
+
+### As consultas
+
+| Arquivo | Pergunta |
 |---|---|
-| **Card Meta** | Win rate e popularidade por faixa de troféus, com Wilson CI |
-| **Matchup Matrix** | Confrontos diretos carta vs carta calculados sobre milhões de batalhas |
-| **Tier List** | Classificação S/A/B/C/D por win rate estatístico |
-| **Card Counters** | Melhores counters para cada carta do meta |
-| **Top Decks** | Decks mais vitoriosos por faixa de troféus |
-| **Card Trending** | Risers e fallers — cartas que subiram/caíram no meta hoje |
-| **Perfil de Jogador** | Deck atual, histórico, coleção e arquétipo de jogo (#TAG) |
-| **Deck Recommender** | Sugestão de deck otimizada para o nível de carta do jogador |
-| **Análises / Hipóteses** | 15+ hipóteses: elixir, arquétipos, vantagem de nível, diversidade do meta |
-| **Live Meta** | Snapshots ao vivo do meta competitivo |
-| **Card Levels** | Impacto do nível da carta no win rate |
-| **Compare** | Comparação de dois jogadores lado a lado |
+| [`03_cartas.sql`](analises/03_cartas.sql) | Quanto cada carta é usada e quanto vence, por faixa e período, e só em partidas com níveis equilibrados |
+| [`04_semanas.sql`](analises/04_semanas.sql) | Como o uso e a vitória mudam semana a semana |
+| [`05_confrontos.sql`](analises/05_confrontos.sql) | Carta contra carta: quem ganha de quem |
+| [`06_pares.sql`](analises/06_pares.sql) | Quais cartas vencem mais quando jogam juntas |
+| [`07_niveis.sql`](analises/07_niveis.sql) | Quanto pesa a vantagem de nível |
+| [`08_elixir.sql`](analises/08_elixir.sql) | Custo de elixir e taxa de vitória |
+| [`09_decks.sql`](analises/09_decks.sql) | Os decks mais fortes, ordenados pelo limite inferior do intervalo de Wilson |
 
-## Stack técnica
-
-```
-Backend:    Python 3.12 · FastAPI · SQLAlchemy · APScheduler · psycopg2
-Database:   PostgreSQL (Railway) · 3.26M+ batalhas indexadas
-Frontend:   React 18 · TypeScript · Vite · TanStack Query · Recharts · shadcn/ui
-Infra:      Railway (API + DB) · Vercel (Frontend) · ~$5/mês total
-Dados:      Supercell API oficial · Crawler BFS próprio
-```
-
-## Arquitetura
-
-```
-Supercell API
-     │
-     ▼
-Crawler BFS (Python)          ← coleta partidas de jogadores via busca em largura
-     │
-     ▼
-PostgreSQL (Railway)          ← 3.26M+ batalhas, indexadas por tempo e troféus
-     │
-     ▼
-FastAPI + SQLAlchemy          ← 30+ endpoints REST, analytics via SQL puro
-     │
-     ▼
-React + TanStack Query        ← SPA com cache inteligente, dark/light mode
-     │
-     ▼
-Vercel CDN                    ← deploy automático via GitHub
-```
-
-### Decisões técnicas relevantes
-
-- **Analytics via SQL puro** — sem carregar dados em pandas em produção; queries otimizadas com window functions e CTEs
-- **Wilson Confidence Interval** — ranking de cartas com CI ao invés de win rate bruto (mais robusto para amostras pequenas)
-- **Cache em memória no startup** — FastAPI pré-computa e cacheia os resultados das queries mais pesadas; refresh a cada 2h
-- **BFS Crawler** — explora o grafo social de jogadores via lista de adversários de cada batalha; maximiza cobertura sem repetição
-- **Custo ~$5/mês** — Railway Hobby (API + PostgreSQL) + Vercel free tier; sem overhead de infraestrutura desnecessária
-
-## Rodando localmente
-
-### Pré-requisitos
-- Python 3.11+
-- Node.js 18+
-- Docker (para PostgreSQL local)
-
-### Backend
+## Rodar na sua máquina
 
 ```bash
-# Sobe o banco de dados local
-docker compose -f docker-compose.local.yml up -d
-
-# Instala dependências
-cd backend
 pip install -r requirements.txt
+python -m pytest -q tests                       # 10 testes sobre uma amostra real, em 1 segundo
 
-# Roda a API
-uvicorn app.main:app --reload --port 8002
+git clone --depth 1 https://github.com/Gleidisonjr/royale-analytics-data ../royale-analytics-data
+python pipeline/carga.py                        # 5,6 milhões de batalhas no DuckDB, cerca de 40 segundos
+python pipeline/exporta.py                      # refaz site/dados.json
+python -m http.server -d site                   # painel em http://localhost:8000
 ```
 
-### Frontend
+## Como eu sei que os números estão certos
 
-```bash
-cd frontend
+- **Contagem independente.** Os testes refazem uso, vitórias, confrontos e parcerias em Python puro, sem DuckDB, e comparam com o que as consultas devolvem.
+- **Identidades que têm de fechar.** Cada batalha tem um vencedor e um perdedor, então as vitórias somam exatamente metade dos usos; os usos somam 16 por batalha.
+- **Repetições.** A mesma batalha aparece no histórico dos dois jogadores. A amostra de teste tem repetições de propósito, e a carga tem de removê-las.
+- **Do zero.** O fluxo [Refazer do zero](.github/workflows/refazer.yml) baixa todas as batalhas, roda tudo e falha se o resultado diferir do arquivo publicado.
 
-# Instala dependências
-npm install
+## Limites
 
-# Cria o arquivo de ambiente
-echo "VITE_API_URL=http://localhost:8002/api" > .env.local
+- **A amostra não é aleatória.** O robô começa pelo topo do ranking, então metade das batalhas é de 14 mil troféus ou mais. As taxas valem para essa população, não para todos os jogadores.
+- **Vitória de carta não é causa.** Uma carta vence mais quando é usada por bons jogadores, em bons decks e em nível alto. O filtro de níveis equilibrados controla só o último fator.
+- **A coleta parou em 17 de novembro de 2026**, quando a API passou a negar acesso (a chave é presa a um IP fixo). O robô continua no repositório e pode ser retomado com uma chave nova.
+- Os nomes das cartas estão em inglês, como vêm da API. Duas cartas novas (Ronin e Minion Giant) não têm custo de elixir na tabela de referência.
 
-# Roda o servidor de desenvolvimento
-npm run dev
-```
-
-Acesse: `http://localhost:5173`
-
-## Estrutura do repositório
+## Estrutura
 
 ```
-├── backend/
-│   ├── app/
-│   │   ├── main.py          # FastAPI app, CORS, lifespan, scheduler
-│   │   ├── cache.py         # Cache em memória com SQL analytics
-│   │   └── routes/          # meta, decks, player, matchup, trends, ...
-│   ├── analytics/
-│   │   └── sql_analytics.py # Queries SQL para win rate, matchup, sinergias
-│   ├── collection/          # Crawler BFS + integração Supercell API
-│   └── db/                  # SQLAlchemy models + migrations
-├── frontend/
-│   ├── src/
-│   │   ├── pages/           # 16 páginas (MetaDashboard, PlayerSearch, ...)
-│   │   ├── components/      # Charts, UI primitives, skeletons
-│   │   └── lib/api.ts       # Client axios com todos os endpoints tipados
-│   └── vite.config.ts
-└── docker-compose.local.yml
+coleta/      robô que consulta a API e arquiva as batalhas
+pipeline/    carga no DuckDB e exportação para o site
+analises/    uma consulta SQL por pergunta
+site/        painel publicado no GitHub Pages
+tests/       testes e amostra real de 3,7 mil batalhas
+legado/      versão anterior (FastAPI, PostgreSQL e React), guardada como registro
 ```
+
+A primeira versão era uma aplicação com API, banco e painel em serviços pagos. Reescrevi como análise reproduzível:
+os mesmos dados, sem servidor e sem custo, com cada número rastreável até uma consulta.
 
 ## Autor
 
-**Gleidison Jr** — desenvolvedor focado em Data Science e engenharia de software.
+**Gleidison Jr**, analista e cientista de dados. [LinkedIn](https://www.linkedin.com/in/gleidisonjr/) · [GitHub](https://github.com/Gleidisonjr)
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-gleidisonjr-0a66c2?style=flat&logo=linkedin)](https://www.linkedin.com/in/gleidisonjr/)
-[![GitHub](https://img.shields.io/badge/GitHub-Gleidisonjr-181717?style=flat&logo=github)](https://github.com/Gleidisonjr)
+Código sob licença MIT. Fontes do painel: Bricolage Grotesque e Geist Mono, sob a [SIL OFL](site/fontes/LICENCA.txt).
 
----
-
-*Not affiliated with Supercell. Clash Royale is a trademark of Supercell Oy.*
+*Este material não é oficial e não é endossado pela Supercell. Para mais informações, consulte a
+[Política de Conteúdo de Fãs da Supercell](https://www.supercell.com/fan-content-policy).*

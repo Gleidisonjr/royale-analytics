@@ -1,57 +1,11 @@
-# Secrets
-.env
-.env.local
-*.pem
-
-# Python
 __pycache__/
 *.py[cod]
 .venv/
-venv/
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
-*.egg-info/
-dist/
-build/
-
-# Notebooks
-.ipynb_checkpoints/
-
-# Node
+*.duckdb
+*.duckdb.wal
+.env
+.env.local
 node_modules/
-frontend/dist/
-frontend/.vite/
-
-# Dados brutos (volume alto — ver data/raw/README.md para reproduzir)
-data/raw/*.ndjson
-data/raw/visited_tags.txt
-data/raw/crawler.log
-
-# DB local
-*.db
-*.sqlite
-
-# OS / IDE
+legado/frontend/dist/
 .DS_Store
-Thumbs.db
-.idea/
-.vscode/
-*.swp
-
-# Claude Code local settings
-.claude/
-.agents/
-skills-lock.json
-
-# Logs
-*.log
-
-# Dumps de banco de dados
-*.dump
-*.sql
-backup_railway_*.dump
-
-# Arquivos de erro locais
-*.err
-
