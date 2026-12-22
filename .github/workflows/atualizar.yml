@@ -1,0 +1,63 @@
+name: Atualizar o painel
+
+# Todo dia: baixa todas as batalhas, refaz as tabelas do zero, confere com os testes,
+# grava o arquivo do site e publica.
+on:
+  schedule:
+    - cron: "43 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Gleidisonjr/royale-analytics-data
+          path: dados-brutos
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tabela de cartas
+        env:
+          ROYALE_API_TOKEN: ${{ secrets.ROYALE_API_TOKEN }}
+        run: python coleta/atualiza_cartas.py
+      - run: python pipeline/carga.py --dados dados-brutos/data/battles
+      - run: python pipeline/exporta.py
+      - run: python -m pytest -q tests
+      - name: Gravar no repositório
+        run: |
+          rm -rf dados-brutos
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/dados.json pipeline/cartas_referencia.json
+          git diff --cached --quiet || git commit -m "Atualiza o painel com as batalhas de $(date -u +%d/%m/%Y)"
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publicar:
+    needs: atualizar
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deploy
+        uses: actions/deploy-pages@v4

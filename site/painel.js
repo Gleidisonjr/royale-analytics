@@ -8,7 +8,7 @@ const mi = v => fmt(v / 1e6) + ' mi';
 const IMAGENS = 'https://api-assets.clashroyale.com/cards/300/';
 const NOME_FAIXA = {'Até 10k': 'Até 10 mil', '10-12k': '10 a 12 mil', '12-13k': '12 a 13 mil', '13-14k': '13 a 14 mil', '14k+': '14 mil ou mais', 'Ranqueada': 'Modo ranqueado'};
 const MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-const nomePeriodo = p => p.endsWith('/05') ? 'Abril e maio' : MESES[+p.slice(5, 7)];
+const nomePeriodo = p => (p.endsWith('/05') ? 'Abril e maio' : MESES[+p.slice(5, 7)]) + ' de ' + p.slice(0, 4);
 const RARIDADE = {common: 'Comum', rare: 'Rara', epic: 'Épica', legendary: 'Lendária', champion: 'Campeã'};
 const TIERS = [['S', .55], ['A', .525], ['B', .5], ['C', .475], ['D', 0]];
 

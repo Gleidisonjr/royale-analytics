@@ -1,13 +1,14 @@
 name: Coleta
 
-# A coleta agendada foi desligada em dezembro de 2026: desde 17/11 a API responde 403 (acesso negado) e o robô volta vazio.
-# Para retomar, renove ROYALE_API_TOKEN (a chave é presa a um IP fixo) nos segredos do repositório e rode por aqui.
+# Roda a cada seis horas. A chave da API é presa a um IP, então as chamadas passam pelo proxy de IP fixo da RoyaleAPI.
 on:
+  schedule:
+    - cron: "17 0,6,12,18 * * *"
   workflow_dispatch:
     inputs:
       players_per_run:
         description: "Jogadores por execução"
-        default: "400"
+        default: "1500"
         required: false
 
 concurrency:
@@ -35,7 +36,7 @@ jobs:
           ROYALE_API_TOKEN:    ${{ secrets.ROYALE_API_TOKEN }}
           GH_PAT:              ${{ secrets.GH_PAT }}
           GITHUB_ARCHIVE_REPO: "Gleidisonjr/royale-analytics-data"
-          PLAYERS_PER_RUN:     ${{ inputs.players_per_run || '400' }}
+          PLAYERS_PER_RUN:     ${{ inputs.players_per_run || '1500' }}
           MAX_CONCURRENT:      "20"
           MAX_VISITED:         "300000"
           CRAWLER_PROXY_URL:   ${{ secrets.CRAWLER_PROXY_URL }}

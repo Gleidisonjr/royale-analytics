@@ -4,8 +4,8 @@
 
 **[Abrir o painel](https://gleidisonjr.github.io/royale-analytics/)** · [Batalhas brutas](https://github.com/Gleidisonjr/royale-analytics-data) · [Consultas SQL](analises/)
 
-O que faz um deck vencer no Clash Royale, medido em **5,6 milhões de batalhas** de 3 milhões de jogadores,
-coletadas da API oficial entre 1º de abril e 17 de novembro de 2026.
+O que faz um deck vencer no Clash Royale, medido em **mais de 5,6 milhões de batalhas** de 3 milhões de jogadores,
+coletadas da API oficial desde abril de 2026. A coleta roda a cada seis horas e o painel se atualiza sozinho todo dia.
 
 [![Abertura do painel](site/painel.png)](https://gleidisonjr.github.io/royale-analytics/)
 
@@ -30,7 +30,7 @@ flowchart LR
 
 | Etapa | O que faz | Onde |
 |---|---|---|
-| Coleta | Robô em Python parte dos melhores do ranking e segue de adversário em adversário (busca em largura), guardando o histórico de cada jogador. Rodou 588 vezes no GitHub Actions, sem servidor | [`coleta/`](coleta/) |
+| Coleta | Robô em Python parte dos melhores do ranking e segue de adversário em adversário (busca em largura), guardando o histórico de cada jogador. Roda a cada seis horas no GitHub Actions, sem servidor | [`coleta/`](coleta/) |
 | Armazenamento | Um arquivo NDJSON compactado a cada seis horas, em repositório público | [royale-analytics-data](https://github.com/Gleidisonjr/royale-analytics-data) |
 | Carga | DuckDB lê os 895 arquivos em menos de um minuto, remove repetições e classifica cada batalha por faixa de troféus e período | [`pipeline/carga.py`](pipeline/carga.py) |
 | Análises | Onze consultas SQL, uma por pergunta | [`analises/`](analises/) |
@@ -65,13 +65,13 @@ python -m http.server -d site                   # painel em http://localhost:800
 - **Contagem independente.** Os testes refazem uso, vitórias, confrontos e parcerias em Python puro, sem DuckDB, e comparam com o que as consultas devolvem.
 - **Identidades que têm de fechar.** Cada batalha tem um vencedor e um perdedor, então as vitórias somam exatamente metade dos usos; os usos somam 16 por batalha.
 - **Repetições.** A mesma batalha aparece no histórico dos dois jogadores. A amostra de teste tem repetições de propósito, e a carga tem de removê-las.
-- **Do zero.** O fluxo [Refazer do zero](.github/workflows/refazer.yml) baixa todas as batalhas, roda tudo e falha se o resultado diferir do arquivo publicado.
+- **Do zero, todo dia.** O fluxo [Atualizar o painel](.github/workflows/atualizar.yml) baixa todas as batalhas, refaz as tabelas, roda os testes e só então grava o arquivo do site.
 
 ## Limites
 
 - **A amostra não é aleatória.** O robô começa pelo topo do ranking, então metade das batalhas é de 14 mil troféus ou mais. As taxas valem para essa população, não para todos os jogadores.
 - **Vitória de carta não é causa.** Uma carta vence mais quando é usada por bons jogadores, em bons decks e em nível alto. O filtro de níveis equilibrados controla só o último fator.
-- **A coleta parou em 17 de novembro de 2026**, quando a API passou a negar acesso (a chave é presa a um IP fixo). O robô já está ajustado para o proxy de IP fixo da RoyaleAPI e volta a rodar com uma chave nova.
+- **Há um buraco na coleta entre 17 de novembro e 22 de dezembro de 2026**, quando a API negou acesso (a chave é presa a um IP fixo). Desde então o robô usa o proxy de IP fixo da RoyaleAPI e roda a cada seis horas.
 - Os nomes das cartas estão em inglês, como vêm da API. Duas cartas novas (Ronin e Minion Giant) não têm custo de elixir na tabela de referência.
 
 ## Estrutura
