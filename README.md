@@ -34,7 +34,7 @@ flowchart LR
 | Armazenamento | Um arquivo NDJSON compactado a cada seis horas, em repositório público | [royale-analytics-data](https://github.com/Gleidisonjr/royale-analytics-data) |
 | Carga | DuckDB lê os 895 arquivos em menos de um minuto, remove repetições e classifica cada batalha por faixa de troféus e período | [`pipeline/carga.py`](pipeline/carga.py) |
 | Análises | Onze consultas SQL, uma por pergunta | [`analises/`](analises/) |
-| Painel | HTML, CSS e JavaScript sem framework; gráficos em SVG | [`site/`](site/) |
+| Painel | HTML, CSS e JavaScript sem framework; gráficos em SVG. Dispersão de uso e vitória, tier list calculada, ficha de cada carta, matriz de confrontos e os decks mais fortes | [`site/`](site/) |
 
 ### As consultas
 
@@ -71,7 +71,7 @@ python -m http.server -d site                   # painel em http://localhost:800
 
 - **A amostra não é aleatória.** O robô começa pelo topo do ranking, então metade das batalhas é de 14 mil troféus ou mais. As taxas valem para essa população, não para todos os jogadores.
 - **Vitória de carta não é causa.** Uma carta vence mais quando é usada por bons jogadores, em bons decks e em nível alto. O filtro de níveis equilibrados controla só o último fator.
-- **A coleta parou em 17 de novembro de 2026**, quando a API passou a negar acesso (a chave é presa a um IP fixo). O robô continua no repositório e pode ser retomado com uma chave nova.
+- **A coleta parou em 17 de novembro de 2026**, quando a API passou a negar acesso (a chave é presa a um IP fixo). O robô já está ajustado para o proxy de IP fixo da RoyaleAPI e volta a rodar com uma chave nova.
 - Os nomes das cartas estão em inglês, como vêm da API. Duas cartas novas (Ronin e Minion Giant) não têm custo de elixir na tabela de referência.
 
 ## Estrutura
@@ -92,7 +92,7 @@ os mesmos dados, sem servidor e sem custo, com cada número rastreável até uma
 
 **Gleidison Jr**, analista e cientista de dados. [LinkedIn](https://www.linkedin.com/in/gleidisonjr/) · [GitHub](https://github.com/Gleidisonjr)
 
-Código sob licença MIT. Fontes do painel: Bricolage Grotesque e Geist Mono, sob a [SIL OFL](site/fontes/LICENCA.txt).
+Código sob licença MIT. Fonte do painel: Archivo, sob a [SIL OFL](site/fontes/LICENCA.txt). As imagens das cartas são os ícones oficiais, servidos pela Supercell; o painel só aponta para eles.
 
 *Este material não é oficial e não é endossado pela Supercell. Para mais informações, consulte a
 [Política de Conteúdo de Fãs da Supercell](https://www.supercell.com/fan-content-policy).*

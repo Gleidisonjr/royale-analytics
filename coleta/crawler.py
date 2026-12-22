@@ -45,7 +45,9 @@ log = logging.getLogger(__name__)
 ROYALE_TOKEN    = os.environ["ROYALE_API_TOKEN"]
 GH_TOKEN        = os.environ["GH_PAT"]
 GH_REPO         = os.getenv("GITHUB_ARCHIVE_REPO", "Gleidisonjr/royale-analytics-data")
-ROYALE_BASE     = "https://api.clashroyale.com/v1"
+# A chave da API é presa a um IP. O proxy da RoyaleAPI tem IP fixo (45.79.218.79) e repassa as chamadas,
+# o que permite rodar no GitHub Actions. Para chamar a API direto, defina ROYALE_BASE_URL.
+ROYALE_BASE     = os.getenv("ROYALE_BASE_URL", "https://proxy.royaleapi.dev/v1").rstrip("/")
 GH_API          = "https://api.github.com"
 
 PLAYERS_PER_RUN = int(os.getenv("PLAYERS_PER_RUN", "400"))
