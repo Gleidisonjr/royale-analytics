@@ -1,9 +1,8 @@
-name: Crawler
+name: Coleta
 
+# A coleta agendada foi desligada em dezembro de 2026: desde 17/11 a API responde 403 (acesso negado) e o robô volta vazio.
+# Para retomar, renove ROYALE_API_TOKEN (a chave é presa a um IP fixo) nos segredos do repositório e rode por aqui.
 on:
-  schedule:
-    # Roda a cada 6 horas: 00h, 06h, 12h, 18h UTC
-    - cron: "0 0,6,12,18 * * *"
   workflow_dispatch:
     inputs:
       players_per_run:
@@ -26,10 +25,10 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: requirements-crawler.txt
+          cache-dependency-path: coleta/requirements.txt
 
       - name: Instalar dependências
-        run: pip install -r requirements-crawler.txt
+        run: pip install -r coleta/requirements.txt
 
       - name: Executar crawler
         env:
@@ -41,4 +40,4 @@ jobs:
           MAX_VISITED:         "300000"
           CRAWLER_PROXY_URL:   ${{ secrets.CRAWLER_PROXY_URL }}
           CRAWLER_PROXY_KEY:   ${{ secrets.CRAWLER_PROXY_KEY }}
-        run: python scripts/github_crawler.py
+        run: python coleta/crawler.py
