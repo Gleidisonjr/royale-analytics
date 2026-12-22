@@ -130,3 +130,15 @@ def test_arquivo_publicado():
     assert sum(l[4] for l in d["uso"]) == 8 * d["resumo"]["batalhas"]
     assert len(d["confrontos"]) == n * n and all(d["confrontos"][i * n + i] == 0 for i in range(n))
     assert sum(v for _, _, v in d["coroas"]) == d["resumo"]["batalhas"]
+
+
+def test_tabela_de_cartas_converte_o_formato_da_api():
+    sys.path.insert(0, str(RAIZ / "coleta"))
+    import atualiza_cartas
+
+    resposta = {"items": [{"id": 26000000, "name": "Knight", "elixirCost": 3, "rarity": "common", "maxLevel": 16,
+                           "iconUrls": {"medium": "https://exemplo/knight.png"}},
+                          {"id": 26000999, "name": "Sem custo", "rarity": "rare"}]}
+    cartas = atualiza_cartas.converter(resposta)
+    assert cartas["26000000"] == {"name": "Knight", "elixirCost": 3, "rarity": "common", "maxLevel": 16, "iconUrl": "https://exemplo/knight.png"}
+    assert cartas["26000999"]["elixirCost"] is None and cartas["26000999"]["iconUrl"] is None
