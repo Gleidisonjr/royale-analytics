@@ -75,7 +75,12 @@ def montar(banco: Path) -> dict:
         },
         "faixas": faixas,
         "periodos": periodos,
-        "cartas": [{"n": nome, "e": referencia.get(nome, {}).get("elixirCost"), "r": referencia.get(nome, {}).get("rarity")} for nome in nomes],
+        # "i" é o nome do arquivo do ícone oficial, servido pela própria Supercell (ver IMAGENS em site/painel.js)
+        "cartas": [
+            {"n": nome, "e": referencia.get(nome, {}).get("elixirCost"), "r": referencia.get(nome, {}).get("rarity"),
+             "i": (referencia.get(nome, {}).get("iconUrl") or "").rsplit("/", 1)[-1].removesuffix(".png") or None}
+            for nome in nomes
+        ],
         "volume": [[i_f[l["faixa"]], ip[l["periodo"]], l["batalhas"]] for l in volume],
         "uso": [[i_f[l["faixa"]], ip[l["periodo"]], ic[l["carta"]], l["usos"], l["vitorias"], l["usos_eq"], l["vitorias_eq"]] for l in uso],
         "semanas": {"datas": [d.isoformat() for d in datas], "batalhas": sem_bat, "usos": sem_usos, "vitorias": sem_vit},

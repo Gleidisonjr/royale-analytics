@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Royale Analytics: 5,6 milhões de batalhas de Clash Royale</title>
 <meta name="description" content="O que faz um deck vencer no Clash Royale: uso e vitória de cada carta, confrontos, vantagem de nível, custo de elixir e os decks mais fortes, em 5,6 milhões de batalhas coletadas da API oficial.">
-<meta name="theme-color" content="#1d1038">
+<meta name="theme-color" content="#0d1424">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Royale Analytics: 5,6 milhões de batalhas de Clash Royale">
@@ -13,16 +13,17 @@
 <meta property="og:image" content="previa.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fontes/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="dados.json?v=1" as="fetch" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=1">
+<link rel="preload" href="fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://api-assets.clashroyale.com">
+<link rel="preload" href="dados.json?v=2" as="fetch" crossorigin>
+<link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
 <a class="pular" href="#meta">Pular para os dados</a>
 <header class="topo">
   <div class="wrap">
-    <a class="marca" href="./"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 3c6 8 9.500 12 9.500 17a9.500 9.500 0 0 1-19 0C6.500 15 10 11 16 3z" fill="currentColor"/></svg>Royale Analytics</a>
-    <nav class="nav" aria-label="Seções"><a href="#meta">Cartas</a><a href="#carta">Ficha</a><a href="#nivel">Nível</a><a href="#elixir">Elixir</a><a href="#decks">Decks</a><a href="#metodo">Método</a></nav>
+    <a class="marca" href="./"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M4 24l-2-14 8 6 6-11 6 11 8-6-2 14z" fill="currentColor"/><rect x="4" y="26" width="24" height="3" rx="1.5" fill="currentColor"/></svg>Royale Analytics</a>
+    <nav class="nav" aria-label="Seções"><a href="#meta">Cartas</a><a href="#carta">Ficha</a><a href="#confrontos">Confrontos</a><a href="#nivel">Nível</a><a href="#decks">Decks</a><a href="#metodo">Método</a></nav>
     <a class="btn btn-l btn-p" href="https://github.com/Gleidisonjr/royale-analytics">Código no GitHub</a>
   </div>
 </header>
@@ -31,13 +32,14 @@
 <section class="ab" aria-labelledby="t-ab">
   <div class="wrap ab-grade">
     <div>
-      <h1 id="t-ab"><span id="h-total">5,6 milhões</span> de batalhas para responder o que faz um deck vencer.</h1>
-      <p class="ab-p">Sete meses de partidas de Clash Royale, coletadas da API oficial por um robô próprio. Aqui estão as cartas que mais vencem, quem ganha de quem, quanto pesa o nível e quais decks se sustentam.</p>
+      <h1 id="t-ab"><span id="h-total">5,6 milhões</span> de batalhas para responder o que faz um deck vencer</h1>
+      <p class="ab-p">Sete meses de partidas coletadas da API oficial por um robô próprio. As cartas que mais vencem, quem ganha de quem, quanto pesa o nível e quais decks se sustentam.</p>
       <div class="ab-cta"><a class="btn btn-a" href="#meta">Ver as cartas</a><a class="btn btn-l" href="#decks">Ver os decks</a></div>
     </div>
-    <figure class="mao-area">
-      <div class="mao" id="mao" aria-hidden="true"></div>
-      <figcaption id="mao-leg"></figcaption>
+    <figure class="vitrine">
+      <figcaption><span>O deck mais forte da base</span><b id="mao-taxa"></b></figcaption>
+      <div class="mao" id="mao"></div>
+      <p id="mao-leg"></p>
     </figure>
   </div>
   <div class="wrap"><dl class="faixa-n" id="numeros"></dl></div>
@@ -60,8 +62,13 @@
       <div class="lista-area">
         <div class="seg" id="ordem" role="group" aria-label="Ordenar a lista"><button type="button" data-o="vit" aria-pressed="true">Mais vencem</button><button type="button" data-o="uso" aria-pressed="false">Mais usadas</button><button type="button" data-o="pior" aria-pressed="false">Menos vencem</button></div>
         <ol class="lista" id="lista"></ol>
-        <p class="nota" id="nota-meta"></p>
       </div>
+    </div>
+    <p class="nota" id="nota-meta"></p>
+    <div class="tiers-bloco">
+      <h3>Tier list calculada dos dados</h3>
+      <p class="sub">A mesma seleção de troféus e período, agrupada pela taxa de vitória mínima que a amostra garante.</p>
+      <div class="tiers" id="tiers"></div>
     </div>
   </div>
 </section>
@@ -71,7 +78,7 @@
     <div class="carta-topo">
       <div>
         <h2 id="t-carta">Ficha da carta</h2>
-        <p class="sub">Como ela se saiu ao longo dos meses, contra quem ganha e perde, e com quem costuma jogar.</p>
+        <p class="sub">Como ela se saiu ao longo dos meses, contra quem ganha e perde, e com quem joga melhor.</p>
       </div>
       <label class="escolha">Carta <select id="f-carta"></select></label>
     </div>
@@ -83,8 +90,8 @@
           <figure><figcaption>Taxa de vitória por semana, na mesma faixa</figcaption><svg id="g-vit" role="img"></svg></figure>
         </div>
         <div class="tres">
-          <div><h3>Ganha mais de</h3><ul class="duelos" id="d-bom"></ul></div>
-          <div><h3>Perde mais para</h3><ul class="duelos" id="d-ruim"></ul></div>
+          <div><h3 class="bom">Ganha mais de</h3><ul class="duelos" id="d-bom"></ul></div>
+          <div><h3 class="ruim">Perde mais para</h3><ul class="duelos" id="d-ruim"></ul></div>
           <div><h3>Vence mais ao lado de</h3><ul class="duelos" id="d-par"></ul></div>
         </div>
         <p class="nota">Confrontos e parcerias com pelo menos 2 mil batalhas. A barra parte de 50%.</p>
@@ -93,7 +100,16 @@
   </div>
 </section>
 
-<section class="sec" id="nivel" aria-labelledby="t-nivel">
+<section class="sec" id="confrontos" aria-labelledby="t-conf">
+  <div class="wrap">
+    <h2 id="t-conf">Quem ganha de quem</h2>
+    <p class="sub">As 16 cartas mais usadas, uma contra a outra. Cada célula é a taxa de vitória do deck com a carta da linha quando enfrenta um deck com a carta da coluna.</p>
+    <div class="rolagem"><div class="matriz" id="matriz" role="table" aria-label="Taxa de vitória de cada carta contra as demais"></div></div>
+    <p class="nota">Azul: a carta da linha vence mais. Vermelho: perde mais. Toque em uma linha para abrir a ficha da carta.</p>
+  </div>
+</section>
+
+<section class="sec sec-b" id="nivel" aria-labelledby="t-nivel">
   <div class="wrap par">
     <div>
       <h2 id="t-nivel">Nível ajuda, mas menos do que parece</h2>
@@ -109,7 +125,7 @@
   </div>
 </section>
 
-<section class="sec sec-b" id="elixir" aria-labelledby="t-elixir">
+<section class="sec" id="elixir" aria-labelledby="t-elixir">
   <div class="wrap par">
     <div>
       <figure class="quadro"><svg id="g-elixir" role="img" aria-label="Taxa de vitória por custo médio de elixir do deck."></svg></figure>
@@ -123,7 +139,7 @@
   </div>
 </section>
 
-<section class="sec" id="decks" aria-labelledby="t-decks">
+<section class="sec sec-b" id="decks" aria-labelledby="t-decks">
   <div class="wrap">
     <h2 id="t-decks">Os decks que se sustentam</h2>
     <p class="sub" id="sub-decks"></p>
@@ -133,14 +149,14 @@
   </div>
 </section>
 
-<section class="sec sec-b" id="metodo" aria-labelledby="t-metodo">
+<section class="sec" id="metodo" aria-labelledby="t-metodo">
   <div class="wrap">
     <h2 id="t-metodo">Como foi feito</h2>
     <div class="metodo">
       <div><h3>Coleta</h3><p>Um robô em Python consultou a API oficial da Supercell a cada seis horas, pelo GitHub Actions. Ele parte dos melhores do ranking e segue de adversário em adversário, guardando o histórico de cada jogador. Foram <span id="m-jog"></span> de jogadores diferentes entre <span id="m-ini"></span> e <span id="m-fim"></span>.</p></div>
       <div><h3>Tratamento</h3><p>As batalhas ficam em arquivos compactados, em um repositório público. O DuckDB carrega tudo em menos de um minuto, remove repetições e monta as tabelas. Cada número desta página sai de uma consulta SQL versionada.</p></div>
       <div><h3>Medidas</h3><p>Taxa de uso é a parcela dos decks com a carta. Taxa de vitória é a parcela desses decks que venceu. O intervalo de Wilson dá a margem de erro e ordena os decks sem premiar amostra pequena.</p></div>
-      <div><h3>Limites</h3><p>A amostra não é aleatória: o robô começa pelo topo, então metade das batalhas é de 14 mil troféus ou mais. Cartas novas aparecem em nível baixo e vencem menos por isso; o filtro de níveis equilibrados reduz esse efeito. Os nomes das cartas estão em inglês, como vêm da API.</p></div>
+      <div><h3>Limites</h3><p>A amostra não é aleatória: o robô começa pelo topo, então metade das batalhas é de 14 mil troféus ou mais. Cartas novas aparecem em nível baixo e vencem menos por isso; o filtro de níveis equilibrados reduz esse efeito. Os nomes das cartas estão em inglês, como vêm da API, e as imagens são os ícones oficiais, servidos pela Supercell.</p></div>
     </div>
     <ul class="arquivos">
       <li><a href="https://github.com/Gleidisonjr/royale-analytics"><b>Código</b><span>Robô, carga, consultas SQL e testes</span></a></li>
@@ -159,6 +175,6 @@
     <p class="nota">Este material não é oficial e não é endossado pela Supercell. Para mais informações, consulte a Política de Conteúdo de Fãs da Supercell: www.supercell.com/fan-content-policy.</p>
   </div>
 </footer>
-<script src="painel.js?v=1"></script>
+<script src="painel.js?v=2"></script>
 </body>
 </html>
