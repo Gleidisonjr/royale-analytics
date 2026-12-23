@@ -17,7 +17,7 @@ import duckdb
 RAIZ = Path(__file__).resolve().parent.parent
 
 COLUNAS = {
-    "battle_time": "TIMESTAMP", "game_mode": "VARCHAR", "arena_name": "VARCHAR",
+    "battle_time": "VARCHAR", "game_mode": "VARCHAR", "arena_name": "VARCHAR",
     "winner_tag": "VARCHAR", "winner_starting_trophies": "INT", "winner_crowns": "INT",
     "winner_deck_names": "VARCHAR[]", "winner_elixir_avg": "DOUBLE", "winner_card_levels": "INT[]",
     "loser_tag": "VARCHAR", "loser_starting_trophies": "INT", "loser_crowns": "INT",
@@ -43,8 +43,11 @@ def carregar(dados: Path, banco: Path) -> int:
     con.execute(
         f"""
         create table batalhas as
-        with bruto as (
+        with lido as (
             select * from read_json(?, format = 'newline_delimited', columns = {COLUNAS!r})
+        ), bruto as (   -- os arquivos antigos trazem a data já tratada; os novos, no formato da API (20261222T181501.000Z)
+            select * replace (coalesce(try_strptime(battle_time, '%Y%m%dT%H%M%S.%gZ'), try_cast(battle_time as timestamp)) as battle_time)
+            from lido
         ), unicas as (   -- a mesma batalha pode aparecer no histórico dos dois jogadores
             select * from bruto
             qualify row_number() over (partition by battle_time, winner_tag, loser_tag order by winner_crowns) = 1
@@ -68,6 +71,7 @@ def carregar(dados: Path, banco: Path) -> int:
         where len(winner_deck_names) = 8 and len(loser_deck_names) = 8
           and len(winner_card_levels) = 8 and len(loser_card_levels) = 8
           and winner_tag <> loser_tag
+          and battle_time is not null
         """,
         [arquivos],
     )
