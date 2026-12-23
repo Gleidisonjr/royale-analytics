@@ -114,7 +114,7 @@ uma consulta. A versão antiga está na tag `v1-legado`.
 
 **Gleidison Jr**, analista e cientista de dados. [LinkedIn](https://www.linkedin.com/in/gleidisonjr/) · [GitHub](https://github.com/Gleidisonjr)
 
-Código sob licença MIT. Fonte do painel: Archivo, sob a [SIL OFL](site/fontes/LICENCA.txt). As imagens das cartas são os ícones oficiais, servidos pela Supercell; o painel só aponta para eles.
+Código sob licença MIT. Fontes do painel: Fraunces e Inter, sob a [SIL OFL](site/fontes/LICENCA.txt). As imagens das cartas são os ícones oficiais, servidos pela Supercell; o painel só aponta para eles.
 
 *Este material não é oficial e não é endossado pela Supercell. Para mais informações, consulte a
 [Política de Conteúdo de Fãs da Supercell](https://www.supercell.com/fan-content-policy).*

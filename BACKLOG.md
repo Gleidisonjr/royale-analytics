@@ -20,11 +20,10 @@ O que ficou para depois, em ordem de valor.
 
 ## Painel
 
-- [ ] Juntar as versões visuais 1 (editorial) e 5 (painel claro) na identidade final.
-- [ ] Abertura com os três achados principais; menu no celular.
-- [ ] Dispersão: ponto como padrão e ícone só nas cartas em destaque; primeiro toque mostra a dica.
-- [ ] Matriz de confrontos em tabela real, com a primeira coluna fixa no celular.
-- [ ] Manter o foco do teclado ao escolher uma carta.
+- [ ] Conferir o site no ar com as imagens reais das cartas (o ambiente de desenvolvimento não alcança o servidor de imagens).
+- [ ] Matriz de confrontos em tabela HTML real, com nomes acessíveis nas colunas.
+- [ ] Tabela completa das 124 cartas como alternativa à dispersão.
+- [ ] Gerar no pipeline os textos de descrição da página (título e prévia de compartilhamento) com os números do dia.
 
 ## Publicação
 
