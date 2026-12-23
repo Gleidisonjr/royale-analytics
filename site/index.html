@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://api-assets.clashroyale.com">
 <link rel="preload" href="dados.json?v=2" as="fetch" crossorigin>
 <link rel="stylesheet" href="estilo.css?v=2">
+<script>/* prévia das versões visuais: ?tema=1 a 5 */window.__tema=new URLSearchParams(location.search).get('tema');if(/^[1-5]$/.test(window.__tema))document.write('<link rel="stylesheet" href="temas/'+window.__tema+'.css?v=1">')</script>
 </head>
 <body>
 <a class="pular" href="#meta">Pular para os dados</a>
@@ -175,6 +176,7 @@
     <p class="nota">Este material não é oficial e não é endossado pela Supercell. Para mais informações, consulte a Política de Conteúdo de Fãs da Supercell: www.supercell.com/fan-content-policy.</p>
   </div>
 </footer>
+<script>(function(){var T=window.__tema;if(T===null)return;var N=['Atual','1 Editorial','2 Arena','3 Preto e dourado','4 Pergaminho','5 Painel claro'],b=document.createElement('nav');b.setAttribute('aria-label','Versões visuais');b.style.cssText='position:fixed;z-index:50;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:12px;background:#111;box-shadow:0 8px 30px rgba(0,0,0,.5);font:600 14px system-ui,sans-serif;max-width:calc(100vw - 16px);overflow-x:auto';b.innerHTML=N.map(function(n,i){var on=String(i)===(/^[1-5]$/.test(T)?T:'0');return '<a href="?tema='+i+'" style="padding:9px 12px;border-radius:8px;white-space:nowrap;text-decoration:none;color:'+(on?'#111':'#fff')+';background:'+(on?'#ffc940':'transparent')+'">'+n+'</a>'}).join('');document.body.appendChild(b)})()</script>
 <script src="painel.js?v=2"></script>
 </body>
 </html>

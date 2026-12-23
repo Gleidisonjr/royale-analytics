@@ -1,0 +1,22 @@
+@font-face{font-family:Inter;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:block}
+:root{color-scheme:light;--fundo:#f3f5f9;--fundo-2:#e9edf4;--sup:#fff;--sup-2:#f1f4f9;--linha:rgba(15,23,42,.09);--linha-2:rgba(15,23,42,.2);--txt:#0f172a;--txt-2:#64748b;--ouro:#4f46e5;--azul:#2563eb;--verm:#ef4444;--grade:rgba(15,23,42,.07);--topo:rgba(255,255,255,.92);--cel-txt:#0f172a;--mz-neutro:241,244,249;--mz-pos:96,150,255;--mz-neg:255,128,128}
+body{font-family:Inter,Archivo,sans-serif;font-size:16.5px}
+h1,h2,h3,.marca,.faixa-n dd,.fatos dd,.assina,.retrato h3,.metodo h3,.arquivos b,.tier .rotulo b,.vitrine figcaption b,.decks dl div:first-child dd{font-family:Inter,sans-serif;font-stretch:normal;letter-spacing:-.03em;font-weight:750}
+h1{font-size:clamp(32px,3.8vw,54px);line-height:1.08}h2{font-size:clamp(26px,2.8vw,38px)}
+.sec{padding:72px 0}
+.ab{background:linear-gradient(180deg,#fff,var(--fundo));padding-top:56px}
+.btn{border-radius:10px;min-height:48px;font-size:16px}.btn-a{color:#fff}.btn-a:hover{background:#3730a3;border-color:#3730a3;color:#fff}
+.vitrine,.quadro,.semanas figure,.decks li,.tier,.retrato,.arquivos a{background:#fff;border:1px solid var(--linha);border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 10px 26px -18px rgba(15,23,42,.3)}
+.faixa-n{border:0;gap:14px;margin-top:48px;padding-bottom:48px}
+.faixa-n div,.faixa-n div+div{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.faixa-n dd{font-size:clamp(28px,3vw,40px);color:var(--txt)}
+.fatos dd{color:var(--txt);font-size:clamp(28px,3vw,40px)}
+#h-total{color:var(--ouro)}
+select{background-color:#fff}
+.seg{background:#e7ebf3}.seg [aria-pressed=true]{background:#fff;color:var(--txt);box-shadow:0 1px 3px rgba(15,23,42,.2)}
+.chave input:checked::after{background:#fff}
+.meio{stroke:#94a3b8}.fim{fill:var(--ouro)}svg .valor{fill:var(--txt)}
+.dica{background:#0f172a;color:#fff}
+.arte img{filter:drop-shadow(0 4px 6px rgba(15,23,42,.25))}.arte i{border-color:#fff}
+.decks li:first-child .pos{color:var(--ouro)}
+.rodape{background:#fff}
