@@ -5,26 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Royale Analytics: 5,6 milhões de batalhas de Clash Royale</title>
 <meta name="description" content="O que faz um deck vencer no Clash Royale: uso e vitória de cada carta, confrontos, vantagem de nível, custo de elixir e os decks mais fortes, em 5,6 milhões de batalhas coletadas da API oficial.">
-<meta name="theme-color" content="#0d1424">
+<meta name="theme-color" content="#f6f7f9">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Royale Analytics: 5,6 milhões de batalhas de Clash Royale">
 <meta property="og:description" content="Cartas, confrontos, vantagem de nível e os decks mais fortes, medidos em 5,6 milhões de batalhas.">
-<meta property="og:image" content="previa.png">
+<meta property="og:url" content="https://gleidisonjr.github.io/royale-analytics/">
+<meta property="og:image" content="https://gleidisonjr.github.io/royale-analytics/previa.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://api-assets.clashroyale.com">
-<link rel="preload" href="dados.json?v=3" as="fetch" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=3">
-<script>/* prévia das versões visuais: ?tema=1 a 5 */window.__tema=new URLSearchParams(location.search).get('tema');if(/^[1-5]$/.test(window.__tema))document.write('<link rel="stylesheet" href="temas/'+window.__tema+'.css?v=1">')</script>
+<link rel="preload" href="dados.json?v=4" as="fetch" crossorigin>
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
-<a class="pular" href="#meta">Pular para os dados</a>
+<a class="pular" href="#nivel">Pular para os dados</a>
+<noscript><p class="aviso">Este painel precisa de JavaScript para montar os gráficos.</p></noscript>
+<p class="aviso" id="erro" hidden></p>
 <header class="topo">
   <div class="wrap">
     <a class="marca" href="./"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M4 24l-2-14 8 6 6-11 6 11 8-6-2 14z" fill="currentColor"/><rect x="4" y="26" width="24" height="3" rx="1.5" fill="currentColor"/></svg>Royale Analytics</a>
-    <nav class="nav" aria-label="Seções"><a href="#meta">Cartas</a><a href="#carta">Ficha</a><a href="#confrontos">Confrontos</a><a href="#nivel">Nível</a><a href="#decks">Decks</a><a href="#metodo">Método</a></nav>
+    <nav class="nav" aria-label="Seções"><a href="#nivel">Nível</a><a href="#elixir">Elixir</a><a href="#meta">Cartas</a><a href="#carta">Ficha</a><a href="#confrontos">Confrontos</a><a href="#decks">Decks</a><a href="#metodo">Método</a></nav>
     <a class="btn btn-l btn-p" href="https://github.com/Gleidisonjr/royale-analytics">Código no GitHub</a>
   </div>
 </header>
@@ -35,7 +40,7 @@
     <div>
       <h1 id="t-ab"><span id="h-total">5,6 milhões</span> de batalhas para responder o que faz um deck vencer</h1>
       <p class="ab-p">Partidas coletadas da API oficial por um robô próprio, desde abril de 2026. As cartas que mais vencem, quem ganha de quem, quanto pesa o nível e quais decks se sustentam.</p>
-      <div class="ab-cta"><a class="btn btn-a" href="#meta">Ver as cartas</a><a class="btn btn-l" href="#decks">Ver os decks</a></div>
+      <div class="ab-cta"><a class="btn btn-a" href="#meta">Ver as cartas</a><a class="btn btn-l" href="#metodo">Como foi feito</a></div>
     </div>
     <figure class="vitrine">
       <figcaption><span>O deck mais forte da base</span><b id="mao-taxa"></b></figcaption>
@@ -46,70 +51,8 @@
   <div class="wrap"><dl class="faixa-n" id="numeros"></dl></div>
 </section>
 
-<section class="sec" id="meta" aria-labelledby="t-meta">
-  <div class="wrap">
-    <h2 id="t-meta">Popular não é o mesmo que forte</h2>
-    <p class="sub">Cada ponto é uma carta. Para a direita, mais usada. Para cima, vence mais. Toque em uma carta para abrir a ficha.</p>
-    <div class="filtros">
-      <label>Troféus <select id="f-faixa"></select></label>
-      <label>Período <select id="f-periodo"></select></label>
-      <label class="chave"><input type="checkbox" id="f-eq"><span>Só partidas com níveis parecidos</span></label>
-      <label class="chave"><input type="checkbox" id="f-piso"><span>Incluir contas paradas no piso</span></label>
-    </div>
-    <p class="nota" id="nota-piso"></p>
-    <div class="meta-grade">
-      <figure class="quadro">
-        <svg id="dispersao" role="img" aria-label="Dispersão das cartas por taxa de uso e taxa de vitória. A tabela ao lado traz os mesmos dados."></svg>
-        <div class="dica" id="dica" hidden></div>
-      </figure>
-      <div class="lista-area">
-        <div class="seg" id="ordem" role="group" aria-label="Ordenar a lista"><button type="button" data-o="vit" aria-pressed="true">Mais vencem</button><button type="button" data-o="uso" aria-pressed="false">Mais usadas</button><button type="button" data-o="pior" aria-pressed="false">Menos vencem</button></div>
-        <ol class="lista" id="lista"></ol>
-      </div>
-    </div>
-    <p class="nota" id="nota-meta"></p>
-    <div class="tiers-bloco">
-      <h3>Tier list calculada dos dados</h3>
-      <p class="sub">A mesma seleção de troféus e período, agrupada pela taxa de vitória mínima que a amostra garante.</p>
-      <div class="tiers" id="tiers"></div>
-    </div>
-  </div>
-</section>
-
-<section class="sec sec-b" id="carta" aria-labelledby="t-carta">
-  <div class="wrap">
-    <div class="carta-topo">
-      <div>
-        <h2 id="t-carta">Ficha da carta</h2>
-        <p class="sub">Como ela se saiu ao longo dos meses, contra quem ganha e perde, e com quem joga melhor.</p>
-      </div>
-      <label class="escolha">Carta <select id="f-carta"></select></label>
-    </div>
-    <div class="ficha-grade">
-      <div class="ficha-lado" id="ficha"></div>
-      <div class="ficha-corpo">
-        <div class="semanas">
-          <figure><figcaption>Taxa de uso por semana, na escada a partir de 12 mil troféus</figcaption><svg id="g-uso" role="img"></svg></figure>
-          <figure><figcaption>Taxa de vitória por semana, na mesma faixa</figcaption><svg id="g-vit" role="img"></svg></figure>
-        </div>
-        <div class="tres">
-          <div><h3 class="bom">Ganha mais de</h3><ul class="duelos" id="d-bom"></ul></div>
-          <div><h3 class="ruim">Perde mais para</h3><ul class="duelos" id="d-ruim"></ul></div>
-          <div><h3>Vence mais ao lado de</h3><ul class="duelos" id="d-par"></ul></div>
-        </div>
-        <p class="nota">Confrontos e parcerias com pelo menos 2 mil batalhas. A barra parte de 50%.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="sec" id="confrontos" aria-labelledby="t-conf">
-  <div class="wrap">
-    <h2 id="t-conf">Quem ganha de quem</h2>
-    <p class="sub">As 16 cartas mais usadas, uma contra a outra. Cada célula é a taxa de vitória do deck com a carta da linha quando enfrenta um deck com a carta da coluna.</p>
-    <div class="rolagem"><div class="matriz" id="matriz" role="table" aria-label="Taxa de vitória de cada carta contra as demais"></div></div>
-    <p class="nota">Azul: a carta da linha vence mais. Vermelho: perde mais. Toque em uma linha para abrir a ficha da carta.</p>
-  </div>
+<section class="achados" aria-label="Principais achados">
+  <div class="wrap"><ol id="achados"></ol></div>
 </section>
 
 <section class="sec sec-b" id="nivel" aria-labelledby="t-nivel">
@@ -142,7 +85,73 @@
   </div>
 </section>
 
-<section class="sec sec-b" id="decks" aria-labelledby="t-decks">
+<section class="sec sec-b" id="meta" aria-labelledby="t-meta">
+  <div class="wrap">
+    <h2 id="t-meta">Popular não é o mesmo que forte</h2>
+    <p class="sub">Cada ponto é uma carta. Para a direita, mais usada. Para cima, vence mais. As mais usadas aparecem com a imagem; toque em qualquer ponto para ver a ficha.</p>
+    <div class="filtros">
+      <label>Troféus <select id="f-faixa"></select></label>
+      <label>Período <select id="f-periodo"></select></label>
+      <label class="chave"><input type="checkbox" id="f-eq"><span>Só partidas com níveis parecidos</span></label>
+      <label class="chave"><input type="checkbox" id="f-piso"><span>Incluir contas paradas no piso</span></label>
+    </div>
+    <p class="nota" id="nota-piso"></p>
+    <div class="meta-grade">
+      <figure class="quadro">
+        <svg id="dispersao" role="img" aria-label="Dispersão das cartas por taxa de uso e taxa de vitória. A tabela ao lado traz os mesmos dados."></svg>
+        <div class="dica" id="dica" hidden></div>
+      </figure>
+      <div class="lista-area">
+        <div class="seg" id="ordem" role="group" aria-label="Ordenar a lista"><button type="button" data-o="vit" aria-pressed="true">Mais vencem</button><button type="button" data-o="uso" aria-pressed="false">Mais usadas</button><button type="button" data-o="pior" aria-pressed="false">Menos vencem</button></div>
+        <ol class="lista" id="lista"></ol>
+      </div>
+    </div>
+    <p class="nota" id="nota-meta"></p>
+    <div class="tiers-bloco">
+      <h3>Tier list calculada dos dados</h3>
+      <p class="sub">A mesma seleção de troféus e período, agrupada pela taxa de vitória mínima que a amostra garante.</p>
+      <div class="tiers" id="tiers"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="carta" aria-labelledby="t-carta">
+  <div class="wrap">
+    <div class="carta-topo">
+      <div>
+        <h2 id="t-carta">Ficha da carta</h2>
+        <p class="sub">Como ela se saiu ao longo dos meses, contra quem ganha e perde, e com quem joga melhor.</p>
+      </div>
+      <label class="escolha">Carta <select id="f-carta"></select></label>
+    </div>
+    <div class="ficha-grade">
+      <div class="ficha-lado" id="ficha"></div>
+      <div class="ficha-corpo">
+        <div class="semanas">
+          <figure><figcaption>Taxa de uso por semana, na escada a partir de 12 mil troféus</figcaption><svg id="g-uso" role="img"></svg></figure>
+          <figure><figcaption>Taxa de vitória por semana, na mesma faixa</figcaption><svg id="g-vit" role="img"></svg></figure>
+        </div>
+        <div class="tres">
+          <div><h3 class="bom">Ganha mais de</h3><ul class="duelos" id="d-bom"></ul></div>
+          <div><h3 class="ruim">Perde mais para</h3><ul class="duelos" id="d-ruim"></ul></div>
+          <div><h3>Vence mais ao lado de</h3><ul class="duelos" id="d-par"></ul></div>
+        </div>
+        <p class="nota">Confrontos e parcerias com pelo menos 2 mil batalhas. A barra parte de 50%.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-b" id="confrontos" aria-labelledby="t-conf">
+  <div class="wrap">
+    <h2 id="t-conf">Quem ganha de quem</h2>
+    <p class="sub">As 16 cartas mais usadas, uma contra a outra. Cada célula é a taxa de vitória do deck com a carta da linha quando enfrenta um deck com a carta da coluna.</p>
+    <div class="rolagem"><div class="matriz" id="matriz" role="table" aria-label="Taxa de vitória de cada carta contra as demais"></div></div>
+    <p class="nota">Azul: a carta da linha vence mais. Vermelho: perde mais. Toque em uma linha para abrir a ficha da carta.</p>
+  </div>
+</section>
+
+<section class="sec" id="decks" aria-labelledby="t-decks">
   <div class="wrap">
     <h2 id="t-decks">Os decks que se sustentam</h2>
     <p class="sub" id="sub-decks"></p>
@@ -152,7 +161,7 @@
   </div>
 </section>
 
-<section class="sec" id="metodo" aria-labelledby="t-metodo">
+<section class="sec sec-b" id="metodo" aria-labelledby="t-metodo">
   <div class="wrap">
     <h2 id="t-metodo">Como foi feito</h2>
     <div class="metodo">
@@ -169,6 +178,7 @@
     </ul>
   </div>
 </section>
+
 </main>
 
 <footer class="rodape">
@@ -178,7 +188,6 @@
     <p class="nota">Este material não é oficial e não é endossado pela Supercell. Para mais informações, consulte a Política de Conteúdo de Fãs da Supercell: www.supercell.com/fan-content-policy.</p>
   </div>
 </footer>
-<script>(function(){var T=window.__tema;if(T===null)return;var N=['Atual','1 Editorial','2 Arena','3 Preto e dourado','4 Pergaminho','5 Painel claro'],b=document.createElement('nav');b.setAttribute('aria-label','Versões visuais');b.style.cssText='position:fixed;z-index:50;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:12px;background:#111;box-shadow:0 8px 30px rgba(0,0,0,.5);font:600 14px system-ui,sans-serif;max-width:calc(100vw - 16px);overflow-x:auto';b.innerHTML=N.map(function(n,i){var on=String(i)===(/^[1-5]$/.test(T)?T:'0');return '<a href="?tema='+i+'" style="padding:9px 12px;border-radius:8px;white-space:nowrap;text-decoration:none;color:'+(on?'#111':'#fff')+';background:'+(on?'#ffc940':'transparent')+'">'+n+'</a>'}).join('');document.body.appendChild(b)})()</script>
-<script src="painel.js?v=3"></script>
+<script src="painel.js?v=4"></script>
 </body>
 </html>

@@ -63,9 +63,11 @@ function meta() {
   for (const k of [.01, .05, .1, .2, .3, .4, .5, .6].filter(k => k < maxUso)) s += `<line class="grade" x1="${x(k)}" x2="${x(k)}" y1="${m.t}" y2="${H - m.b}"/><text class="eixo" x="${x(k)}" y="${H - m.b + 18}" text-anchor="middle">${Math.round(k * 100)}%</text>`;
   s += `<line class="meio" x1="${m.e}" x2="${W - m.d}" y1="${y(.5)}" y2="${y(.5)}"/>`;
   s += `<text class="titulo-eixo" x="${W - m.d}" y="${H - 8}" text-anchor="end">Taxa de uso (parcela dos decks com a carta)</text><text class="titulo-eixo" x="${m.e}" y="${m.t - 12}">Taxa de vitória</text>`;
-  const pontos = l.map(d => ({...d, px: x(d.uso), py: y(d.vit)})).sort((a, b) => (a.i === tela.carta) - (b.i === tela.carta) || a.uso - b.uso);
-  s += pontos.map(d => { const sel = d.i === tela.carta, k = sel ? 1.5 : 1, c = C[d.i];
-    return `<g class="pt${sel ? ' sel' : ''}" data-i="${d.i}">${sel ? `<circle class="aro" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${(t * .95).toFixed(1)}"/>` : ''}<circle class="base" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${c.i ? 4 : t * .42}"/>${c.i ? `<image href="${IMAGENS}${c.i}.png" x="${(d.px - t * k / 2).toFixed(1)}" y="${(d.py - th * k / 2).toFixed(1)}" width="${t * k}" height="${th * k}"/>` : `<text class="ini" x="${d.px.toFixed(1)}" y="${(d.py + 4).toFixed(1)}">${iniciais(c.n)}</text>`}</g>`; }).join('');
+  // 124 imagens empilhadas não se leem: o ponto é o padrão e a arte fica para as 15 mais usadas e a carta escolhida
+  const comArte = new Set([...l].sort((a, b) => b.uso - a.uso).slice(0, 15).map(d => d.i)); comArte.add(tela.carta);
+  const pontos = l.map(d => ({...d, px: x(d.uso), py: y(d.vit)})).sort((a, b) => (a.i === tela.carta) - (b.i === tela.carta) || comArte.has(a.i) - comArte.has(b.i) || a.uso - b.uso);
+  s += pontos.map(d => { const sel = d.i === tela.carta, k = sel ? 1.5 : 1, c = C[d.i], arteAqui = comArte.has(d.i) && c.i;
+    return `<g class="pt${sel ? ' sel' : ''}" data-i="${d.i}">${sel ? `<circle class="aro" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${(t * .95).toFixed(1)}"/>` : ''}<circle class="base" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="5.5"/>${arteAqui ? `<image href="${IMAGENS}${c.i}.png" x="${(d.px - t * k / 2).toFixed(1)}" y="${(d.py - th * k / 2).toFixed(1)}" width="${t * k}" height="${th * k}"/>` : ''}</g>`; }).join('');
   const sel = pontos.find(d => d.i === tela.carta);
   if (sel) { const acima = sel.py > m.t + t * 1.6, lado = sel.px < 90 ? 'start' : sel.px > W - 90 ? 'end' : 'middle'; s += `<text class="rot" x="${sel.px.toFixed(1)}" y="${(acima ? sel.py - t * 1.12 : sel.py + t * 1.45).toFixed(1)}" text-anchor="${lado}">${C[sel.i].n}</text>`; }
   svg.innerHTML = s;
@@ -81,8 +83,11 @@ function meta() {
     return `<div class="tier t-${nome}"><div class="rotulo"><b>${nome}</b><small>${k === TIERS.length - 1 ? 'abaixo de ' + fmt(teto * 100) + '%' : fmt(piso * 100) + '% ou mais'}</small></div><div class="cartas">${cartas.map(d => `<button type="button" data-i="${d.i}" aria-label="${C[d.i].n}, ${pct(d.vit)} de vitória">${arte(d.i)}</button>`).join('') || '<span class="vazio">Nenhuma carta</span>'}</div></div>`; }).join('');
 }
 function escolhe(i, rolar) {
+  // a lista e a tier list são refeitas; o foco do teclado volta para o mesmo botão
+  const foco = document.activeElement, dono = foco?.closest?.('#lista,#tiers,#matriz,#d-bom,#d-ruim,#d-par')?.id, qual = foco?.dataset?.i;
   tela.carta = i; $('f-carta').value = i; meta(); ficha();
-  if (rolar) $('carta').scrollIntoView({behavior: 'smooth', block: 'start'});
+  if (dono && !rolar) $(dono).querySelector(`button[data-i="${qual}"]`)?.focus({preventScroll: true});
+  if (rolar) { $('carta').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); $('t-carta').setAttribute('tabindex', '-1'); $('t-carta').focus({preventScroll: true}); }
 }
 
 /* ---------- ficha da carta ---------- */
@@ -115,7 +120,7 @@ function ficha() {
   for (let i = 0; i < N; i++) if (g.usos[i] >= 500) todas.push({i, lo: wilson(g.vit[i], g.usos[i])[0], uso: g.usos[i]});
   const posV = [...todas].sort((x, y) => y.lo - x.lo).findIndex(d => d.i === a) + 1, posU = [...todas].sort((x, y) => y.uso - x.uso).findIndex(d => d.i === a) + 1;
   const [lo, hi] = wilson(g.vit[a], g.usos[a]);
-  $('ficha').innerHTML = `<div class="retrato r-${c.r || 'nova'}">${arte(a)}<div><h3>${c.n}</h3><p>${c.r ? RARIDADE[c.r] + ', ' + c.e + ' de elixir' : 'Carta nova'}</p><p>${int(g.usos[a])} usos na base</p></div></div>
+  $('ficha').innerHTML = !posV ? `<div class="retrato r-${c.r || 'nova'}">${arte(a)}<div><h3>${c.n}</h3><p>Poucas partidas neste recorte para calcular as taxas.</p></div></div>` : `<div class="retrato r-${c.r || 'nova'}">${arte(a)}<div><h3>${c.n}</h3><p>${[c.r && RARIDADE[c.r], c.e != null && c.e + ' de elixir'].filter(Boolean).join(', ') || 'Carta nova'}</p><p>${int(g.usos[a])} usos na base</p></div></div>
     <dl class="fatos">
       <div><dd>${pct(g.vit[a] / g.usos[a])}</dd><dt>de vitória, ${posV}ª entre ${todas.length} cartas<small>intervalo de ${pct(lo)} a ${pct(hi)}</small></dt></div>
       <div><dd>${pct(g.usos[a] / (2 * g.batalhas))}</dd><dt>dos decks levam a carta, ${posU}ª mais usada</dt></div>
@@ -132,9 +137,10 @@ function ficha() {
 }
 
 /* ---------- matriz de confrontos ---------- */
+let CORES;
 function corDivergente(t) {
-  const css = getComputedStyle(document.documentElement), cor = n => css.getPropertyValue(n).split(',').map(Number);
-  const k = Math.max(-1, Math.min(1, (t - .5) / .12)), a = cor('--mz-neutro'), b = cor(k >= 0 ? '--mz-pos' : '--mz-neg'), f = Math.abs(k);
+  if (!CORES) { const css = getComputedStyle(document.documentElement), cor = n => css.getPropertyValue(n).split(',').map(Number); CORES = {neutro: cor('--mz-neutro'), pos: cor('--mz-pos'), neg: cor('--mz-neg')}; }
+  const k = Math.max(-1, Math.min(1, (t - .5) / .12)), a = CORES.neutro, b = k >= 0 ? CORES.pos : CORES.neg, f = Math.abs(k);
   return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * f)).join(',')})`;
 }
 function matriz() {
@@ -161,7 +167,7 @@ function barras(svg, itens, o) {
     if (passo > 30 || k % 2 === 0) s += `<text class="valor pq" x="${cx.toFixed(1)}" y="${(d.v >= o.base ? y1 - 7 : y1 + 16).toFixed(1)}" text-anchor="middle">${fmt(d.v * 100, passo > 44 ? 1 : 0)}</text>`;
     if (passo > 34 || k % 2 === 0) s += `<text class="eixo" x="${cx.toFixed(1)}" y="${H - m.b + 18}" text-anchor="middle">${d.r}</text>`;
   });
-  s += `<line class="meio" x1="${m.e}" x2="${W - m.d}" y1="${y(o.base)}" y2="${y(o.base)}"/><text class="titulo-eixo" x="${W - m.d}" y="${H - 8}" text-anchor="end">${o.eixo}</text>`;
+  s += `<line class="meio" x1="${m.e}" x2="${W - m.d}" y1="${y(o.base)}" y2="${y(o.base)}"/><text class="titulo-eixo" x="${W - m.d}" y="${H - 8}" text-anchor="end">${W < 440 && o.eixoCurto || o.eixo}</text>`;
   svg.innerHTML = s;
 }
 function porDegrau(f) {
@@ -170,7 +176,7 @@ function porDegrau(f) {
   return [...m].sort((a, b) => a[0] - b[0]).map(([g, [n, w]]) => ({g, n, v: w / n}));
 }
 function nivel() {
-  barras($('g-nivel'), porDegrau(+$('n-faixa').value).filter(d => d.n >= 500).map(d => ({...d, r: fmt(d.g, d.g % 1 ? (d.g * 4 % 2 ? 2 : 1) : 0)})).filter(d => d.g <= 3), {base: .5, unidade: 'batalhas', eixo: 'Vantagem de nível médio do deck, em níveis (a partir de)'});
+  barras($('g-nivel'), porDegrau(+$('n-faixa').value).filter(d => d.n >= 500).map(d => ({...d, r: fmt(d.g, d.g % 1 ? (d.g * 4 % 2 ? 2 : 1) : 0)})).filter(d => d.g <= 3), {base: .5, unidade: 'batalhas', eixo: 'Vantagem de nível médio do deck, em níveis (a partir de)', eixoCurto: 'Vantagem de nível (a partir de)'});
 }
 function elixir() {
   const m = new Map();
@@ -190,7 +196,7 @@ function decks() {
     return `<li><span class="pos">${k + 1}</span><div class="deck">${d.c.map(i => arte(i, true)).join('')}</div><dl><div><dd>${pct(d.v / d.n)}</dd><dt>de vitória<small>${pct(lo)} a ${pct(hi)}</small></dt></div><div><dd>${int(d.n)}</dd><dt>partidas</dt></div><div><dd>${fmt(d.e, 2)}</dd><dt>de elixir</dt></div></dl></li>`; }).join('');
 }
 
-fetch('dados.json?v=3').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(dados => {
+fetch('dados.json?v=4').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(dados => {
   D = dados; C = D.cartas; N = C.length; const R = D.resumo;
   const data = (d, ano) => new Date(d + 'T12:00').toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', ...(ano ? {year: 'numeric'} : {})});
   $('h-total').textContent = fmt(R.batalhas / 1e6) + ' milhões';
@@ -227,7 +233,8 @@ fetch('dados.json?v=3').then(r => { if (!r.ok) throw new Error(r.status); return
     const a = svg.parentElement.getBoundingClientRect(), x = Math.min(Math.max(e.clientX - a.left + 16, 4), a.width - dica.offsetWidth - 4), y = e.clientY - a.top;
     dica.style.left = x + 'px'; dica.style.top = (y > dica.offsetHeight + 24 ? y - dica.offsetHeight - 14 : y + 20) + 'px'; });
   svg.addEventListener('pointerleave', () => { dica.hidden = true; });
-  svg.addEventListener('click', e => { const p = perto(e); if (p) { dica.hidden = true; escolhe(p.i, true); } });
+  // o toque escolhe a carta e mostra a dica; a ficha, logo abaixo, já muda junto
+  svg.addEventListener('click', e => { const p = perto(e); if (p) escolhe(p.i); });
 
   $('n-faixa').addEventListener('change', nivel);
   $('d-faixa').addEventListener('change', decks);
@@ -239,8 +246,17 @@ fetch('dados.json?v=3').then(r => { if (!r.ok) throw new Error(r.status); return
 
   $('f-carta').value = tela.carta;
   meta(); ficha(); matriz(); nivel(); elixir(); decks();
+
+  const el = new Map(); for (const [, e, n, w] of D.elixir) { const t = el.get(e) || [0, 0]; t[0] += n; t[1] += w; el.set(e, t); }
+  const pesado = [...el].sort((a, b) => a[0] - b[0]).filter(([, [n]]) => n >= 20000).pop(), g2 = agrega(-1, -1), popular = [...Array(N).keys()].sort((a, b) => g2.usos[b] - g2.usos[a])[0];
+  $('achados').innerHTML = [
+    ['#nivel', pct(de(2).v, 0), 'das vezes vence o deck que tem dois níveis de vantagem. Nível pesa mais do que qualquer carta.', 'Ver a curva de nível'],
+    ['#elixir', pct(pesado[1][1] / pesado[1][0], 0), `é o quanto vencem os decks mais caros, de ${fmt(pesado[0], 2).replace(/0$/, '')} de elixir. Os leves passam de 51%.`, 'Ver o custo de elixir'],
+    ['#meta', pct(g2.vit[popular] / g2.usos[popular]), `é o quanto vence ${C[popular].n}, a carta mais usada. Popular não é o mesmo que forte.`, 'Ver todas as cartas'],
+  ].map(([h, n, t, v]) => `<li><a href="${h}"><b>${n}</b><span>${t}</span><small>${v}</small></a></li>`).join('');
   let espera, larg = innerWidth; addEventListener('resize', () => { if (innerWidth === larg) return; larg = innerWidth; clearTimeout(espera); espera = setTimeout(() => { meta(); ficha(); nivel(); elixir(); }, 160); });
 }).catch(erro => {
   console.error(erro);
-  $('mao-leg').textContent = 'Os dados não carregaram. Verifique a conexão e recarregue a página.';
+  $('erro').textContent = 'O painel não conseguiu carregar os dados. Verifique a conexão e recarregue a página.';
+  $('erro').hidden = false;
 });
