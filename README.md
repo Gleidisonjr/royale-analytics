@@ -121,7 +121,7 @@ tests/       testes e amostra real de 3,7 mil batalhas
 
 A primeira versão era uma aplicação com API em FastAPI, banco PostgreSQL e painel em React, em serviços pagos.
 Reescrevi como análise reproduzível: os mesmos dados, sem servidor e sem custo, com cada número rastreável até
-uma consulta. A versão antiga está na tag `v1-legado`.
+uma consulta.
 
 ## Autor
 

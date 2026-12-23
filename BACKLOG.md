@@ -25,5 +25,4 @@ O que ficou para depois, em ordem de valor.
 
 ## Publicação
 
-- [ ] Repositório público com histórico limpo (o atual guarda uma senha antiga no histórico e o e-mail pessoal nos commits).
 - [ ] Ativar o GitHub Pages e conferir o site com as imagens reais.
