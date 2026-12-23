@@ -53,7 +53,7 @@ flowchart LR
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q tests                       # 20 testes sobre uma amostra real, em 2 segundos
+python -m pytest -q tests                       # 16 testes sobre uma amostra real, em 2 segundos
 
 git clone --depth 1 https://github.com/Gleidisonjr/royale-analytics-data ../royale-analytics-data
 python pipeline/carga.py                        # 5,6 milhões de batalhas no DuckDB, cerca de 2 minutos
