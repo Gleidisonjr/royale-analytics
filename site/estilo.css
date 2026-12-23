@@ -17,7 +17,9 @@ button,select,input{font:inherit;color:inherit}button{background:none;border:0;p
 svg,img{display:block;max-width:100%}
 :focus-visible{outline:3px solid var(--dest);outline-offset:3px;border-radius:6px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 32px}
-.pular{position:absolute;left:-9999px}.pular:focus{left:12px;top:12px;z-index:99;background:var(--txt);color:#fff;padding:10px 14px}
+.pular{position:absolute;left:-9999px}
+/* texto só para leitor de tela: fica na árvore de acessibilidade, sem ocupar espaço na página */
+.oculto{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}.pular:focus{left:12px;top:12px;z-index:99;background:var(--txt);color:#fff;padding:10px 14px}
 .aviso{margin:0;padding:14px 32px;background:#fef2f2;color:#991b1b;border-bottom:1px solid #fecaca;font-weight:600;text-align:center}
 .aviso[hidden]{display:none}
 .sec{padding:96px 0}
@@ -82,7 +84,9 @@ h1{font-size:clamp(36px,4.5vw,66px);line-height:1.02}
 .mao .arte i{font-size:19px}
 .vitrine p{margin-top:16px;font-size:14.5px;color:var(--txt-2)}
 .faixa-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:64px;border-top:1px solid var(--linha-2);min-height:128px}
-.faixa-n div{padding:24px 24px 34px 0;display:flex;flex-direction:column}
+.faixa-n div{padding:24px 24px 34px 0}
+/* no HTML o termo (dt) vem antes do valor (dd), como a lista de definição exige; aqui a ordem se inverte para o número seguir em cima */
+.faixa-n div,.fatos div,.decks dl div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .faixa-n div+div{padding-left:24px;border-left:1px solid var(--linha)}
 .faixa-n dd{font-family:var(--serifa);font-size:clamp(30px,3.4vw,46px);font-weight:650;line-height:1;letter-spacing:-.02em;white-space:nowrap}
 .faixa-n dt{margin-top:10px;font-size:15px;color:var(--txt-2);max-width:26ch}
@@ -121,7 +125,7 @@ svg .valor{fill:var(--txt);font-weight:700;font-size:15px}svg .valor.pq{font-siz
 .lista{margin-top:12px;display:grid}
 .lista li+li,.duelos li+li{border-top:1px solid var(--linha)}
 .lista button{display:grid;grid-template-columns:22px 40px minmax(0,1fr) 64px 62px;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:10px}
-.lista button:hover,.duelos button:hover,.matriz button:hover{background:var(--sup-2)}
+.lista button:hover,.duelos button:hover,.matriz button:hover,.tabela tbody button:hover{background:var(--sup-2)}
 .lista [aria-pressed=true]{background:var(--sup-2);box-shadow:inset 3px 0 0 var(--dest)}
 .lista .pos{font-size:14px;font-weight:600;color:var(--txt-2);text-align:center}
 .lista .quem b{display:block;font-weight:600;font-size:16px;line-height:1.15}
@@ -143,6 +147,9 @@ svg .valor{fill:var(--txt);font-weight:700;font-size:15px}svg .valor.pq{font-siz
 .tier button:hover{transform:translateY(-4px) scale(1.08)}
 .tier .vazio{padding:0 6px;font-size:15px}
 
+.ajuste-bloco{margin-top:64px}.ajuste-bloco[hidden]{display:none}
+.ajuste-bloco .duelos button{grid-template-columns:minmax(0,1fr) 46px 78px}
+#aj-sobe button{grid-template-columns:minmax(0,1fr) 20px 112px}#aj-sobe .num{white-space:nowrap}
 .carta-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
 .ficha-grade{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:44px;margin-top:36px;align-items:start}
 .retrato{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:26px 20px 22px;background:radial-gradient(80% 60% at 50% 30%,color-mix(in srgb,var(--c) 22%,transparent),transparent 75%),var(--sup)!important}
@@ -163,16 +170,44 @@ svg .valor{fill:var(--txt);font-weight:700;font-size:15px}svg .valor.pq{font-siz
 .duelos button{display:grid;grid-template-columns:minmax(0,1fr) 46px 58px;align-items:center;gap:10px;width:100%;padding:6px 4px;border-radius:10px;min-height:44px}
 .vazio{padding:14px 0;color:var(--txt-2)}
 
-.rolagem{overflow-x:auto;margin-top:30px;padding-bottom:6px}
-.matriz{display:grid;gap:3px;min-width:900px}
-.matriz .lin{display:grid;grid-template-columns:190px repeat(16,minmax(0,1fr));gap:3px;align-items:stretch}
-.matriz .lin>:first-child{position:sticky;left:0;z-index:1;background:var(--sup)}
-.matriz .cab span{display:grid;place-items:end center;padding-bottom:4px}
-.matriz .cab .arte{width:min(100%,40px)}
-.matriz button{display:flex;align-items:center;padding:3px 6px;border-radius:8px}
+/* position:relative prende aqui dentro os textos ocultos das células; soltos, eles alargariam a página no celular */
+.rolagem{position:relative;overflow-x:auto;margin-top:30px;padding-bottom:6px}
+/* a matriz é uma tabela de verdade; o espaçamento de 3px entre as células vem do border-spacing,
+   e a margem negativa tira a sobra que ele deixa em cima, embaixo e à esquerda (à direita ela faria a área rolar 3px à toa) */
+.matriz{border-collapse:separate;border-spacing:3px;margin:-3px 0 -3px -3px;table-layout:fixed;width:calc(100% + 3px);min-width:903px}
+.matriz th{padding:0;font-weight:inherit;text-align:left}
+.matriz th:first-child{width:190px;position:sticky;left:0;z-index:1;background:var(--sup)}
+.matriz thead th{vertical-align:bottom;padding-bottom:4px}
+.matriz thead .arte{width:min(100%,40px);margin:0 auto}
+.matriz button{display:flex;align-items:center;width:100%;min-height:42px;padding:3px 6px;border-radius:8px}
 .matriz .chip .arte{width:30px}.matriz .chip b{font-size:14.5px}
-.cel{display:grid;place-items:center;min-height:42px;border-radius:6px;font-size:14.5px;font-weight:650;color:var(--cel-txt)}
+.cel{height:42px;padding:0;text-align:center;vertical-align:middle;border-radius:6px;font-size:14.5px;font-weight:650;color:var(--cel-txt)}
 .cel.eu{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--linha) 5px 6px)}
+
+/* tabela com todas as cartas: o mesmo conteúdo da dispersão, em texto */
+.todas{margin-top:22px;border:1px solid var(--linha);border-radius:16px;background:var(--fundo)}
+.todas summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;font-weight:650;cursor:pointer;list-style:none;border-radius:16px}
+.todas summary::-webkit-details-marker{display:none}
+.todas summary::before{content:"";flex:none;width:8px;height:8px;border-right:2.2px solid var(--txt);border-bottom:2.2px solid var(--txt);transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.todas[open] summary::before{transform:translateY(2px) rotate(-135deg)}
+.todas summary:hover{color:var(--dest)}
+.todas-rolagem{position:relative;max-height:min(72vh,640px);overflow:auto;border-top:1px solid var(--linha);border-radius:0 0 16px 16px}
+.tabela{width:100%;border-collapse:separate;border-spacing:0;font-size:15.5px}
+.tabela th,.tabela td{padding:0 14px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--linha);font-weight:inherit}
+.tabela th:first-child{text-align:left;padding-left:8px}
+.tabela thead th{position:sticky;top:0;z-index:1;background:var(--sup-2);padding:0;border-bottom:1px solid var(--linha-2)}
+.tabela thead button{display:flex;align-items:center;justify-content:flex-end;gap:7px;width:100%;min-height:44px;padding:0 14px;font-size:14px;font-weight:650;color:var(--txt-2);white-space:nowrap}
+.tabela thead th:first-child button{justify-content:flex-start}
+.tabela thead button:hover,.tabela [aria-sort] button{color:var(--txt)}
+/* seta da ordenação: só na coluna que está ordenando a tabela */
+.tabela [aria-sort] button::after{content:"";flex:none;border-inline:5px solid transparent;border-top:7px solid var(--dest)}
+.tabela [aria-sort=ascending] button::after{border-top:0;border-bottom:7px solid var(--dest)}
+.tabela tbody button{display:flex;align-items:center;width:100%;min-height:44px;padding:4px 6px;border-radius:8px}
+.tabela tbody tr:last-child>*{border-bottom:0}
+/* cor cheia, não transparente: no celular a primeira coluna fica fixa e passa por cima das outras */
+.tabela .sel>*{background:#e9eefb}.tabela .sel th{box-shadow:inset 3px 0 0 var(--dest)}
+.tabela .chip .arte{width:30px}
+.tabela td.vazio{text-align:center;padding:22px 14px;white-space:normal}
 
 .decks{display:grid;gap:12px;margin-top:28px}
 .decks li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:22px;padding:16px 26px 16px 14px}
@@ -237,10 +272,15 @@ svg .valor{fill:var(--txt);font-weight:700;font-size:15px}svg .valor.pq{font-siz
   .filtros label{flex:1 1 100%}.filtros select{flex:1}
   .lista button{grid-template-columns:18px 34px minmax(0,1fr) 44px 58px;gap:8px;padding:7px 4px}
   .tier{grid-template-columns:64px minmax(0,1fr)}.tier .rotulo b{font-size:28px}.tier .rotulo small{font-size:10.5px}
-  .tier button{width:44px}.tier .cartas{padding:8px;gap:4px;min-height:66px}
+  .tier button{width:44px;min-width:44px;min-height:44px}.tier .cartas{padding:8px;gap:4px;min-height:66px}
   .ficha-lado{grid-template-columns:minmax(0,1fr)}.retrato .arte{width:140px}
   .semanas{grid-template-columns:minmax(0,1fr)}.semanas figcaption{min-height:0}
-  .matriz{min-width:760px}.matriz .lin{grid-template-columns:44px repeat(16,minmax(0,1fr))}.matriz .chip b{display:none}
+  /* no celular a primeira coluna fica só com o ícone; o nome sai da vista, mas continua sendo o nome do botão */
+  .matriz{min-width:763px}.matriz th:first-child{width:44px}.matriz button{min-height:44px;justify-content:center;padding:3px 0}
+  .matriz .chip b{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tabela{font-size:14.5px}.tabela th,.tabela td{padding:0 9px}.tabela thead button{padding:0 9px;font-size:13.5px}
+  .tabela tbody th{position:sticky;left:0;background:var(--fundo);max-width:150px;white-space:normal}.tabela .sel th{background:#e9eefb}
+  .tabela thead th:first-child{left:0;z-index:2}
   .deck{grid-template-columns:repeat(4,minmax(0,1fr))}.deck .arte i{font-size:14px}
   .decks li{grid-template-columns:minmax(0,1fr);padding:14px;gap:14px}.decks .pos{text-align:left}.decks dl{grid-column:1;gap:20px}
   .metodo{grid-template-columns:minmax(0,1fr)}

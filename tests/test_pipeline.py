@@ -189,3 +189,53 @@ def test_conta_parada_no_piso_e_nivel_na_escala_unica(tmp_path, bruto):
     assert con.execute("select count(*), count(*) filter (where piso) from batalhas").fetchone() == (35, 35)
     esperado = sum(n + 16 - cartas[i]["maxLevel"] for i, n in zip(modelo["winner_deck"], modelo["winner_card_levels"])) / 8
     assert con.execute("select distinct venc_nivel from batalhas").fetchone()[0] == pytest.approx(esperado)
+
+
+def test_linhas_ruins_sao_contadas_e_nao_derrubam_a_carga(tmp_path, bruto):
+    """JSON quebrado, campo com tipo errado, deck de 7 cartas, data inválida, jogador contra si mesmo e repetição."""
+    boas = [dict(b, battle_time=f"2026-07-0{k + 1}T10:00:00") for k, b in enumerate(bruto[:4])]
+    sete = dict(bruto[4], winner_deck_names=bruto[4]["winner_deck_names"][:7])
+    tipo_errado = dict(bruto[5], winner_starting_trophies="muitos")
+    sem_data = dict(bruto[6], battle_time="ontem")
+    espelho = dict(bruto[7], loser_tag=bruto[7]["winner_tag"])
+    linhas = [json.dumps(b) for b in boas[:2]] + ['{"battle_time": "2026-07-01T1', json.dumps(sete), json.dumps(boas[0]),
+              json.dumps(tipo_errado), json.dumps(sem_data), json.dumps(espelho)] + [json.dumps(b) for b in boas[2:]]
+    (tmp_path / "dados").mkdir()
+    with gzip.open(tmp_path / "dados" / "ruim.ndjson.gz", "wt", encoding="utf-8") as f:
+        f.write("\n".join(linhas) + "\n")
+    assert carga.carregar(tmp_path / "dados", tmp_path / "t.duckdb") == 4
+    con = duckdb.connect(str(tmp_path / "t.duckdb"), read_only=True)
+    assert con.execute("select motivo, linhas from qualidade order by ordem").fetchall() == [
+        ("linha_ilegivel", 2), ("tamanho_do_deck", 1), ("data_invalida", 1), ("mesmo_jogador", 1), ("repetida", 1)]
+    assert con.execute("select arquivos, linhas_lidas, batalhas, descartadas, batalha_mais_recente::varchar, dias_sem_batalha from qualidade_carga"
+                       ).fetchone() == (1, 10, 4, 6, "2026-07-04 10:00:00", 0)
+    assert con.execute("select count(*), sum(batalhas), max(dia)::varchar from qualidade_dias").fetchone() == (carga.DIAS_DE_FRESCOR, 4, "2026-07-04")
+    assert con.execute("select count(*) from batalhas").fetchone()[0] == 4
+    assert "motivo" not in [c[0] for c in con.execute("describe batalhas").fetchall()]
+    assert exporta.montar(tmp_path / "t.duckdb")["resumo"]["qualidade"]["descartadas"]["linha_ilegivel"] == 2
+
+
+def test_dia_sem_batalha_aparece_no_frescor(tmp_path, bruto):
+    """Um buraco na coleta tem de aparecer: dia vazio na série e na contagem de dias sem batalha."""
+    linhas = [json.dumps(dict(b, battle_time=f"202607{dia:02d}T101500.000Z")) for b, dia in zip(bruto, (1, 2, 2, 5))]
+    (tmp_path / "dados").mkdir()
+    (tmp_path / "dados" / "t.ndjson").write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    carga.carregar(tmp_path / "dados", tmp_path / "t.duckdb")
+    q = exporta.montar(tmp_path / "t.duckdb")["resumo"]["qualidade"]
+    assert q["dias_sem_batalha"] == 2 and q["batalha_mais_recente"] == "2026-07-05T10:15:00"
+    assert q["ultimos_14_dias"][-5:] == [["2026-07-01", 1], ["2026-07-02", 2], ["2026-07-03", 0], ["2026-07-04", 0], ["2026-07-05", 1]]
+    assert q["ultimos_14_dias"][0] == ["2026-06-22", 0]
+
+
+def test_resumo_de_qualidade_fecha(dados, bruto):
+    """O que foi lido tem de ser igual ao que entrou mais o que foi descartado, motivo a motivo."""
+    q = dados["resumo"]["qualidade"]
+    with gzip.open(AMOSTRA / "batalhas.ndjson.gz", "rt") as f:
+        assert q["linhas_lidas"] == sum(1 for _ in f)
+    assert list(q["descartadas"]) == carga.MOTIVOS
+    assert q["linhas_lidas"] == q["aceitas"] + sum(q["descartadas"].values())
+    assert q["aceitas"] == dados["resumo"]["batalhas"] == len(bruto)
+    assert q["descartadas"]["repetida"] == q["linhas_lidas"] - len(bruto) > 0
+    assert q["arquivos"] == 1 and q["batalha_mais_recente"][:10] == dados["resumo"]["fim"]
+    assert len(q["ultimos_14_dias"]) == carga.DIAS_DE_FRESCOR and q["ultimos_14_dias"][-1][0] == dados["resumo"]["fim"]
+    assert sum(n for _, n in q["ultimos_14_dias"]) <= q["aceitas"]

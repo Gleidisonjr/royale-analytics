@@ -1,0 +1,25 @@
+# Abre PRs com versões novas das ações (mantendo o hash fixo) e das bibliotecas Python.
+# Semanal, agrupado e com limite baixo: o suficiente para não ficar para trás sem encher a fila.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      acoes:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directories:
+      - /          # requirements.txt (pipeline e testes)
+      - /coleta    # coleta/requirements.txt (robô)
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      python:
+        patterns: ["*"]
