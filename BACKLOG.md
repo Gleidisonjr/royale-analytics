@@ -15,12 +15,11 @@ O que ficou para depois, em ordem de valor.
 
 - [ ] **Carga por mês.** Guardar os meses fechados em Parquet e reler só o mês corrente, para a carga não crescer com a base.
 - [ ] **Compactar o repositório de dados.** Os arquivos antigos foram regravados muitas vezes e o histórico tem 1,7 GB para 0,7 GB de dado vivo. Opção sem custo: Parquet mensal em GitHub Releases.
-
 - [ ] Testar a carga com um arquivo `.gz` truncado.
 
 ## Painel
-- [ ] Passar o painel por um leitor de tela de verdade.
 
+- [ ] Passar o painel por um leitor de tela de verdade.
 - [ ] Conferir o site no ar com as imagens reais das cartas (o ambiente de desenvolvimento não alcança o servidor de imagens).
 - [ ] Gerar no pipeline os textos de descrição da página (título e prévia de compartilhamento) com os números do dia.
 
