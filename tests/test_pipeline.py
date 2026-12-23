@@ -40,6 +40,23 @@ def dados(banco):
     return exporta.montar(banco)
 
 
+def tags_no_piso(batalhas):
+    """A regra de pipeline/carga.py refeita em Python: 30 ou mais batalhas na escada e troféus variando até 150."""
+    trofeus = {}
+    for b in batalhas:
+        if b["game_mode"] == "Ladder":
+            trofeus.setdefault(b["winner_tag"], []).append(b["winner_starting_trophies"])
+            trofeus.setdefault(b["loser_tag"], []).append(b["loser_starting_trophies"])
+    return {t for t, l in trofeus.items() if len(l) >= carga.PISO_BATALHAS and max(l) - min(l) <= carga.PISO_VARIACAO}
+
+
+@pytest.fixture(scope="module")
+def limpas(bruto):
+    """Batalhas sem conta parada no piso: é sobre elas que as análises rodam."""
+    piso = tags_no_piso(bruto)
+    return [b for b in bruto if b["winner_tag"] not in piso and b["loser_tag"] not in piso]
+
+
 def wilson_inferior(v, n, z=1.96):
     p = v / n
     return (p + z * z / (2 * n) - z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n)
@@ -59,7 +76,7 @@ def test_uso_e_vitorias_por_carta(dados, bruto):
     for b in bruto:
         usos.update(b["winner_deck_names"]); vitorias.update(b["winner_deck_names"]); usos.update(b["loser_deck_names"])
     do_painel_u, do_painel_v = Counter(), Counter()
-    for _, _, c, u, v, u_eq, v_eq in dados["uso"]:
+    for _, _, _, c, u, v, u_eq, v_eq in dados["uso"]:
         nome = dados["cartas"][c]["n"]
         do_painel_u[nome] += u; do_painel_v[nome] += v
         assert v <= u and v_eq <= u_eq <= u
@@ -68,42 +85,52 @@ def test_uso_e_vitorias_por_carta(dados, bruto):
 
 
 def test_volume_fecha_com_o_total(dados, bruto):
-    assert sum(n for _, _, n in dados["volume"]) == dados["resumo"]["batalhas"] == len(bruto)
+    assert sum(l[3] for l in dados["volume"]) == dados["resumo"]["batalhas"] == len(bruto)
 
 
-def test_confrontos(dados, bruto):
+def test_confrontos(dados, limpas):
+    bruto = limpas
     nomes = [c["n"] for c in dados["cartas"]]
     n = len(nomes)
     esperado = Counter()
     for b in bruto:
         for a in b["winner_deck_names"]:
             for p in b["loser_deck_names"]:
-                if a != p:
+                if a not in b["loser_deck_names"] and p not in b["winner_deck_names"]:
                     esperado[(a, p)] += 1
     assert len(dados["confrontos"]) == n * n
     obtido = {(nomes[i // n], nomes[i % n]): v for i, v in enumerate(dados["confrontos"]) if v}
     assert obtido == dict(esperado)
 
 
-def test_pares(dados, bruto):
-    nomes = [c["n"] for c in dados["cartas"]]
+def test_pares(banco, dados, limpas):
+    bruto = limpas
     esperado = Counter()
     for b in bruto:
         for deck in (b["winner_deck_names"], b["loser_deck_names"]):
             d = sorted(deck)
             esperado.update((d[i], d[j]) for i in range(8) for j in range(i + 1, 8))
-    assert {(nomes[a], nomes[b]): u for a, b, u, _ in dados["pares"]} == dict(esperado)
+    con = duckdb.connect(str(banco), read_only=True)
+    assert {(l["carta_a"], l["carta_b"]): l["usos"] for l in exporta.consulta(con, "06_pares")} == dict(esperado)
+    for lista in dados["parceiras"]:
+        taxas = [v / n for _, n, v in lista]
+        assert len(lista) <= 6 and taxas == sorted(taxas, reverse=True) and all(n >= exporta.MINIMO_DE_USOS_JUNTAS for _, n, _ in lista)
 
 
-def test_niveis(dados, bruto):
-    media = lambda l: sum(l) / len(l)
-    difs = [media(b["winner_card_levels"]) - media(b["loser_card_levels"]) for b in bruto]
+def test_niveis(dados, limpas):
+    bruto = limpas
+    cartas = json.loads((RAIZ / "pipeline" / "cartas_referencia.json").read_text(encoding="utf-8"))
+    # nível na escala única de 1 a 16: o da API mais (16 - nível máximo da carta)
+    media = lambda ids, niveis: sum(n + 16 - cartas[i]["maxLevel"] for i, n in zip(ids, niveis)) / 8
+    difs = [media(b["winner_deck"], b["winner_card_levels"]) - media(b["loser_deck"], b["loser_card_levels"]) for b in bruto]
+    assert max(media(b["winner_deck"], b["winner_card_levels"]) for b in bruto) <= 16
     assert sum(n for _, _, n, _ in dados["niveis"]) == sum(1 for d in difs if d != 0)
     assert sum(w for _, _, _, w in dados["niveis"]) == sum(1 for d in difs if d > 0)
     assert dados["resumo"]["niveis_iguais"] == pytest.approx(sum(1 for d in difs if d == 0) / len(difs), abs=1e-5)
 
 
-def test_elixir(dados, bruto):
+def test_elixir(dados, limpas):
+    bruto = limpas
     assert sum(u for _, _, u, _ in dados["elixir"]) == 2 * len(bruto)
     assert sum(v for _, _, _, v in dados["elixir"]) == len(bruto)
 
@@ -125,11 +152,11 @@ def test_arquivo_publicado():
     """O arquivo que o site lê tem de fechar por dentro."""
     d = json.loads((RAIZ / "site" / "dados.json").read_text(encoding="utf-8"))
     n = len(d["cartas"])
-    assert sum(b for _, _, b in d["volume"]) == d["resumo"]["batalhas"]
-    assert sum(l[3] for l in d["uso"]) == 16 * d["resumo"]["batalhas"]
-    assert sum(l[4] for l in d["uso"]) == 8 * d["resumo"]["batalhas"]
+    assert sum(l[3] for l in d["volume"]) == d["resumo"]["batalhas"]
+    assert sum(l[4] for l in d["uso"]) == 16 * d["resumo"]["batalhas"]
+    assert sum(l[5] for l in d["uso"]) == 8 * d["resumo"]["batalhas"]
+    assert sum(l[3] for l in d["volume"] if l[2]) == d["resumo"]["piso"]["batalhas"]
     assert len(d["confrontos"]) == n * n and all(d["confrontos"][i * n + i] == 0 for i in range(n))
-    assert sum(v for _, _, v in d["coroas"]) == d["resumo"]["batalhas"]
 
 
 def test_tabela_de_cartas_converte_o_formato_da_api():
@@ -142,3 +169,23 @@ def test_tabela_de_cartas_converte_o_formato_da_api():
     cartas = atualiza_cartas.converter(resposta)
     assert cartas["26000000"] == {"name": "Knight", "elixirCost": 3, "rarity": "common", "maxLevel": 16, "iconUrl": "https://exemplo/knight.png"}
     assert cartas["26000999"]["elixirCost"] is None and cartas["26000999"]["iconUrl"] is None
+
+
+def test_conta_parada_no_piso_e_nivel_na_escala_unica(tmp_path, bruto):
+    """Uma conta com 35 batalhas e troféus quase fixos tem de ser marcada; o nível tem de ir para a escala de 1 a 16."""
+    cartas = json.loads((RAIZ / "pipeline" / "cartas_referencia.json").read_text(encoding="utf-8"))
+    modelo = next(b for b in bruto if b["game_mode"] == "Ladder")
+    linhas = []
+    for k in range(35):
+        b = dict(modelo, battle_time=f"2026-07-01T10:{k:02d}:00", winner_tag=f"#VENCE{k}", loser_tag="#PARADA",
+                 winner_starting_trophies=14000 + k, loser_starting_trophies=14000 + k % 3)
+        linhas.append(json.dumps(b))
+    (tmp_path / "dados").mkdir()
+    with gzip.open(tmp_path / "dados" / "t.ndjson.gz", "wt", encoding="utf-8") as f:
+        f.write("\n".join(linhas) + "\n")
+    carga.carregar(tmp_path / "dados", tmp_path / "t.duckdb")
+    con = duckdb.connect(str(tmp_path / "t.duckdb"), read_only=True)
+    assert con.execute("select tag, batalhas, taxa_de_vitoria from contas_no_piso").fetchall() == [("#PARADA", 35, 0.0)]
+    assert con.execute("select count(*), count(*) filter (where piso) from batalhas").fetchone() == (35, 35)
+    esperado = sum(n + 16 - cartas[i]["maxLevel"] for i, n in zip(modelo["winner_deck"], modelo["winner_card_levels"])) / 8
+    assert con.execute("select distinct venc_nivel from batalhas").fetchone()[0] == pytest.approx(esperado)

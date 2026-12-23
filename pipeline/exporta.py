@@ -13,6 +13,7 @@ import duckdb
 
 RAIZ = Path(__file__).resolve().parent.parent
 FAIXAS = ["Até 10k", "10-12k", "12-13k", "13-14k", "14k+", "Ranqueada"]
+MINIMO_DE_USOS_JUNTAS = 2000
 
 
 def consulta(con: duckdb.DuckDBPyConnection, nome: str) -> list[dict]:
@@ -33,7 +34,7 @@ def montar(banco: Path) -> dict:
     elixir = consulta(con, "08_elixir")
     decks = consulta(con, "09_decks")
     concentracao = consulta(con, "10_concentracao")[0]
-    coroas = consulta(con, "11_coroas")
+    piso = consulta(con, "11_piso")[0]
     con.close()
 
     referencia = {c["name"]: c for c in json.loads((RAIZ / "pipeline" / "cartas_referencia.json").read_text(encoding="utf-8")).values()}
@@ -59,6 +60,15 @@ def montar(banco: Path) -> dict:
     for l in confrontos:
         matriz[ic[l["carta_a"]] * n + ic[l["carta_b"]]] = l["vitorias"]
 
+    # para cada carta, as seis com quem ela mais vence no mesmo deck (com pelo menos 2 mil usos juntas)
+    juntas: list[list] = [[] for _ in nomes]
+    for l in pares:
+        if l["usos"] >= MINIMO_DE_USOS_JUNTAS:
+            a, b = ic[l["carta_a"]], ic[l["carta_b"]]
+            juntas[a].append([b, l["usos"], l["vitorias"]])
+            juntas[b].append([a, l["usos"], l["vitorias"]])
+    parceiras = [sorted(l, key=lambda x: (-x[2] / x[1], x[0]))[:6] for l in juntas]
+
     decks_por_faixa: dict[str, list] = {}
     for l in decks:
         decks_por_faixa.setdefault(l["faixa"], []).append(
@@ -72,6 +82,7 @@ def montar(banco: Path) -> dict:
             "parcela_top10": round(concentracao["parcela_top10"], 5),
             "parcela_top100": round(concentracao["parcela_top100"], 5),
             "parcela_top1000": round(concentracao["parcela_top1000"], 5),
+            "piso": {k: (round(v, 5) if isinstance(v, float) else v) for k, v in piso.items()},
         },
         "faixas": faixas,
         "periodos": periodos,
@@ -81,15 +92,15 @@ def montar(banco: Path) -> dict:
              "i": (referencia.get(nome, {}).get("iconUrl") or "").rsplit("/", 1)[-1].removesuffix(".png") or None}
             for nome in nomes
         ],
-        "volume": [[i_f[l["faixa"]], ip[l["periodo"]], l["batalhas"]] for l in volume],
-        "uso": [[i_f[l["faixa"]], ip[l["periodo"]], ic[l["carta"]], l["usos"], l["vitorias"], l["usos_eq"], l["vitorias_eq"]] for l in uso],
+        # o terceiro campo é 1 quando a batalha tem conta parada no piso de troféus; o painel as deixa de fora por padrão
+        "volume": [[i_f[l["faixa"]], ip[l["periodo"]], int(l["piso"]), l["batalhas"]] for l in volume],
+        "uso": [[i_f[l["faixa"]], ip[l["periodo"]], int(l["piso"]), ic[l["carta"]], l["usos"], l["vitorias"], l["usos_eq"], l["vitorias_eq"]] for l in uso],
         "semanas": {"datas": [d.isoformat() for d in datas], "batalhas": sem_bat, "usos": sem_usos, "vitorias": sem_vit},
         "confrontos": matriz,
-        "pares": [[ic[l["carta_a"]], ic[l["carta_b"]], l["usos"], l["vitorias"]] for l in pares],
+        "parceiras": parceiras,
         "niveis": [[i_f[l["faixa"]], l["degrau"], l["batalhas"], l["nivel_maior_venceu"]] for l in niveis],
         "elixir": [[i_f[l["faixa"]], l["elixir"], l["usos"], l["vitorias"]] for l in elixir],
         "decks": decks_por_faixa,
-        "coroas": [[l["venc_coroas"], l["perd_coroas"], l["batalhas"]] for l in coroas],
     }
 
 

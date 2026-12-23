@@ -10,10 +10,10 @@ const NOME_FAIXA = {'Até 10k': 'Até 10 mil', '10-12k': '10 a 12 mil', '12-13k'
 const MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const nomePeriodo = p => (p.endsWith('/05') ? 'Abril e maio' : MESES[+p.slice(5, 7)]) + ' de ' + p.slice(0, 4);
 const RARIDADE = {common: 'Comum', rare: 'Rara', epic: 'Épica', legendary: 'Lendária', champion: 'Campeã'};
-const TIERS = [['S', .55], ['A', .525], ['B', .5], ['C', .475], ['D', 0]];
+const TIERS = [['S', .525], ['A', .51], ['B', .495], ['C', .475], ['D', 0]];
 
 let D, C, N;
-const tela = {faixa: -1, periodo: -1, eq: false, ordem: 'vit', carta: 0};
+const tela = {faixa: -1, periodo: -1, eq: false, piso: false, ordem: 'vit', carta: 0};
 
 // intervalo de Wilson a 95%: margem de erro de uma proporção, estável com amostra pequena
 function wilson(v, n) {
@@ -32,9 +32,10 @@ const chip = i => `<span class="chip">${arte(i)}<b>${C[i].n}</b></span>`;
 /* ---------- agregação por filtro ---------- */
 function agrega(f, p) {
   const usos = new Float64Array(N), vit = new Float64Array(N), usosEq = new Float64Array(N), vitEq = new Float64Array(N);
-  for (const [lf, lp, c, u, v, ue, ve] of D.uso) if ((f < 0 || lf === f) && (p < 0 || lp === p)) { usos[c] += u; vit[c] += v; usosEq[c] += ue; vitEq[c] += ve; }
+  // as batalhas com conta parada no piso de troféus (terceiro campo = 1) só entram se a pessoa pedir
+  for (const [lf, lp, ps, c, u, v, ue, ve] of D.uso) if ((tela.piso || !ps) && (f < 0 || lf === f) && (p < 0 || lp === p)) { usos[c] += u; vit[c] += v; usosEq[c] += ue; vitEq[c] += ve; }
   let batalhas = 0;
-  for (const [lf, lp, b] of D.volume) if ((f < 0 || lf === f) && (p < 0 || lp === p)) batalhas += b;
+  for (const [lf, lp, ps, b] of D.volume) if ((tela.piso || !ps) && (f < 0 || lf === f) && (p < 0 || lp === p)) batalhas += b;
   return {usos, vit, usosEq, vitEq, batalhas};
 }
 function linhasMeta() {
@@ -127,8 +128,7 @@ function ficha() {
   for (let b = 0; b < N; b++) { if (b === a) continue; const w = D.confrontos[a * N + b], l = D.confrontos[b * N + a]; if (w + l >= 2000) conf.push({i: b, t: w / (w + l)}); }
   conf.sort((x, y) => y.t - x.t);
   duelos($('d-bom'), conf.slice(0, 5)); duelos($('d-ruim'), conf.slice(-5).reverse());
-  const par = D.pares.filter(p => (p[0] === a || p[1] === a) && p[2] >= 2000).map(p => ({i: p[0] === a ? p[1] : p[0], t: p[3] / p[2]})).sort((x, y) => y.t - x.t);
-  duelos($('d-par'), par.slice(0, 5));
+  duelos($('d-par'), D.parceiras[a].slice(0, 5).map(([i, n, v]) => ({i, t: v / n})));
 }
 
 /* ---------- matriz de confrontos ---------- */
@@ -170,7 +170,7 @@ function porDegrau(f) {
   return [...m].sort((a, b) => a[0] - b[0]).map(([g, [n, w]]) => ({g, n, v: w / n}));
 }
 function nivel() {
-  barras($('g-nivel'), porDegrau(+$('n-faixa').value).filter(d => d.n >= 500).map(d => ({...d, r: fmt(d.g, d.g % 1 ? 1 : 0)})), {base: .5, unidade: 'batalhas', eixo: 'Vantagem de nível médio do deck, em níveis (a partir de)'});
+  barras($('g-nivel'), porDegrau(+$('n-faixa').value).filter(d => d.n >= 500).map(d => ({...d, r: fmt(d.g, d.g % 1 ? (d.g * 4 % 2 ? 2 : 1) : 0)})).filter(d => d.g <= 3), {base: .5, unidade: 'batalhas', eixo: 'Vantagem de nível médio do deck, em níveis (a partir de)'});
 }
 function elixir() {
   const m = new Map();
@@ -178,7 +178,8 @@ function elixir() {
   const itens = [...m].sort((a, b) => a[0] - b[0]).map(([e, [n, w]]) => ({e, n, v: w / n, r: fmt(e, 2).replace(/0$/, '')})).filter(d => d.n >= 20000);
   barras($('g-elixir'), itens, {base: .5, folga: .02, unidade: 'usos', eixo: 'Custo médio de elixir do deck'});
   const melhor = [...itens].sort((a, b) => b.v - a.v)[0], pesado = itens[itens.length - 1], R = D.resumo;
-  $('sub-elixir').textContent = `Decks de ${melhor.r} de elixir são os que mais vencem (${pct(melhor.v)}). A partir de 4,25 a taxa cai abaixo de 50%, e decks de ${pesado.r} ganham só ${pct(pesado.v)} das partidas.`;
+  const virada = itens.find((d, k) => d.v < .5 && itens.slice(k).every(x => x.v < .5));
+  $('sub-elixir').textContent = `Decks de ${melhor.r} de elixir são os que mais vencem (${pct(melhor.v)}). ${virada ? `A partir de ${virada.r} a taxa cai abaixo de 50%, e decks` : 'Decks'} de ${pesado.r} ganham só ${pct(pesado.v)} das partidas.`;
   $('fatos-elixir').innerHTML = `<div><dd>${pct(R.deck_mais_barato_venceu)}</dd><dt>das batalhas foram vencidas pelo deck mais barato</dt></div><div><dd>${pct(R.deck_mais_caro_venceu)}</dd><dt>pelo deck mais caro. No restante, o custo era igual</dt></div>`;
 }
 
@@ -189,7 +190,7 @@ function decks() {
     return `<li><span class="pos">${k + 1}</span><div class="deck">${d.c.map(i => arte(i, true)).join('')}</div><dl><div><dd>${pct(d.v / d.n)}</dd><dt>de vitória<small>${pct(lo)} a ${pct(hi)}</small></dt></div><div><dd>${int(d.n)}</dd><dt>partidas</dt></div><div><dd>${fmt(d.e, 2)}</dd><dt>de elixir</dt></div></dl></li>`; }).join('');
 }
 
-fetch('dados.json?v=2').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(dados => {
+fetch('dados.json?v=3').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(dados => {
   D = dados; C = D.cartas; N = C.length; const R = D.resumo;
   const data = (d, ano) => new Date(d + 'T12:00').toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', ...(ano ? {year: 'numeric'} : {})});
   $('h-total').textContent = fmt(R.batalhas / 1e6) + ' milhões';
@@ -210,6 +211,9 @@ fetch('dados.json?v=2').then(r => { if (!r.ok) throw new Error(r.status); return
   $('f-faixa').addEventListener('change', e => { tela.faixa = +e.target.value; meta(); });
   $('f-periodo').addEventListener('change', e => { tela.periodo = +e.target.value; meta(); });
   $('f-eq').addEventListener('change', e => { tela.eq = e.target.checked; meta(); });
+  $('f-piso').addEventListener('change', e => { tela.piso = e.target.checked; meta(); ficha(); matriz(); });
+  const P = R.piso;
+  $('nota-piso').textContent = `${int(P.contas)} contas ficam paradas no piso de troféus: jogam muito, quase não saem do lugar e vencem só ${pct(P.taxa_de_vitoria, 0)} das partidas. Elas estão em ${pct(P.parcela_em_14k, 0)} das batalhas de 14 mil troféus ou mais e distorcem a taxa das cartas, por isso ficam de fora das contas, a menos que você as inclua.`;
   $('ordem').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tela.ordem = b.dataset.o; $('ordem').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); meta(); });
   for (const id of ['lista', 'tiers', 'matriz']) $(id).addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) escolhe(+b.dataset.i, true); });
   $('f-carta').addEventListener('change', e => escolhe(+e.target.value));
@@ -227,9 +231,9 @@ fetch('dados.json?v=2').then(r => { if (!r.ok) throw new Error(r.status); return
 
   $('n-faixa').addEventListener('change', nivel);
   $('d-faixa').addEventListener('change', decks);
-  const dg = porDegrau(-1), de = g0 => dg.find(d => d.g === g0), ate1 = dg.filter(d => d.g < 1).reduce((s, d) => s + d.n, 0) / dg.reduce((s, d) => s + d.n, 0);
-  $('sub-nivel').textContent = `Com um nível médio de vantagem, o deck de nível maior vence ${pct(de(1).v)} das vezes. Com dois, ${pct(de(2).v)}. É preciso abrir cinco níveis para chegar a ${pct(de(5).v, 0)}.`;
-  $('fatos-nivel').innerHTML = `<div><dd>${pct(ate1, 0)}</dd><dt>das batalhas têm menos de um nível de diferença entre os decks</dt></div><div><dd>${pct(R.niveis_iguais)}</dd><dt>têm os dois decks exatamente no mesmo nível</dt></div>`;
+  const dg = porDegrau(-1), de = g0 => dg.find(d => d.g === g0);
+  $('sub-nivel').textContent = `Meio nível médio de vantagem já leva o deck mais forte a vencer ${pct(de(.5).v, 0)} das vezes. Com um nível são ${pct(de(1).v, 0)}, e com dois, ${pct(de(2).v, 0)}.`;
+  $('fatos-nivel').innerHTML = `<div><dd>${pct(R.menos_de_meio_nivel, 0)}</dd><dt>das batalhas têm menos de meio nível de diferença entre os decks</dt></div><div><dd>${pct(R.niveis_iguais, 0)}</dd><dt>têm os dois decks exatamente no mesmo nível</dt></div>`;
   $('sub-decks').textContent = `São ${mi(R.decks_distintos)} de decks diferentes, e ${pct(R.usados_uma_vez / R.decks_distintos, 0)} deles apareceram uma única vez. Os 100 mais usados somam ${pct(R.parcela_top100, 0)} das partidas. Estes são os que mais vencem entre os que têm volume.`;
   $('m-jog').textContent = mi(R.jogadores).replace(' mi', ' milhões'); $('m-ini').textContent = data(R.inicio); $('m-fim').textContent = data(R.fim, true);
 
