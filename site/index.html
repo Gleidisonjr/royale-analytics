@@ -19,8 +19,8 @@
 <link rel="preload" href="fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fontes/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://api-assets.clashroyale.com">
-<link rel="preload" href="dados.json?v=4" as="fetch" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="preload" href="dados.json?v=6" as="fetch" crossorigin>
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
 <body>
 <a class="pular" href="#nivel">Pular para os dados</a>
@@ -64,7 +64,7 @@
       <p class="nota">O nível está na escala de 1 a 16 que o jogo mostra. A API conta dentro de cada raridade (uma lendária vai de 1 a 8), então foi preciso converter antes de tirar a média do deck.</p>
     </div>
     <div>
-      <div class="filtros"><label>Troféus <select id="n-faixa"></select></label></div>
+      <div class="filtros"><label for="n-faixa">Troféus <select id="n-faixa"></select></label></div>
       <figure class="quadro"><svg id="g-nivel" role="img" aria-label="Parcela das batalhas vencidas pelo deck de nível médio maior, por tamanho da vantagem."></svg></figure>
       <p class="nota">Vitórias do deck com nível médio maior. Cada barra reúne as batalhas naquele degrau de vantagem, de um quarto em um quarto de nível; só entram degraus com pelo menos 500 batalhas.</p>
     </div>
@@ -90,15 +90,15 @@
     <h2 id="t-meta">Popular não é o mesmo que forte</h2>
     <p class="sub">Cada ponto é uma carta. Para a direita, mais usada. Para cima, vence mais. As mais usadas aparecem com a imagem; toque em qualquer ponto para ver a ficha.</p>
     <div class="filtros">
-      <label>Troféus <select id="f-faixa"></select></label>
-      <label>Período <select id="f-periodo"></select></label>
-      <label class="chave"><input type="checkbox" id="f-eq"><span>Só partidas com níveis parecidos</span></label>
-      <label class="chave"><input type="checkbox" id="f-piso"><span>Incluir contas paradas no piso</span></label>
+      <label for="f-faixa">Troféus <select id="f-faixa"></select></label>
+      <label for="f-periodo">Período <select id="f-periodo"></select></label>
+      <label class="chave" for="f-eq"><input type="checkbox" id="f-eq"><span>Só partidas com níveis parecidos</span></label>
+      <label class="chave" for="f-piso"><input type="checkbox" id="f-piso"><span>Incluir contas paradas no piso</span></label>
     </div>
     <p class="nota" id="nota-piso"></p>
     <div class="meta-grade">
       <figure class="quadro">
-        <svg id="dispersao" role="img" aria-label="Dispersão das cartas por taxa de uso e taxa de vitória. A tabela ao lado traz os mesmos dados."></svg>
+        <svg id="dispersao" role="img" aria-details="det-cartas" aria-label="Dispersão das cartas por taxa de uso e taxa de vitória. Os mesmos dados, carta por carta, estão em Ver a tabela com todas as cartas, logo depois do gráfico."></svg>
         <div class="dica" id="dica" hidden></div>
       </figure>
       <div class="lista-area">
@@ -106,11 +106,38 @@
         <ol class="lista" id="lista"></ol>
       </div>
     </div>
+    <details class="todas" id="det-cartas">
+      <summary>Ver a tabela com todas as cartas</summary>
+      <div class="todas-rolagem" role="region" aria-labelledby="leg-cartas" tabindex="0">
+        <table class="tabela" id="tabela-cartas">
+          <caption><span class="oculto" id="leg-cartas">Todas as cartas do recorte escolhido nos filtros: taxa de uso, taxa de vitória, intervalo de confiança e número de usos. Os botões do cabeçalho ordenam a tabela.</span></caption>
+          <thead><tr>
+            <th scope="col"><button type="button" data-k="nome">Carta</button></th>
+            <th scope="col"><button type="button" data-k="uso">Uso</button></th>
+            <th scope="col"><button type="button" data-k="vit">Vitória</button></th>
+            <th scope="col"><button type="button" data-k="lo">Intervalo</button></th>
+            <th scope="col"><button type="button" data-k="n">Usos</button></th>
+          </tr></thead>
+          <tbody id="corpo-cartas"></tbody>
+        </table>
+      </div>
+      <p class="oculto" id="aviso-ordem" role="status"></p>
+    </details>
     <p class="nota" id="nota-meta"></p>
     <div class="tiers-bloco">
       <h3>Tier list calculada dos dados</h3>
       <p class="sub">A mesma seleção de troféus e período, agrupada pela taxa de vitória mínima que a amostra garante.</p>
       <div class="tiers" id="tiers"></div>
+    </div>
+    <div class="ajuste-bloco" id="ajuste" hidden>
+      <h3>Forte de verdade ou em boas mãos?</h3>
+      <p class="sub">Um modelo estatístico compara os dois decks de cada batalha e separa o que é da carta do que é do nível e das cartas que jogam ao lado dela. O resultado é quanto a carta acrescenta à chance de vitória, com níveis iguais.</p>
+      <div class="tres">
+        <div><h3 class="bom">Mais acrescentam</h3><ul class="duelos" id="aj-bom"></ul></div>
+        <div><h3 class="ruim">Mais tiram</h3><ul class="duelos" id="aj-ruim"></ul></div>
+        <div><h3>Mais sobem ao ajustar</h3><ul class="duelos" id="aj-sobe"></ul></div>
+      </div>
+      <p class="nota" id="nota-ajuste"></p>
     </div>
   </div>
 </section>
@@ -122,14 +149,14 @@
         <h2 id="t-carta">Ficha da carta</h2>
         <p class="sub">Como ela se saiu ao longo dos meses, contra quem ganha e perde, e com quem joga melhor.</p>
       </div>
-      <label class="escolha">Carta <select id="f-carta"></select></label>
+      <label class="escolha" for="f-carta">Carta <select id="f-carta"></select></label>
     </div>
     <div class="ficha-grade">
       <div class="ficha-lado" id="ficha"></div>
       <div class="ficha-corpo">
         <div class="semanas">
-          <figure><figcaption>Taxa de uso por semana, na escada a partir de 12 mil troféus</figcaption><svg id="g-uso" role="img"></svg></figure>
-          <figure><figcaption>Taxa de vitória por semana, na mesma faixa</figcaption><svg id="g-vit" role="img"></svg></figure>
+          <figure><figcaption>Taxa de uso por semana, na escada a partir de 12 mil troféus</figcaption><svg id="g-uso" role="img" aria-label="Taxa de uso da carta por semana."></svg></figure>
+          <figure><figcaption>Taxa de vitória por semana, na mesma faixa</figcaption><svg id="g-vit" role="img" aria-label="Taxa de vitória da carta por semana."></svg></figure>
         </div>
         <div class="tres">
           <div><h3 class="bom">Ganha mais de</h3><ul class="duelos" id="d-bom"></ul></div>
@@ -146,8 +173,8 @@
   <div class="wrap">
     <h2 id="t-conf">Quem ganha de quem</h2>
     <p class="sub">As 16 cartas mais usadas, uma contra a outra. Cada célula é a taxa de vitória do deck com a carta da linha quando enfrenta um deck com a carta da coluna.</p>
-    <div class="rolagem"><div class="matriz" id="matriz" role="table" aria-label="Taxa de vitória de cada carta contra as demais"></div></div>
-    <p class="nota">Azul: a carta da linha vence mais. Vermelho: perde mais. Toque em uma linha para abrir a ficha da carta.</p>
+    <div class="rolagem" role="region" aria-labelledby="t-conf" tabindex="0"><table class="matriz" id="matriz"></table></div>
+    <p class="nota">Azul: a carta da linha vence mais. Vermelho: perde mais. Toque na carta da linha para abrir a ficha.</p>
   </div>
 </section>
 
@@ -155,7 +182,7 @@
   <div class="wrap">
     <h2 id="t-decks">Os decks que se sustentam</h2>
     <p class="sub" id="sub-decks"></p>
-    <div class="filtros"><label>Troféus <select id="d-faixa"></select></label></div>
+    <div class="filtros"><label for="d-faixa">Troféus <select id="d-faixa"></select></label></div>
     <ol class="decks" id="lista-decks"></ol>
     <p class="nota">Ordenados pelo limite inferior do intervalo de Wilson (95%), que não premia deck com poucas partidas. O intervalo aparece ao lado da taxa.</p>
   </div>
@@ -165,7 +192,7 @@
   <div class="wrap">
     <h2 id="t-metodo">Como foi feito</h2>
     <div class="metodo">
-      <div><h3>Coleta</h3><p>Um robô em Python consultou a API oficial da Supercell a cada seis horas, pelo GitHub Actions. Ele parte dos melhores do ranking e segue de adversário em adversário, guardando o histórico de cada jogador. Foram <span id="m-jog"></span> de jogadores diferentes entre <span id="m-ini"></span> e <span id="m-fim"></span>.</p></div>
+      <div><h3>Coleta</h3><p>Um robô em Python consultou a API oficial da Supercell a cada seis horas, pelo GitHub Actions. Ele parte dos melhores do ranking e segue de adversário em adversário, guardando o histórico de cada jogador. Foram <span id="m-jog"></span> de jogadores diferentes entre <span id="m-ini"></span> e <span id="m-fim"></span>. <span id="m-fresco"></span></p></div>
       <div><h3>Tratamento</h3><p>As batalhas ficam em arquivos compactados, em um repositório público. O DuckDB carrega tudo em menos de um minuto, remove repetições e monta as tabelas. Cada número desta página sai de uma consulta SQL versionada.</p></div>
       <div><h3>Medidas</h3><p>Taxa de uso é a parcela dos decks com a carta. Taxa de vitória é a parcela desses decks que venceu. O intervalo de Wilson dá a margem de erro e ordena os decks sem premiar amostra pequena.</p></div>
       <div><h3>Limites</h3><p>A amostra não é aleatória: o robô começa pelo topo, então metade das batalhas é de 14 mil troféus ou mais. Contas paradas no piso de troféus ficam de fora das contas, e o filtro de níveis parecidos compara só decks de força igual. Ainda assim, uma carta vence mais quando está em boas mãos: taxa de vitória não é prova de que a carta é forte. Os nomes das cartas estão em inglês, como vêm da API, e as imagens são os ícones oficiais, servidos pela Supercell.</p></div>
@@ -188,6 +215,6 @@
     <p class="nota">Este material não é oficial e não é endossado pela Supercell. Para mais informações, consulte a Política de Conteúdo de Fãs da Supercell: www.supercell.com/fan-content-policy.</p>
   </div>
 </footer>
-<script src="painel.js?v=4"></script>
+<script src="painel.js?v=6"></script>
 </body>
 </html>

@@ -9,3 +9,8 @@ __pycache__/
 node_modules/
 legado/frontend/dist/
 .DS_Store
+dados-brutos/
+duckdb_tmp/
+.vscode/
+.idea/
+*.log

@@ -17,6 +17,8 @@ coletadas da API oficial desde abril de 2026. A coleta roda a cada seis horas e 
 - **Quase todo deck é único.** São 3,1 milhões de decks distintos e 74% apareceram uma única vez. Os 100 mais usados somam 11% das partidas.
 - **Duas em cada três batalhas do topo da escada têm uma conta parada no piso.** 12 mil contas jogam muito, quase não variam de troféus e vencem só 28%. Sem tratá-las, a taxa de várias cartas sobe ou cai até sete pontos (ver "Duas armadilhas dos dados").
 
+- **Ajustando por nível e companhia, o ranking muda.** Um modelo logístico que compara os dois decks de cada batalha põe The Log (+4,5 pontos), Barbarian Barrel (+4,1) e Cannon Cart (+3,5) no topo. Night Witch sai da 86ª posição na taxa bruta para a 6ª; Elixir Golem, Clone e Mirror ficam no fim.
+
 ## Como funciona
 
 ```mermaid
@@ -48,12 +50,13 @@ flowchart LR
 | [`08_elixir.sql`](analises/08_elixir.sql) | Custo de elixir e taxa de vitória |
 | [`09_decks.sql`](analises/09_decks.sql) | Os decks mais fortes, ordenados pelo limite inferior do intervalo de Wilson |
 | [`11_piso.sql`](analises/11_piso.sql) | Quantas são as contas paradas no piso de troféus e onde pesam |
+| [`12_qualidade.sql`](analises/12_qualidade.sql) | Quantas linhas a carga leu, quantas descartou e por quê, e de quando é a batalha mais recente |
 
 ## Rodar na sua máquina
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q tests                       # 16 testes sobre uma amostra real, em 2 segundos
+python -m pytest -q tests                       # 25 testes sobre uma amostra real, em poucos segundos
 
 git clone --depth 1 https://github.com/Gleidisonjr/royale-analytics-data ../royale-analytics-data
 python pipeline/carga.py                        # 5,6 milhões de batalhas no DuckDB, cerca de 2 minutos
@@ -68,6 +71,16 @@ python -m http.server -d site                   # painel em http://localhost:800
 - **Repetições.** A mesma batalha aparece no histórico dos dois jogadores. A amostra de teste tem repetições de propósito, e a carga tem de removê-las.
 - **Regras conferidas com dado fabricado.** Um teste cria uma conta com 35 derrotas e troféus fixos e exige que ela seja marcada; outro confere o nível na escala de 1 a 16. O robô tem testes próprios, sem rede.
 - **Do zero, todo dia.** O fluxo [Atualizar o painel](.github/workflows/atualizar.yml) baixa todas as batalhas, refaz as tabelas, roda os testes e só então grava o arquivo do site.
+
+## O modelo de efeito ajustado
+
+[`pipeline/modelo.py`](pipeline/modelo.py) ajusta uma regressão logística no estilo Bradley-Terry: em cada batalha, a variável é a diferença entre as cartas dos dois decks mais a diferença de nível médio. O coeficiente de cada carta vira "quantos pontos de vitória ela acrescenta, com níveis iguais".
+
+- Amostra fixa de 1,5 milhão de batalhas, sem as contas paradas no piso; o sorteio sai de um hash, então o resultado se repete byte a byte.
+- Treino até 30 de setembro, teste de outubro em diante. AUC de 0,60 com nível e cartas contra 0,57 só com o nível. É um ganho real e pequeno: a maior parte do resultado de uma partida não está no deck.
+- Cada nível médio de vantagem multiplica a chance de vitória por 1,88.
+- O elixir ficou de fora de propósito: as cartas já explicam 99,9% dele.
+- Limites: os efeitos se somam (sem combinações), a habilidade do jogador não entra e ainda não há intervalo de confiança por carta.
 
 ## Duas armadilhas dos dados
 
@@ -100,7 +113,7 @@ O que falta fazer está em [`BACKLOG.md`](BACKLOG.md).
 
 ```
 coleta/      robô que consulta a API e arquiva as batalhas
-pipeline/    carga no DuckDB e exportação para o site
+pipeline/    carga no DuckDB, modelo de efeito ajustado e exportação para o site
 analises/    uma consulta SQL por pergunta
 site/        painel publicado no GitHub Pages
 tests/       testes e amostra real de 3,7 mil batalhas

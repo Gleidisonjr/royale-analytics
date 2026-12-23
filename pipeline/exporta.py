@@ -35,6 +35,7 @@ def montar(banco: Path) -> dict:
     decks = consulta(con, "09_decks")
     concentracao = consulta(con, "10_concentracao")[0]
     piso = consulta(con, "11_piso")[0]
+    qualidade = consulta(con, "12_qualidade")[0]
     con.close()
 
     referencia = {c["name"]: c for c in json.loads((RAIZ / "pipeline" / "cartas_referencia.json").read_text(encoding="utf-8")).values()}
@@ -83,6 +84,12 @@ def montar(banco: Path) -> dict:
             "parcela_top100": round(concentracao["parcela_top100"], 5),
             "parcela_top1000": round(concentracao["parcela_top1000"], 5),
             "piso": {k: (round(v, 5) if isinstance(v, float) else v) for k, v in piso.items()},
+            # saúde da carga: linhas_lidas = aceitas + soma das descartadas; os dias são os da batalha, em UTC
+            "qualidade": {
+                **qualidade,
+                "batalha_mais_recente": qualidade["batalha_mais_recente"] and qualidade["batalha_mais_recente"].isoformat(timespec="seconds"),
+                "ultimos_14_dias": [[d["dia"].isoformat(), d["batalhas"]] for d in qualidade["ultimos_14_dias"] or []],
+            },
         },
         "faixas": faixas,
         "periodos": periodos,

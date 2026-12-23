@@ -6,18 +6,29 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
+# Nada por padrão: cada job pede só o que usa.
+permissions: {}
 
 jobs:
   pipeline:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Ações presas ao hash do commit: uma tag pode ser movida, um hash não.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false   # só leitura, não precisa deixar o token no disco
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
       - name: Carga e consultas conferidas contra contagem independente
         run: python -m pytest -q tests
+      # O site não tem etapa de build: erro de sintaxe só apareceria no navegador de quem visita.
+      - name: Sintaxe do painel
+        run: node --check site/painel.js
+      - name: site/dados.json é JSON válido
+        run: python -c "import json; json.load(open('site/dados.json', encoding='utf-8'))"
