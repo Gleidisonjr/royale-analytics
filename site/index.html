@@ -15,8 +15,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://api-assets.clashroyale.com">
-<link rel="preload" href="dados.json?v=2" as="fetch" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="preload" href="dados.json?v=3" as="fetch" crossorigin>
+<link rel="stylesheet" href="estilo.css?v=3">
 <script>/* prévia das versões visuais: ?tema=1 a 5 */window.__tema=new URLSearchParams(location.search).get('tema');if(/^[1-5]$/.test(window.__tema))document.write('<link rel="stylesheet" href="temas/'+window.__tema+'.css?v=1">')</script>
 </head>
 <body>
@@ -53,8 +53,10 @@
     <div class="filtros">
       <label>Troféus <select id="f-faixa"></select></label>
       <label>Período <select id="f-periodo"></select></label>
-      <label class="chave"><input type="checkbox" id="f-eq"><span>Só partidas com níveis equilibrados</span></label>
+      <label class="chave"><input type="checkbox" id="f-eq"><span>Só partidas com níveis parecidos</span></label>
+      <label class="chave"><input type="checkbox" id="f-piso"><span>Incluir contas paradas no piso</span></label>
     </div>
+    <p class="nota" id="nota-piso"></p>
     <div class="meta-grade">
       <figure class="quadro">
         <svg id="dispersao" role="img" aria-label="Dispersão das cartas por taxa de uso e taxa de vitória. A tabela ao lado traz os mesmos dados."></svg>
@@ -87,7 +89,7 @@
       <div class="ficha-lado" id="ficha"></div>
       <div class="ficha-corpo">
         <div class="semanas">
-          <figure><figcaption>Taxa de uso por semana, na faixa de 14 mil troféus ou mais</figcaption><svg id="g-uso" role="img"></svg></figure>
+          <figure><figcaption>Taxa de uso por semana, na escada a partir de 12 mil troféus</figcaption><svg id="g-uso" role="img"></svg></figure>
           <figure><figcaption>Taxa de vitória por semana, na mesma faixa</figcaption><svg id="g-vit" role="img"></svg></figure>
         </div>
         <div class="tres">
@@ -113,15 +115,15 @@
 <section class="sec sec-b" id="nivel" aria-labelledby="t-nivel">
   <div class="wrap par">
     <div>
-      <h2 id="t-nivel">Nível ajuda, mas menos do que parece</h2>
+      <h2 id="t-nivel">Nível decide mais do que qualquer carta</h2>
       <p class="sub" id="sub-nivel"></p>
       <dl class="fatos" id="fatos-nivel"></dl>
-      <p class="nota">O pareamento é por troféus. Quem chega à mesma faixa com cartas mais fracas costuma jogar melhor, e isso segura a vantagem de quem tem nível alto.</p>
+      <p class="nota">O nível está na escala de 1 a 16 que o jogo mostra. A API conta dentro de cada raridade (uma lendária vai de 1 a 8), então foi preciso converter antes de tirar a média do deck.</p>
     </div>
     <div>
       <div class="filtros"><label>Troféus <select id="n-faixa"></select></label></div>
       <figure class="quadro"><svg id="g-nivel" role="img" aria-label="Parcela das batalhas vencidas pelo deck de nível médio maior, por tamanho da vantagem."></svg></figure>
-      <p class="nota">Vitórias do deck com nível médio maior. Cada barra reúne as batalhas naquele degrau de vantagem; só entram degraus com pelo menos 500 batalhas.</p>
+      <p class="nota">Vitórias do deck com nível médio maior. Cada barra reúne as batalhas naquele degrau de vantagem, de um quarto em um quarto de nível; só entram degraus com pelo menos 500 batalhas.</p>
     </div>
   </div>
 </section>
@@ -157,7 +159,7 @@
       <div><h3>Coleta</h3><p>Um robô em Python consultou a API oficial da Supercell a cada seis horas, pelo GitHub Actions. Ele parte dos melhores do ranking e segue de adversário em adversário, guardando o histórico de cada jogador. Foram <span id="m-jog"></span> de jogadores diferentes entre <span id="m-ini"></span> e <span id="m-fim"></span>.</p></div>
       <div><h3>Tratamento</h3><p>As batalhas ficam em arquivos compactados, em um repositório público. O DuckDB carrega tudo em menos de um minuto, remove repetições e monta as tabelas. Cada número desta página sai de uma consulta SQL versionada.</p></div>
       <div><h3>Medidas</h3><p>Taxa de uso é a parcela dos decks com a carta. Taxa de vitória é a parcela desses decks que venceu. O intervalo de Wilson dá a margem de erro e ordena os decks sem premiar amostra pequena.</p></div>
-      <div><h3>Limites</h3><p>A amostra não é aleatória: o robô começa pelo topo, então metade das batalhas é de 14 mil troféus ou mais. Cartas novas aparecem em nível baixo e vencem menos por isso; o filtro de níveis equilibrados reduz esse efeito. Os nomes das cartas estão em inglês, como vêm da API, e as imagens são os ícones oficiais, servidos pela Supercell.</p></div>
+      <div><h3>Limites</h3><p>A amostra não é aleatória: o robô começa pelo topo, então metade das batalhas é de 14 mil troféus ou mais. Contas paradas no piso de troféus ficam de fora das contas, e o filtro de níveis parecidos compara só decks de força igual. Ainda assim, uma carta vence mais quando está em boas mãos: taxa de vitória não é prova de que a carta é forte. Os nomes das cartas estão em inglês, como vêm da API, e as imagens são os ícones oficiais, servidos pela Supercell.</p></div>
     </div>
     <ul class="arquivos">
       <li><a href="https://github.com/Gleidisonjr/royale-analytics"><b>Código</b><span>Robô, carga, consultas SQL e testes</span></a></li>
@@ -177,6 +179,6 @@
   </div>
 </footer>
 <script>(function(){var T=window.__tema;if(T===null)return;var N=['Atual','1 Editorial','2 Arena','3 Preto e dourado','4 Pergaminho','5 Painel claro'],b=document.createElement('nav');b.setAttribute('aria-label','Versões visuais');b.style.cssText='position:fixed;z-index:50;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:12px;background:#111;box-shadow:0 8px 30px rgba(0,0,0,.5);font:600 14px system-ui,sans-serif;max-width:calc(100vw - 16px);overflow-x:auto';b.innerHTML=N.map(function(n,i){var on=String(i)===(/^[1-5]$/.test(T)?T:'0');return '<a href="?tema='+i+'" style="padding:9px 12px;border-radius:8px;white-space:nowrap;text-decoration:none;color:'+(on?'#111':'#fff')+';background:'+(on?'#ffc940':'transparent')+'">'+n+'</a>'}).join('');document.body.appendChild(b)})()</script>
-<script src="painel.js?v=2"></script>
+<script src="painel.js?v=3"></script>
 </body>
 </html>

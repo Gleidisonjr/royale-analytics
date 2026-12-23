@@ -2,10 +2,10 @@
 -- que não premia deck com poucas partidas. Só entram decks com pelo menos 0,02% dos usos da faixa (mínimo de 300).
 with por_faixa as (
     select faixa, deck, count(*) as usos, count(*) filter (where venceu) as vitorias, avg(elixir) as elixir
-    from decks group by all
+    from decks where not piso group by all
     union all
     select 'Todas', deck, count(*), count(*) filter (where venceu), avg(elixir)
-    from decks group by all
+    from decks where not piso group by all
 ), com_limite as (
     select *,
            (vitorias / usos + 1.96 * 1.96 / (2 * usos)

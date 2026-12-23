@@ -11,6 +11,9 @@ on:
         default: "1500"
         required: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: crawler
   cancel-in-progress: false   # nunca cancela crawl em andamento
@@ -24,7 +27,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
           cache: pip
           cache-dependency-path: coleta/requirements.txt
 
@@ -39,6 +42,4 @@ jobs:
           PLAYERS_PER_RUN:     ${{ inputs.players_per_run || '1500' }}
           MAX_CONCURRENT:      "20"
           MAX_VISITED:         "300000"
-          CRAWLER_PROXY_URL:   ${{ secrets.CRAWLER_PROXY_URL }}
-          CRAWLER_PROXY_KEY:   ${{ secrets.CRAWLER_PROXY_KEY }}
         run: python coleta/crawler.py

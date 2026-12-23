@@ -25,9 +25,10 @@ import io
 import json
 import logging
 import os
+import random
+import sys
 import time
 import urllib.parse
-from collections import deque
 from datetime import datetime, timezone
 
 import httpx
@@ -42,8 +43,8 @@ log = logging.getLogger(__name__)
 
 # ── Config ─────────────────────────────────────────────────────────────────────
 
-ROYALE_TOKEN    = os.environ["ROYALE_API_TOKEN"]
-GH_TOKEN        = os.environ["GH_PAT"]
+ROYALE_TOKEN    = os.getenv("ROYALE_API_TOKEN", "")
+GH_TOKEN        = os.getenv("GH_PAT", "")
 GH_REPO         = os.getenv("GITHUB_ARCHIVE_REPO", "Gleidisonjr/royale-analytics-data")
 # A chave da API é presa a um IP. O proxy da RoyaleAPI tem IP fixo (45.79.218.79) e repassa as chamadas,
 # o que permite rodar no GitHub Actions. Para chamar a API direto, defina ROYALE_BASE_URL.
@@ -53,13 +54,10 @@ GH_API          = "https://api.github.com"
 PLAYERS_PER_RUN = int(os.getenv("PLAYERS_PER_RUN", "400"))
 MAX_CONCURRENT  = int(os.getenv("MAX_CONCURRENT", "20"))
 MAX_VISITED     = int(os.getenv("MAX_VISITED", "300000"))
-MIN_TROPHIES    = 5_000
+MAX_FRONTEIRA   = 200_000
+MIN_TROPHIES    = 5_000      # só vale para a escada de troféus; o modo ranqueado usa outra pontuação
+FALHA_MAXIMA    = 0.20       # acima disto a rodada termina com erro, para o GitHub avisar
 STATE_PATH      = "data/crawler_state.json"
-
-# Proxy Railway — usado quando GitHub Actions não tem IP whitelisted na Supercell API
-PROXY_URL   = os.getenv("CRAWLER_PROXY_URL", "").rstrip("/")
-PROXY_KEY   = os.getenv("CRAWLER_PROXY_KEY", "")
-PROXY_BATCH = 50  # tags por chamada ao proxy
 
 LADDER_MODES = {"Ladder", "Ranked", "ladder", "Ranked1v1_NewArena"}
 
@@ -69,13 +67,12 @@ SEED_LOCATIONS = [
     57000007, 57000168, 57000214, 57000099,
 ]
 
-# Tags hardcoded usadas quando rankings retornam 403
-_HARDCODED_SEEDS = ["#228U9ROCJG"]
-SEED_TAGS = [
-    t.strip()
-    for t in os.getenv("SEED_TAGS", "").split(",")
-    if t.strip()
-] + _HARDCODED_SEEDS
+# Sementes extras, opcionais, pela variável de ambiente SEED_TAGS (tags separadas por vírgula)
+SEED_TAGS = [t.strip() for t in os.getenv("SEED_TAGS", "").split(",") if t.strip()]
+
+
+class FalhaAPI(Exception):
+    """A API não respondeu com sucesso depois das tentativas."""
 
 
 # ── GitHub helpers (sync) ──────────────────────────────────────────────────────
@@ -190,11 +187,14 @@ def save_state(state: dict, new_battles: int) -> None:
     state["last_run_at"]     = datetime.now(timezone.utc).isoformat()
     state["last_run_battles"] = new_battles
 
-    # Trunca visited se muito grande — mantém os mais recentes
+    # A lista está em ordem de visita: ao cortar, saem os mais antigos, que podem ser revisitados
     if len(state["visited"]) > MAX_VISITED:
         keep = MAX_VISITED // 2
         log.info("Truncando visited: %d → %d", len(state["visited"]), keep)
         state["visited"] = state["visited"][-keep:]
+    if len(state["frontier"]) > MAX_FRONTEIRA:
+        log.info("Reduzindo a fronteira por sorteio: %d → %d", len(state["frontier"]), MAX_FRONTEIRA)
+        state["frontier"] = random.sample(state["frontier"], MAX_FRONTEIRA)
 
     content = json.dumps(state, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     run_n   = state["total_runs"]
@@ -213,103 +213,29 @@ def save_state(state: dict, new_battles: int) -> None:
 
 # ── Arquivos de batalhas ────────────────────────────────────────────────────────
 
-def _parse_battle_time(s: str) -> datetime:
-    for fmt in ("%Y%m%dT%H%M%S.%fZ", "%Y%m%dT%H%M%SZ", "%Y-%m-%dT%H:%M:%S%z"):
-        try:
-            dt = datetime.strptime(s[:26], fmt[:len(s[:26])])
-            return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
-        except ValueError:
-            continue
-    raise ValueError(f"Formato de battle_time desconhecido: {s!r}")
+def chave(b: dict) -> str:
+    """Identifica uma batalha. A mesma partida aparece no histórico dos dois jogadores."""
+    return f"{b['winner_tag']}|{b['loser_tag']}|{b['battle_time']}"
 
 
-def _slot_tag(dt: datetime) -> str:
-    h = dt.hour
-    if h < 6:  return "T00"
-    if h < 12: return "T06"
-    if h < 18: return "T12"
-    return "T18"
+def caminho_da_rodada(agora: datetime, rodada: int) -> str:
+    return f"data/battles/{agora:%Y/%m/%d}/coleta_{agora:%Y%m%dT%H%M%S}_r{rodada:05d}.ndjson.gz"
 
 
-def _battle_path(dt: datetime) -> str:
-    d = dt.date()
-    return (
-        f"data/battles/{d.year}/{d.month:02d}/{d.day:02d}/"
-        f"battles_{d}_{_slot_tag(dt)}.ndjson.gz"
-    )
-
-
-def push_battles(battles: list[dict]) -> int:
-    """
-    Agrupa batalhas por slot de 6h, faz merge com arquivo existente
-    no GitHub e envia. Retorna o número de batalhas realmente novas.
-    """
+def push_battles(battles: list[dict], rodada: int) -> int:
+    """Grava as batalhas da rodada em um arquivo novo. Nunca relê nem regrava arquivo antigo:
+    repetições entre rodadas são removidas na carga, e o histórico do repositório não incha."""
     if not battles:
         return 0
-
-    # Agrupa por caminho
-    slots: dict[str, list[dict]] = {}
-    for b in battles:
-        try:
-            dt   = _parse_battle_time(b["battle_time"])
-            path = _battle_path(dt)
-            slots.setdefault(path, []).append(b)
-        except Exception:
-            continue
-
-    total_new = 0
-    for path, new_battles in sorted(slots.items()):
-        existing: dict[str, dict] = {}
-        sha: str | None = None
-
-        # Baixa arquivo existente (se houver)
-        raw, sha = gh_get_file(path)
-        if raw:
-            try:
-                with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gz:
-                    for line in gz:
-                        line = line.strip()
-                        if line:
-                            b = json.loads(line)
-                            key = f"{b['winner_tag']}|{b['battle_time']}"
-                            existing[key] = b
-            except Exception as exc:
-                log.warning("Falha ao ler slot %s: %s — criando do zero", path, exc)
-                existing = {}
-
-        # Merge: só adiciona batalhas ainda não presentes
-        added = 0
-        for b in new_battles:
-            key = f"{b['winner_tag']}|{b['battle_time']}"
-            if key not in existing:
-                existing[key] = b
-                added += 1
-
-        if added == 0:
-            log.debug("Slot %s: 0 novas batalhas", path.split("/")[-1])
-            continue
-
-        # Serializa e envia
-        buf = io.BytesIO()
-        with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9) as gz:
-            for b in sorted(existing.values(), key=lambda x: x["battle_time"]):
-                gz.write(json.dumps(b, ensure_ascii=False).encode() + b"\n")
-
-        size_kb = len(buf.getvalue()) // 1024
-        slot_name = path.split("/")[-1]
-        try:
-            gh_put_file(
-                path,
-                buf.getvalue(),
-                f"battles: {slot_name} +{added} ({size_kb}KB)",
-                sha=sha,
-            )
-            log.info("%-55s +%4d batalhas  %4d KB", slot_name, added, size_kb)
-            total_new += added
-        except Exception as exc:
-            log.error("Falha ao enviar %s: %s", slot_name, exc)
-
-    return total_new
+    agora = datetime.now(timezone.utc)
+    buf = io.BytesIO()
+    with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9, mtime=0) as gz:
+        for b in sorted(battles, key=lambda x: x["battle_time"]):
+            gz.write(json.dumps(b, ensure_ascii=False).encode() + b"\n")
+    caminho = caminho_da_rodada(agora, rodada)
+    gh_put_file(caminho, buf.getvalue(), f"coleta: rodada {rodada}, {len(battles)} batalhas ({len(buf.getvalue()) // 1024} KB)")
+    log.info("%s  %d batalhas  %d KB", caminho.split("/")[-1], len(battles), len(buf.getvalue()) // 1024)
+    return len(battles)
 
 
 # ── Normalização de batalha ────────────────────────────────────────────────────
@@ -413,8 +339,8 @@ class RoyaleClient:
                 if r.status_code >= 500:
                     await asyncio.sleep(1)
                     continue
-                return None
-        return None
+                raise FalhaAPI(f"HTTP {r.status_code} em {path}")   # 403 e afins: chave ou IP recusados
+        raise FalhaAPI(f"sem resposta em {path}")
 
     async def get_battle_log(self, tag: str) -> list[dict]:
         enc  = urllib.parse.quote(tag, safe="")
@@ -422,15 +348,20 @@ class RoyaleClient:
         return data if isinstance(data, list) else []
 
     async def get_rankings(self, location: int | str, limit: int = 200) -> list[str]:
-        """Tenta PoL rankings, depois trophy ladder. Retorna lista de tags."""
+        """Junta os dois rankings (modo ranqueado e escada de troféus), para a coleta cobrir os dois modos."""
+        tags: list[str] = []
         for endpoint in (
             f"/locations/{location}/pathoflegend/players",
             f"/locations/{location}/rankings/players",
         ):
-            data = await self._get(endpoint, params={"limit": limit})
+            try:
+                data = await self._get(endpoint, params={"limit": limit})
+            except FalhaAPI as erro:
+                log.warning("Ranking indisponível: %s", erro)
+                continue
             if data and isinstance(data, dict) and data.get("items"):
-                return [p["tag"] for p in data["items"]]
-        return []
+                tags.extend(p["tag"] for p in data["items"])
+        return tags
 
 
 # ── BFS ────────────────────────────────────────────────────────────────────────
@@ -450,10 +381,7 @@ async def collect_seeds(client: RoyaleClient) -> list[str]:
         tags.extend(country_tags)
         await asyncio.sleep(0.3)
 
-    # Fallback: seeds hardcoded quando rankings retornam 403
-    if not tags:
-        log.info("Rankings indisponíveis — usando %d seeds hardcoded", len(SEED_TAGS))
-        tags.extend(SEED_TAGS)
+    tags.extend(SEED_TAGS)
 
     unique = list(dict.fromkeys(tags))
     log.info("Total seeds únicos: %d", len(unique))
@@ -475,7 +403,7 @@ def process_raw_battles(tag: str, raw_battles: list) -> tuple[list[dict], list[s
         else:
             opp_tag      = b["winner_tag"]
             opp_trophies = b.get("winner_starting_trophies", 0) or 0
-        if opp_tag and opp_trophies >= MIN_TROPHIES:
+        if opp_tag and (b["game_mode"] != "Ladder" or opp_trophies >= MIN_TROPHIES):
             opp_tags.append(opp_tag)
     return battles, opp_tags
 
@@ -486,118 +414,89 @@ async def process_player(client: RoyaleClient, tag: str) -> tuple[list[dict], li
     return process_raw_battles(tag, raw_battles)
 
 
-def fetch_batch_via_proxy(tags: list[str]) -> dict[str, list]:
-    """Busca battlelogs de vários jogadores via Railway proxy (sync)."""
-    r = requests.post(
-        f"{PROXY_URL}/internal/proxy/battlelogs",
-        json={"tags": tags, "key": PROXY_KEY},
-        timeout=120,
-    )
-    r.raise_for_status()
-    return r.json()["results"]
-
-
-async def run_crawler() -> None:
+async def run_crawler() -> int:
+    if not ROYALE_TOKEN or not GH_TOKEN:
+        log.error("Defina ROYALE_API_TOKEN e GH_PAT.")
+        return 1
     log.info("=" * 60)
-    log.info("  Royale Analytics — GitHub Actions Crawler")
+    log.info("  Royale Analytics, coleta")
     log.info("=" * 60)
 
     state    = load_state()
-    visited  = set(state.get("visited", []))
-    frontier = deque(state.get("frontier", []))
+    visited  = dict.fromkeys(state.get("visited", []))     # dicionário preserva a ordem de visita
+    frontier = list(dict.fromkeys(state.get("frontier", [])))
+    rodada   = state.get("total_runs", 0) + 1
 
     async with RoyaleClient() as client:
-        # Reabastece fronteira se vazia
-        if len(frontier) < PLAYERS_PER_RUN:
-            log.info("Fronteira baixa (%d) — coletando seeds...", len(frontier))
-            seeds = await collect_seeds(client)
-            for t in seeds:
-                if t not in visited:
-                    frontier.append(t)
-            log.info("Fronteira atualizada: %d jogadores", len(frontier))
+        # Sementes novas em toda rodada, para a busca não se fechar em um grupo de jogadores
+        seeds = [t for t in await collect_seeds(client) if t not in visited]
+        log.info("Sementes novas: %d | fronteira: %d", len(seeds), len(frontier))
 
-        # Seleciona batch desta execução
-        batch: list[str] = []
-        while frontier and len(batch) < PLAYERS_PER_RUN:
-            tag = frontier.popleft()
-            if tag not in visited:
-                batch.append(tag)
-                visited.add(tag)
+        # Metade da rodada vem das sementes, o resto é sorteado da fronteira (a fila pura privilegia quem entrou antes)
+        random.shuffle(seeds)
+        batch = seeds[: PLAYERS_PER_RUN // 2]
+        escolhidos = set(batch)
+        resto = [t for t in frontier if t not in visited and t not in escolhidos]
+        sorteio = random.sample(resto, min(len(resto), PLAYERS_PER_RUN - len(batch)))
+        batch += sorteio
+        escolhidos.update(sorteio)
+        frontier = [t for t in resto if t not in escolhidos] + [t for t in seeds if t not in escolhidos]
 
         log.info("Processando %d jogadores | fronteira restante: %d", len(batch), len(frontier))
 
         all_battles: list[dict] = []
         seen_keys:   set[str]   = set()
+        na_fronteira = set(frontier)
+        falhas: list[str] = []
         t0 = time.time()
-
-        use_proxy = bool(PROXY_URL and PROXY_KEY)
-        if use_proxy:
-            log.info("Modo proxy Railway ativado: %s", PROXY_URL)
 
         for i in range(0, len(batch), MAX_CONCURRENT):
             sub = batch[i:i + MAX_CONCURRENT]
-
-            if use_proxy:
-                # Chama Railway proxy em sub-batches de PROXY_BATCH
-                sub_results: list[tuple[str, list[dict], list[str]]] = []
-                for j in range(0, len(sub), PROXY_BATCH):
-                    chunk = sub[j:j + PROXY_BATCH]
-                    try:
-                        raw_map = await asyncio.to_thread(fetch_batch_via_proxy, chunk)
-                        for tag in chunk:
-                            battles, opp_tags = process_raw_battles(tag, raw_map.get(tag, []))
-                            sub_results.append((tag, battles, opp_tags))
-                    except Exception as exc:
-                        log.warning("Proxy falhou para chunk: %s", exc)
-                        for tag in chunk:
-                            sub_results.append((tag, [], []))
-            else:
-                # API direta
-                gathered = await asyncio.gather(
-                    *[process_player(client, t) for t in sub],
-                    return_exceptions=True,
-                )
-                sub_results = [
-                    (tag, *result) if not isinstance(result, Exception) else (tag, [], [])
-                    for tag, result in zip(sub, gathered)
-                ]
-
-            for tag, battles, opp_tags in sub_results:
+            gathered = await asyncio.gather(*[process_player(client, t) for t in sub], return_exceptions=True)
+            for tag, result in zip(sub, gathered):
+                if isinstance(result, Exception):
+                    falhas.append(tag)          # não marca como visitado: volta para a fronteira
+                    continue
+                visited[tag] = None
+                battles, opp_tags = result
                 for b in battles:
-                    key = f"{b['winner_tag']}|{b['battle_time']}"
-                    if key not in seen_keys:
-                        seen_keys.add(key)
+                    k = chave(b)
+                    if k not in seen_keys:
+                        seen_keys.add(k)
                         all_battles.append(b)
                 for opp in opp_tags:
-                    if opp not in visited:
+                    if opp not in visited and opp not in na_fronteira:
+                        na_fronteira.add(opp)
                         frontier.append(opp)
 
             elapsed = time.time() - t0
-            rate    = len(all_battles) / elapsed * 60 if elapsed > 0 else 0
             log.info(
-                "[%3d/%3d] bat: %5d | fila: %5d | %.0f bat/min",
-                min(i + MAX_CONCURRENT, len(batch)), len(batch),
-                len(all_battles), len(frontier), rate,
+                "[%4d/%4d] batalhas: %6d | fronteira: %6d | falhas: %d | %.0f bat/min",
+                min(i + MAX_CONCURRENT, len(batch)), len(batch), len(all_battles), len(frontier), len(falhas),
+                len(all_battles) / elapsed * 60 if elapsed > 0 else 0,
             )
 
-    # Push para GitHub
-    log.info("Enviando %d batalhas únicas para o GitHub...", len(all_battles))
-    pushed = push_battles(all_battles)
-    log.info("Batalhas novas salvas: %d", pushed)
+    frontier += [t for t in falhas if t not in na_fronteira]
 
-    # Salva estado atualizado
+    log.info("Enviando %d batalhas para o GitHub...", len(all_battles))
+    pushed = push_battles(all_battles, rodada)
+
     state["visited"]  = list(visited)
-    state["frontier"] = list(frontier)
+    state["frontier"] = frontier
     save_state(state, pushed)
 
-    elapsed_total = time.time() - t0
+    taxa_falha = len(falhas) / len(batch) if batch else 1.0
     log.info("=" * 60)
     log.info(
-        "  Concluído em %.1fs: %d novas batalhas | %d visitados | %d na fronteira",
-        elapsed_total, pushed, len(visited), len(frontier),
+        "  Concluído em %.1fs: %d batalhas | %d visitados | %d na fronteira | %.0f%% de falhas",
+        time.time() - t0, pushed, len(visited), len(frontier), taxa_falha * 100,
     )
     log.info("=" * 60)
+    if pushed == 0 or taxa_falha > FALHA_MAXIMA:
+        log.error("Rodada sem dados ou com falhas demais: terminando com erro para o GitHub avisar.")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    asyncio.run(run_crawler())
+    sys.exit(asyncio.run(run_crawler()))
